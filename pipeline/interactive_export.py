@@ -8251,6 +8251,19 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
 #obPill i{width:9px;height:9px;border-radius:50%;background:#FFB020;animation:obP 1.4s ease-in-out infinite;flex:none}
 #obPill small{font:400 11.5px/1 var(--font);opacity:.7}
 #obPill.ob-up i{background:#2A8FD8}
+.ip-hero-m{font-weight:600;font-size:17px}.ip-hero-c{font-size:12px;opacity:.55}
+.ipl-list{display:flex;flex-direction:column;margin-top:4px}
+.ipl-r{display:grid;grid-template-columns:76px 30px 66px 1fr auto;align-items:center;gap:10px;padding:11px 0;border-top:1px solid rgba(18,21,26,.07)}
+.ipl-r:first-child{border-top:0}.ipl-r.past{opacity:.5}.ipl-r.now0 .ipl-d{color:var(--accent)}
+.ipl-d{font:600 16px/1.2 var(--font)}.ipl-i svg{width:28px;height:28px;display:block}
+.ipl-s{font:600 15px/1 var(--font);color:#3B7DD6}.ipl-s.big{color:#1D4ED8;font-weight:800}.ipl-s.nil{color:transparent}
+.ipl-t{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;gap:6px;font:500 14px/1 var(--font)}
+.ipl-t small{font:inherit;color:#64748B;text-align:right}.ipl-t small:last-child{text-align:left;color:inherit}
+.ipl-t em{position:relative;height:6px;border-radius:3px;background:rgba(18,21,26,.08)}.ipl-t em u{position:absolute;top:0;bottom:0;border-radius:3px}
+.ipl-w{font:600 12px/1 var(--font);color:#7C5CC4;display:flex;align-items:center;gap:3px}.ipl-w svg{width:14px;height:14px}
+.ipl-more{margin-top:10px}.ipl-more summary{font:600 14px/1.3 var(--font);color:var(--accent);cursor:pointer;padding:8px 0;list-style:none}
+.ipl-more summary::before{content:'›';display:inline-block;margin-right:6px;transition:transform .2s}.ipl-more[open] summary::before{transform:rotate(90deg)}
+
 /* far out the snow layers read as areas, not pixels */
 .leaflet-overlay-pane img.leaflet-image-layer,.leaflet-overlay-pane canvas:not(.va-hi canvas){filter:blur(var(--lay-blur,0px))}
 .trk-trim{display:grid;gap:4px;margin:2px 0 10px}.trk-trim input{width:100%}
@@ -20038,7 +20051,7 @@ function inspOpen(lat,lon){inspLast={lat,lon};document.body.classList.add('insp-
     try{let best=null,bd=1e9;NS_PLACES.forEach(q=>{const d=Math.hypot((lat-q[1])*111,(lon-q[2])*76);if(d<bd){bd=d;best=q[0];}});if(best&&bd<25)return 'bei '+best;}catch(e){}
     return 'Punkt auf der Karte';})();
   const hero='<div class="ip-hero"><div class="ip-hero-t"><h2>'+escapeHtml(_nm)+'</h2>'
-    +'<span>'+lat.toFixed(4)+'° N · '+lon.toFixed(4)+'° E</span><span>'+elevD.toFixed(0)+' m · '+escapeHtml(aspLbl)+' · '+slp.toFixed(0)+'° steil</span></div>'
+    +'<span class="ip-hero-m">'+elevD.toFixed(0)+' m · '+(slp<5?'flach':escapeHtml(aspLbl)+'hang, '+slp.toFixed(0)+'°')+'</span><span class="ip-hero-c">'+lat.toFixed(4)+'° N · '+lon.toFixed(4)+'° E</span></div>'
     +'<div class="ip-mini" id="ipMini" aria-label="Lage auf der Karte"></div></div>';
   let daysSec='';try{daysSec=ptDaysHTML(lat,lon,elevD);}catch(e){}
   pan.innerHTML=
@@ -20129,6 +20142,27 @@ function ptDaysHTML(lat,lon,elev){const days=fpDays();if(!days.length)return '';
       return '<span class="fp-c ipd-c'+cls(d)+'"><b class="'+(h<.5?'nil':'')+'">'+(h<.5?'0':h.toFixed(h<10?1:0))+'</b><i><u style="width:26px;height:'+Math.max(3,Math.round(Math.min(1,h/10)*44))+'px;background:#F5B83D"></u></i></span>';}).join('');
     if(wk>=0)wRow=days.map((d,i)=>{const w=wx[i],c=w.wmax>=50?'#B42318':w.wmax>=30?'#E5484D':w.wmax>=15?'#7C5CC4':'#64748B';
       return '<span class="fp-c ipd-c'+cls(d)+'"><b style="color:'+c+'">'+Math.round(w.wmean)+'</b><i class="ipd-wd"><svg viewBox="0 0 24 24" style="transform:rotate('+Math.round(w.dir+180)+'deg)" aria-label="aus '+asp8(w.dir)+'"><path d="M12 3l5 9h-3.5v9h-3v-9H7z" fill="'+c+'"/></svg></i><small class="fp-hm">Böen '+Math.round(w.wmax*1.5)+'</small></span>';}).join('');}
+  // A weather app's day list: one line per day -- an icon that says the day
+  // (snow / sun / cloud), the new snow, a temperature bar on a shared scale,
+  // wind only when it matters. The detailed rows stay behind «Details».
+  if(wx){const tlo=Math.min(...wx.map(w=>w.mn)),thi=Math.max(...wx.map(w=>w.mx)),trg=Math.max(4,thi-tlo);
+    const IC_D={snow:'<svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.4A3.5 3.5 0 0 1 17 15z" fill="#B9C7DA"/><g stroke="#3B7DD6" stroke-width="1.8" stroke-linecap="round"><path d="M8 18v3M12 17v3M16 18v3"/></g></svg>',
+      sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="#F5B83D"/><g stroke="#F5B83D" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg>',
+      part:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4" fill="#F5B83D"/><path d="M9 19a3.5 3.5 0 0 1-.4-7 5 5 0 0 1 9.6 1.3A3 3 0 0 1 18 19z" fill="#C9D3E0"/></svg>',
+      cloud:'<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.6A3.8 3.8 0 0 1 17.5 18z" fill="#AEB9C8"/></svg>'};
+    const fmt=v=>(v>0?'+':'')+Math.round(v)+'°';
+    const list=days.map((d,i)=>{const w=wx[i];let s2=0;for(let t=d.t0;t<d.t1;t++)s2+=r.h[t];
+      const kind=s2>=1?'snow':w.sun>=5?'sun':w.sun>=2?'part':'cloud';
+      const wd=d.rel===0?'Heute':d.rel===1?'Morgen':d.rel===-1?'Gestern':WD()[d.wd];
+      const x0=(w.mn-tlo)/trg*100,x1=(w.mx-tlo)/trg*100,col=w.mx>=0?'#F28B50':'#5B9BEA';
+      const windy=w.wmax>=30?'<span class="ipl-w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>'+Math.round(w.wmax)+' km/h</span>':'';
+      return '<div class="ipl-r'+cls(d)+'"><b class="ipl-d">'+escapeHtml(wd)+'</b><i class="ipl-i">'+IC_D[kind]+'</i>'
+        +'<span class="ipl-s'+(s2>=10?' big':s2<1?' nil':'')+'">'+(s2<1?'':'+'+fpBand(s2)+' cm')+'</span>'
+        +'<span class="ipl-t"><small>'+fmt(w.mn)+'</small><em><u style="left:'+x0.toFixed(0)+'%;width:'+Math.max(6,x1-x0).toFixed(0)+'%;background:linear-gradient(90deg,'+(w.mn>=0?'#F28B50':'#5B9BEA')+','+col+')"></u></em><small>'+fmt(w.mx)+'</small></span>'+windy+'</div>';}).join('');
+    return '<div class="insp-sec ipd ipl"><h4>Die nächsten Tage</h4><div class="ipl-list">'+list+'</div>'
+      +(q?'<details class="ipl-more"><summary>Wo Pulver liegt, Sonne und Wind im Detail</summary>'
+        +ipdHead('powder','Wo Pulver liegt','Hangrichtung · Höhe, ~4 km, morgens')+head+row(q)
+        +(sRow?ipdHead('sun','Sonne','Stunden')+row(sRow):'')+(wRow?ipdHead('wind','Wind','Mittel km/h · Richtung')+row(wRow):'')+'</details>':'')+'</div>';}
   return '<div class="insp-sec ipd"><h4>Prognose <em>links der Linie: die letzten 3 Tage</em></h4>'+head
     +ipdHead('snow','Neuschnee','cm · Balken Nacht / Tag / Abend')+row(ns)
     +(q?ipdHead('powder','Wo Pulver liegt','Hangrichtung · Höhe, ~4 km, morgens')+row(q):'')
