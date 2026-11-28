@@ -8251,6 +8251,8 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
 #obPill i{width:9px;height:9px;border-radius:50%;background:#FFB020;animation:obP 1.4s ease-in-out infinite;flex:none}
 #obPill small{font:400 11.5px/1 var(--font);opacity:.7}
 #obPill.ob-up i{background:#2A8FD8}
+/* far out the snow layers read as areas, not pixels */
+.leaflet-overlay-pane img.leaflet-image-layer,.leaflet-overlay-pane canvas:not(.va-hi canvas){filter:blur(var(--lay-blur,0px))}
 .trk-trim{display:grid;gap:4px;margin:2px 0 10px}.trk-trim input{width:100%}
 @keyframes obP{0%,100%{opacity:.35}50%{opacity:1}}
 @media (max-width:420px){#obPill small{display:none}}
@@ -10393,6 +10395,70 @@ function hsvWant(t){const k=hsvTags(t);if(!k)return false;let have=true;
   return have;}
 // a point's depth series: the balance's course, shifted to SNOWPACK at the
 // selected time so the curve and the map agree there
+// ── Skiqualität nach Regeln ─────────────────────────────────────────────────
+// A second, independent opinion next to SNOWPACK: how an experienced guide
+// reads the last seven days of weather for one slope. Clear rules from the
+// snow literature (SLF snow types; Fierz et al. 2009 ICSSG; the melt-freeze
+// and wind thresholds guides use), on the hourly weather of the cell and the
+// slope's own sun:
+//  1. less than 15 cm of snow           -> zu wenig Schnee
+//  2. wet now: air above +1 °C with rain, or above +3 °C, or sun on a warm
+//     slope (+1 °C) in the middle of the day                 -> nass / faul
+//  3. rain on snow in the last 72 h, frozen since            -> Harschdeckel
+//  4. fresh snow (>= 5 cm in 72 h) and since then:
+//     - 6 h or more of wind >= 11 m/s (~40 km/h, transport of fresh snow)
+//                                                            -> windgepresst
+//     - sun on the slope that warmed it (melt index >= 3) and a frost since
+//                                                            -> Sonnenharsch
+//     - else                                                 -> Pulver (cm)
+//  5. no fresh snow, >= 2 melt-freeze cycles in 4 days on this slope
+//     (day: >+2 °C with sun on the slope, night below -1 °C)
+//     -> Sulz from mid-morning to early afternoon on sunny slopes, hart before
+//  6. old snow, cold, shady (little sun on the slope), snowfall 3-10 days back
+//     and no wind or warmth since                         -> lockerer Altschnee
+//  7. everything else                                     -> Altschnee hart
+const SR_C={pw1:[215,253,209],pw2:[173,238,183],pw3:[112,186,160],pw4:[80,148,177],pw5:[48,110,171],
+  alt:[176,162,212],wind:[140,118,214],sonne:[214,108,98],regen:[190,80,80],sulz:[226,170,72],nass:[150,104,74],hart:[156,168,184],wenig:[214,212,204]};
+const SR_ROWS=[['pw5','Pulver 40+ cm'],['pw4','Pulver 25–40 cm'],['pw3','Pulver 15–25 cm'],['pw2','Pulver 8–15 cm'],['pw1','Pulver < 8 cm'],
+  ['alt','Lockerer Altschnee (kalt, schattig)'],['wind','Windgepresst / verblasen'],['sonne','Sonnenharsch'],['regen','Harschdeckel nach Regen'],
+  ['sulz','Sulz (aufgefirnt)'],['nass','Nass / faul'],['hart','Altschnee hart'],['wenig','Zu wenig Schnee']];
+const SR_K=Object.fromEntries(SR_ROWS.map((r,i)=>[r[0],i]));
+// how much of the sun a slope gets, 0 (steep north) .. ~1.3 (steep south)
+function srSunF(p){const s=mslpv(p)*Math.PI/180,a=maspv(p)*Math.PI/180;return Math.max(0.05,Math.min(1.3,0.55-0.9*Math.sin(s)*Math.cos(a)));}
+function skiRules(p,t){
+  const out={k:'hart',why:[]},hs=depthAt(p,t);
+  if(!(hs>=15)){out.k='wenig';out.why.push('Schneehöhe '+Math.round(hs||0)+' cm');return out;}
+  const t0=Math.max(0,t-168),sf=srSunF(p),sc=M.snow_scale,pm=M.prec_mul||5;
+  let lastSnow=-1,n72=0,nSince=0;
+  for(let h=t-1;h>=t0;h--){const sn=SNOW[h*NP+p]*sc;if(t-h<=72)n72+=sn;if(sn>=0.3&&lastSnow<0)lastSnow=h;}
+  const fresh=n72>=5;
+  // since the last snowfall (or 72 h): wind, sun-melt, frost, rain
+  const from=fresh&&lastSnow>=0?lastSnow:Math.max(t0,t-72);
+  let windH=0,melt=0,frostAfterMelt=false,rainH=0,frostAfterRain=false,tmax=-99;
+  for(let h=from;h<t;h++){const T=tv(h,p),sn=SNOW[h*NP+p]*sc,u=WINDG[h*NP+p]/M.spd_mul,su=sunv(h,p),pr=PREC[h*NP+p]/pm;
+    if(h>lastSnow)nSince+=0;if(fresh&&h>=lastSnow&&u>=11)windH++;
+    // November sun at -5 °C hardly touches powder: full weight from -2 °C
+    const mi=su*sf*(T>-2?1:T>-6?0.25:0)+Math.max(0,T)*0.4;melt+=mi;if(T>tmax)tmax=T;
+    if(melt>=4&&T<-2)frostAfterMelt=true;
+    if(pr>=0.3&&T>1.5&&sn<0.2)rainH++;if(rainH&&T<-1)frostAfterRain=true;}
+  const T1=tv(Math.max(0,t-1),p),hr=new Date(tMs(Math.max(0,t-1))).getUTCHours()+1,day=hr>=9&&hr<=15;
+  const pr1=PREC[Math.max(0,t-1)*NP+p]/pm;
+  if((T1>1&&pr1>0.2)||T1>3||(day&&T1>1&&sf>0.8&&sunv(Math.max(0,t-1),p)>0.5)){out.k='nass';out.why.push('Luft '+T1.toFixed(1)+' °C'+(pr1>0.2?', Regen':''));return out;}
+  if(rainH>=2&&frostAfterRain){out.k='regen';out.why.push('Regen auf Schnee ('+rainH+' h), danach Frost');return out;}
+  if(fresh){
+    out.why.push(n72.toFixed(0)+' cm Neuschnee in 72 h');
+    if(windH>=6){out.k='wind';out.why.push(windH+' h Wind ≥ 40 km/h danach');return out;}
+    if(melt>=4&&frostAfterMelt){out.k='sonne';out.why.push('Sonne/Wärme auf dem Hang, danach Frost');return out;}
+    if(melt>=7){out.k='nass';out.why.push('angefeuchtet von Sonne/Wärme');return out;}
+    const d=n72*(melt>=1.5?0.8:1);out.k=d>=40?'pw5':d>=25?'pw4':d>=15?'pw3':d>=8?'pw2':'pw1';out.pw=d;return out;}
+  // melt-freeze cycles on this slope, last 4 days
+  let cyc=0;for(let dd=0;dd<4;dd++){let dayW=false,nightF=false;
+    for(let h=Math.max(t0,t-24*(dd+1));h<t-24*dd;h++){const T=tv(h,p),hh=new Date(tMs(h)).getUTCHours()+1;
+      if(hh>=10&&hh<=15&&T>2&&sunv(h,p)*sf>0.4)dayW=true;if((hh<=6||hh>=20)&&T<-1)nightF=true;}
+    if(dayW&&nightF)cyc++;}
+  if(cyc>=2&&sf>=0.6){out.why.push(cyc+' Schmelz-Gefrier-Zyklen');if(hr>=10&&hr<=14&&T1>-1){out.k='sulz';return out;}out.k='hart';out.why.push('noch gefroren');return out;}
+  if(lastSnow>=0&&t-lastSnow<=240&&sf<0.45&&tmax<0&&windH<3){out.k='alt';out.why.push('Schnee von vor '+Math.round((t-lastSnow)/24)+' Tagen, kalt und schattig');return out;}
+  out.why.push(lastSnow<0?'kein Schneefall in 7 Tagen':'alter Schnee, umgewandelt');return out;}
 function depthSeries(p,t0,t1){const v=[],h=hsvAt(p,b),off=h==null?0:h-cum[b*NP+p];
   for(let t=t0;t<=t1;t++){const x=cum[t*NP+p]+off;v.push(x>0?x:0);}return v;}
 const tv=(t,p)=>TEMP[t*NP+p]/M.temp_mul-M.temp_off, sunv=(t,p)=>SUN[t*NP+p]/M.sun_mul;
@@ -10794,7 +10860,7 @@ function tlSingleMode(){
   // layer is up the main slider has to stop offering a from-to window: two
   // handles would claim the layer integrates between them, and it does not.
   // Schneehöhe too: the depth at one time, not anything between two
-  if(layer==='snowpack'||layer==='cloud'||layer==='depth')return true;
+  if(layer==='snowpack'||layer==='cloud'||layer==='depth'||layer==='skirules')return true;
   if(ovOn.variantA&&typeof vaAvailable==='function'&&vaAvailable())return true;
   return layer==='powder';
 }
@@ -11202,10 +11268,13 @@ function updateBaseFade(force){
   const t=baseFadeT(),z=map.getZoom();
   // widest view: mostly the abstract country shape and relief; the map
   // comes in as you zoom
-  const op=0.06+0.94*_ramp(z,8.4,10.8);
+  // (more abstract than before: the map only from zoom 9.2, fully at 11.5;
+  // the relief soft far out, the snow layers softened into areas)
+  const op=0.94*_ramp(z,9.2,11.5);
   base.setOpacity(op);
+  document.documentElement.style.setProperty('--lay-blur',(z<9?(9-z)*0.9+0.6:0).toFixed(2)+'px');
   try{osmTopo.setOpacity(op);}catch(e){}
-  try{reliefBase.setOpacity(0.9-0.9*_ramp(z,9.2,13));}catch(e){}
+  try{reliefBase.setOpacity((0.45+0.45*_ramp(z,6.5,9))*(1-_ramp(z,9.2,13)));}catch(e){}
   document.documentElement.style.setProperty('--base-gray',(1-_ramp(z,11.6,13)).toFixed(3));
   if(!force&&Math.abs(op-_lastFadeOp)<_FADE_EPS)return;
   // Coalesce to one restyle per frame even if several zoom events land.
@@ -11213,7 +11282,7 @@ function updateBaseFade(force){
   _fadeRaf=requestAnimationFrame(function(){
     _fadeRaf=0;
     const t2=baseFadeT();
-    const op2=0.06+0.94*_ramp(map.getZoom(),8.4,10.8);
+    const op2=0.94*_ramp(map.getZoom(),9.2,11.5);
     _lastFadeOp=op2;
     _applyVectorFade(op2,t2);
   });
@@ -17594,8 +17663,10 @@ function _renderRaster(){
     // in the bands of the new-snow scale, as on the Neuschnee map
     const c=snowCol(Math.max(SB[0],r.newSnow||0))||RGB[0],red=r.quality==='reduced',alpha=red?128:172;
     return[c[0]|0,c[1]|0,c[2]|0,alpha,Math.max(0,snowBand(Math.max(SB[0],r.newSnow||0)))*2+(red?1:0)];},NP>50000?5:8);}
+  else if(layer=="skirules"){const tb=b,hide=legHiddenSet('skirules');setRasterCls(p=>{const r=skiRules(p,tb),k=SR_K[r.k];if(hide&&hide.has(k))return null;const c=SR_C[r.k];return[c[0],c[1],c[2],r.k==='wenig'?110:180,k];},NP>50000?3:6);}
   else setRaster(_=>null);
 }
+function legHiddenSet(l){const rows=legRows(l);if(!rows)return null;const v=legVisSet(l);if(v.size===rows.length)return null;return new Set(rows.filter(r=>!v.has(r.k)).map(r=>r.k));}
 // where it is not powder, what it is instead -- from the engine's own reasons,
 // in the colours of the Skiqualität layer so both maps read the same:
 // 2 crust (rain or melt-freeze), 7 wet, 6 sun-softened, 1 wind-pressed/hard,
@@ -17951,6 +18022,8 @@ function legSpec(l){
       const c=hat?'repeating-linear-gradient(135deg,rgb('+DEP_BROWN[i].join(',')+') 0 2px,transparent 2px 5px)':'rgb('+DEP_RGB[i].join(',')+')';
       const t=lo+(hi===Infinity?'+':'–'+hi);rows.push({k:i,lo,hi,c,s:t,n:t+' cm'+(hat?' · zu wenig Schnee':'')});}
     return {t:'Schneehöhe',u:'cm',rows,steps:{cols:DEP_RGB.map(c=>'rgb('+c.join(',')+')'),ticks:DEP_B.map((v,i)=>[i,String(v)])}};}
+  if(l==='skirules')return {t:'Skiqualität (Regeln)',u:'Schneeart',rows:SR_ROWS.map(([k,n],i)=>({k:i,c:rgb(SR_C[k]),s:n.replace(/^Pulver /,''),n})),
+    long:'Bergführer-Regeln aus 7 Tagen Wetter: Neuschnee, Wind, Sonne je Exposition, Temperatur, Regen'};
   if(l==='powder')return {t:'Powder',u:'Pulver cm',
     rows:(()=>{const rows=[];for(let i=SB.length-2;i>=0;i--){const top=i===SB.length-2;
       rows.push({c:SC[Math.min(i,SC.length-1)],s:(i?SB[i]:'<'+SB[1])+(top?'+':i?'–'+SB[i+1]:''),n:(i?SB[i]:'<'+SB[1])+(top?'+':i?'–'+SB[i+1]:'')+' cm Pulver'});}return rows;})(),
@@ -18146,7 +18219,7 @@ function layerOpacitySet(pct){
 function showOverlay(){
   try{if(typeof is3d!=='undefined'&&is3d)upd3dSoon();}catch(e){}
   [slopeWMTS,reliefWMTS,aspectGrid,roughImg,radOverlay,qprOverlay,prognosisOverlay].forEach(x=>map.removeLayer(x));
-  const grid=(layer=="snow"||layer=="depth"||layer=="temp"||layer=="sun"||layer=="wind"||layer=="powder"||layer=="tsurf"||layer=="skiable"||layer=="cloud");
+  const grid=(layer=="snow"||layer=="depth"||layer=="temp"||layer=="sun"||layer=="wind"||layer=="powder"||layer=="tsurf"||layer=="skiable"||layer=="cloud"||layer=="skirules");
   const radg=(layer=="rad"||layer=="radsun");
   // While SNOWPACK is up it IS the map layer: every base layer under it used
   // the same blues and reds with a different meaning and a different legend.
@@ -18305,6 +18378,7 @@ const GROUPS={
       {l:'snowpack',s:'ski18',label:'Skiqualität'}]},
     {id:'vadrift',label:'Triebschnee',va:true,vars:[{l:'snowpack',s:'wind',label:'Triebschnee'}]},
     {id:'reppow',label:'Gemeldeter Powder',vars:[{l:'powfind',s:'powder',label:'Gemeldeter Powder'}]},
+    {id:'skirules',label:'Skiqualität (Regeln)',vars:[{l:'skirules',s:'avg',label:'Skiqualität (Regeln)'}]},
     {id:'newsnow',label:'Neuschnee',vars:[{l:'snow',s:'avg',label:'Neuschnee'}]},
     {id:'depth',label:'Schneehöhe',vars:[{l:'depth',s:'avg',label:'Schneehöhe'}]},
     // Wind and temperature keep their statistic (over the chosen window) as
@@ -18455,6 +18529,9 @@ const LY_TEXT={
   newsnow:{t:'Neuschnee im Zeitfenster',
     d:'Summe des Neuschnees über den unten gewählten Zeitraum, in der SLF-Skala eingefärbt. Verschiebe das Fenster, und die Karte rechnet neu.',
     u:'cm'},
+  skirules:{t:'Skiqualität nach Regeln',
+    d:'Unabhängig vom Schneedeckenmodell: feste Regeln, wie ein erfahrener Bergführer die letzten 7 Tage Wetter liest – Neuschnee in 72 h, Wind ≥ 40 km/h danach (windgepresst), Sonne auf dem Hang je Exposition und Wärme (Sonnenharsch, Sulz nach Schmelz-Gefrier-Zyklen), Regen auf Schnee (Harschdeckel), über +1…3 °C nass. Pro 1-km-Zelle mit deren Hangrichtung.',
+    u:'Schneeart'},
   depth:{t:'Gesamte Schneehöhe',
     d:'Modellierte Schneedecke am Boden zum gewählten Zeitpunkt, nicht nur der frische Anteil. Farbe ist immer Tiefe — dieselbe Skala wie auf den Zeichnungen der Community.',
     u:'cm'},
@@ -18606,7 +18683,7 @@ const LY_COLS=3;
 // The picker in short shelves -- how the skiing is (with what people
 // reported, last), what the weather does -- instead of one long run of
 // equal tiles. The community's map pins have a shelf of their own.
-const LY_SECTIONS=[['Skiqualität',['snowpack','powder','vadrift','reppow']],['Wetter',['newsnow','depth','temp','wind','cloud']],['Community',[]]];
+const LY_SECTIONS=[['Skiqualität',['snowpack','skirules','powder','vadrift','reppow']],['Wetter',['newsnow','depth','temp','wind','cloud']],['Community',[]]];
 function lyRender(){
   const grid=document.getElementById('lyGrid');if(!grid)return;
   const L=lyLayers(),i=lyIndex(),it=L[i]&&L[i][2],vars=(it&&it.vars)||[];
@@ -19619,6 +19696,7 @@ function ptLayerValue(lat,lon){const p=ptCell(lat,lon);if(p<0)return null;
   const L0=lyLayers(),it=!lyNoneOn()&&L0[lyIndex()]&&L0[lyIndex()][2],id=it&&it.id;
   try{
     if(id==='newsnow'){const v=nsAtHeight(p,nsAt(p,a,b),fz==null?NaN:fz-melevv(p));return {ic:ic(id),v:'+'+(v<10?v.toFixed(1):Math.round(v))+' cm',s:'Neuschnee',c:fpSnowCol(v)};}
+    if(id==='skirules'){const r=skiRules(p,b),n=SR_ROWS[SR_K[r.k]][1];return {ic:ic(id),v:n,s:r.why.join(' · '),c:'rgb('+SR_C[r.k].join(',')+')'};}
     if(id==='depth'){const v=depthAt(p,b);return {ic:ic(id),v:Math.round(v)+' cm',s:'Schneehöhe',c:depthCss(v)};}
     if(id==='temp'){const dz=fz==null?0:Math.max(-8,Math.min(8,TEMP_LAPSE*(fz-melevv(p))));const v=mean(t=>tvI(t,p))+dz;return {ic:ic(id),v:(v>0?'+':'')+v.toFixed(1)+' °C',s:'Temperatur',c:v>0?'#E5484D':'#3B82F6'};}
     if(id==='wind'){const wk=mainToWind[p];const v=mean(t=>SPD[t*P+wk]/M.spd_mul*3.6);return {ic:ic(id),v:Math.round(v)+' km/h',s:'Wind',c:'#64748B'};}
