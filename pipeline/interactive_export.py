@@ -26121,10 +26121,8 @@ function feedWindowMs(){
 // its timestamp fell outside the timeline's currently selected window, which
 // reads as "not stored" rather than "filtered out" from the user's side.
 function feedInWindow(r){return true;}
-// One feed, no tabs: close by, fresh and from people you follow first.
-// Each counts on a log scale, so a post from this morning next door beats
-// yesterday's in the valley over, and a friend's lifts it by about a day
-// or a valley. Distance from your position, else from the map centre.
+// One feed: newest first, with the posts of people you follow from the
+// last 48 h on top (asked for: «neuste zuerst und von Freunden»).
 function feedRank(list){
   list=list.filter(r=>!isBlocked(r.userId||r.user_id));
   let o=null;try{o=myLoc?{lat:myLoc[0],lng:myLoc[1]}:map.getCenter();}catch(e){}
@@ -26132,9 +26130,10 @@ function feedRank(list){
   return list.map(r=>{
     const km=o?haversineKm(o.lat,o.lng,r.lat,r.lng):0;r._km=o?km:null;
     const h=Math.max(0,(now-(Date.parse(r.createdAt)||now))/3.6e6);
-    const fol=r.userId&&myFollowing.has(r.userId),fr=fol&&myFollowers&&myFollowers.has(r.userId);
-    return{r,s:Math.log1p(h/18)+Math.log1p(km/20)-(fr?1.4:fol?1:0)};})
-    .sort((a,b)=>a.s-b.s).map(x=>x.r);}
+    const fol=!!(r.userId&&myFollowing.has(r.userId));
+    // newest first; posts of people you follow from the last two days on top
+    return{r,f:fol&&h<48?0:1,t:Date.parse(r.createdAt)||0};})
+    .sort((a,b)=>(a.f-b.f)||(b.t-a.t)).map(x=>x.r);}
 // the position for the ranking, quietly once permission is there
 function feedWarmLoc(){if(myLoc||!navigator.geolocation||!navigator.permissions)return;
   try{navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state!=='granted')return;
