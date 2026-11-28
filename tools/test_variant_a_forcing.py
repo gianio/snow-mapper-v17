@@ -1320,7 +1320,10 @@ def test_ski6_and_wind_classes():
              ((100, 0, 1.0, 300, 0), 2, "crust -> Kruste"),
              ((100, 0, 0, 750, 0), 2, "ice -> Kruste"),
              ((100, 1.0, 1.0, 300, 0), 2, "1 cm dust on crust is still Kruste"),
-             ((100, 6, 1.0, 120, 0), 3, "6 cm on a crust -> Pulver 0-10"),
+             ((100, 6, 1.0, 120, 0), 2, "6 cm on a crust -> Pulver auf Harsch = Kruste"),
+             ((100, 14, 1.0, 120, 0), 4, "14 cm on a crust -> Pulver 10-20"),
+             ((100, 20, 0, 200, 0), 1, "20 cm but a 200 kg/m3 surface -> not powder"),
+             ((100, 4, 0, 100, 0), 1, "4 cm loose -> not powder (min 5 cm)"),
              ((100, 15, 0, 120, 0), 4, "15 cm -> Pulver 10-20"),
              ((100, 25, 0, 120, 0), 5, "25 cm -> Pulver 20-30"),
              ((100, 35, 0, 120, 0), 8, "35 cm -> Pulver 30-40"),
@@ -1337,8 +1340,11 @@ def test_ski6_and_wind_classes():
     p = C.classify_powder(np.array([100, 100, 100, 100, 100, 100, 2, 100, 10]),
                           np.array([1, 3, 7, 25, 60, 200, 2, 25, 8]),
                           np.array([0, 0, 0, 0, 0, 0, 0, 2.0, 0]))
-    check("powder: SLF bands, blank under 2 cm / under 3 cm in all / wet; thin cover keeps powder",
-          p.tolist() == [0, 1, 2, 5, 8, 10, 0, 0, 2], str(p.tolist()))
+    check("powder: SLF bands, blank under 5 cm / under 3 cm in all / wet; thin cover keeps powder",
+          p.tolist() == [0, 0, 2, 5, 8, 10, 0, 0, 2], str(p.tolist()))
+    sc = int(C.classify_ski6(np.array([100]), np.array([10]), np.array([0]), np.array([120]), np.array([0]),
+                             scour=np.array([0.7]))[0])
+    check("wind-scoured with 10 cm loose -> not powder", sc == 1, str(sc))
     # corn: (soft top, frozen base, refrozen) -> Sulz only on a supportive base after a cold night
     S = lambda lw, so, ba, rf: int(C.classify_ski6(np.array([100]), np.array([0]), np.array([0]), np.array([350]),
                                                    np.array([lw]), np.array([so]), np.array([ba]), np.array([rf]))[0])

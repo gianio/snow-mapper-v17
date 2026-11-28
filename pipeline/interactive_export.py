@@ -12088,6 +12088,14 @@ function vaHiEngine(){
     // loose but old: mostly facets / depth hoar / surface hoar (exports with
     // powder_facet only) -- "Lockerer Altschnee (kantig)", not powder
     var lo=x.powder_facet!=null&&pw>=T.SK_POWDER_MIN&&m[x.powder_facet]>=(T.SK_FACET_SHARE!=null?T.SK_FACET_SHARE:0.5);
+    // Stricter powder (28.11., «überall Pulver»), the rules guides use:
+    //  - less than 5 cm of loose snow skis like what is under it, not powder;
+    //  - a surface denser than 180 kg/m3 is settled or wind-packed, not powder;
+    //  - wind-scoured slopes (scour index >= WIND_MIN) under 15 cm are pressed;
+    //  - under 10 cm on a crust that carries is "Pulver auf Harsch" = Kruste.
+    var pmin=Math.max(T.SK_POWDER_MIN,5),sc=x.wind_scour!=null?m[x.wind_scour]:0,
+        notPow=sd>=180||(sc>=(T.WIND_MIN!=null?T.WIND_MIN:0.4)&&pw<15),onCrust=pw<10&&cr>=T.CRUST_FINE;
+    if(pw>=pmin&&(notPow||onCrust)){pw=0;lo=false;}else if(pw<pmin)pw=0;
     // thin cover, from SK_THIN_POWDER_HS on: dry powder (early season), else
     // "dünne Schneedecke" (10) -- blank there read as "the snow has melted"
     if(!(hs>=T.THIN_COVER_HS)){var tp=T.SK_THIN_POWDER_HS!=null?T.SK_THIN_POWDER_HS:3;
@@ -12148,7 +12156,7 @@ function vaHiEngine(){
   };
   E.metsFor=function(layer){
     var x=E.mi,names=layer==='density'?['surface_density']
-      :(layer==='ski6'||layer==='powder')?['total_hs_cm','powder_depth_cm','crust_thick_cm','surface_density','surface_lw','soft_top_cm','mf_base_cm','refrozen'].concat(x.powder_facet!=null?['powder_facet']:[])
+      :(layer==='ski6'||layer==='powder')?['total_hs_cm','powder_depth_cm','crust_thick_cm','surface_density','surface_lw','soft_top_cm','mf_base_cm','refrozen'].concat(x.powder_facet!=null?['powder_facet']:[]).concat(x.wind_scour!=null?['wind_scour']:[])
       :layer==='wind'?['total_hs_cm','drift_load','wind_scour']
       :layer==='simple'
       ?['total_hs_cm','powder_depth_cm','crust_thick_cm','surface_lw','sh_surface','drift_load','wind_scour']
