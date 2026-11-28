@@ -8251,6 +8251,7 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
 #obPill i{width:9px;height:9px;border-radius:50%;background:#FFB020;animation:obP 1.4s ease-in-out infinite;flex:none}
 #obPill small{font:400 11.5px/1 var(--font);opacity:.7}
 #obPill.ob-up i{background:#2A8FD8}
+.trk-trim{display:grid;gap:4px;margin:2px 0 10px}.trk-trim input{width:100%}
 @keyframes obP{0%,100%{opacity:.35}50%{opacity:1}}
 @media (max-width:420px){#obPill small{display:none}}
 /* ==== Runde 25.11.: modern, solid timeline; side buttons a touch bigger ==== */
@@ -14925,7 +14926,7 @@ async function trkKeep(post){
   const nm=document.getElementById('trkName'),ds=document.getElementById('trkDesc');
   if(nm)d.name=nm.value.trim()||trkDefaultName(d.type,d.start);if(ds)d.desc=ds.value.trim();
   if(document.getElementById('trkTourPick'))d.tour=rptTourSel?{id:rptTourSel.id,name:rptTourSel.name}:null;rptTourSel=null;rptTourLock=false;
-  const _mu=d._mapUrl;delete d._mapUrl;delete d._mapBusy;
+  const _mu=d._mapUrl;delete d._mapUrl;delete d._mapBusy;delete d._orig;delete d._trim;delete d._mvShare;
   try{await trkPut(d);}catch(e){d._mapUrl=_mu;toast('Speichern fehlgeschlagen: '+(e.message||e),'err');return;}
   try{trkActsRefresh();}catch(e){}
   trkRec=null;trkSaveRec();trkGpsStop();trkWake(false);
@@ -15219,6 +15220,7 @@ async function trkRender(){
     if(d.snowPts&&d.snowPts.length)d.rep=d.snowPts[0].i;
     el.innerHTML='<div class="trk-hd"><button class="trk-ic" onclick="'+(d._edit?'trkEditCancel()':'trkBackToRec()')+'" aria-label="Zurück">'+TRK_DOWN+'</button><b>'+(d._edit?'Aktivität bearbeiten':'Aktivität speichern')+'</b><button class="trk-gpx" onclick="trkExportDraft()">'+TRK_GPX+'<span>GPX</span></button></div>'
       +'<div class="trk-scroll">'+(d._edit?'':trkSnowQHTML(d))+'<div class="trk-map" id="trkMapBox">'+(d._mapUrl?'<img src="'+d._mapUrl+'" alt="">':'')+trkThumb(ll,680,340,'',d.rep,true)+'</div>'
+      +trkTrimHTML(d)
       +'<div class="trk-sum"><div><b>'+trkFmtD(s.dist)+'</b><small>Distanz</small></div><div><b>'+s.up+' m</b><small>Aufstieg</small></div><div><b>'+trkFmtT(s.moving)+'</b><small>Bewegungszeit</small></div></div>'
       +(d._edit?'':(trkRoughHTML(ll,trkRoughAlong(trkFlat(d.segs),d.rough))?trkRoughHTML(ll,trkRoughAlong(trkFlat(d.segs),d.rough))+trkRoughTimeHTML(d.rough):trkRoughNone()))
       +'<label class="trk-f"><span>Titel</span><input id="trkName" maxlength="80" value="'+escapeHtml(d.name)+'"></label>'
@@ -15346,12 +15348,31 @@ function trkSnowCm(v,inp){const d=trkDraft;if(!d||d.sel==null)return;d.snowPts[d
   if(inp&&inp.nextElementSibling)inp.nextElementSibling.textContent=v+' cm';
   const pt=document.querySelectorAll('#trkSnowBox .trk-sp-pt')[d.sel];if(pt){const em=pt.querySelector('em');if(em)em.textContent=v;}}
 function trkSnowDel(){const d=trkDraft;if(!d||d.sel==null)return;d.snowPts.splice(d.sel,1);d.sel=null;trkSnowRefresh();}
+// Trim the activity from both ends (forgot to stop, started too early): two
+// sliders over the recorded points; the stats follow, the original stays in
+// _orig until saved so it can be widened again.
+function trkTrimHTML(d){const o=d._orig||d.segs,n=o.reduce((x,g)=>x+g.length,0);if(n<4)return '';
+  const t0=d._trim?d._trim[0]:0,t1=d._trim?d._trim[1]:n-1,tm=i=>{const p=trkFlat(o)[Math.max(0,Math.min(n-1,i))];return p&&p[0]?new Date(p[0]).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'';};
+  return '<div class="trk-lbl">Kürzen <small style="font-weight:400;opacity:.7">Start '+tm(t0)+' · Ende '+tm(t1)+'</small></div><div class="trk-trim">'
+    +'<input type="range" min="0" max="'+(n-1)+'" value="'+t0+'" oninput="trkTrim(0,+this.value)" aria-label="Anfang kürzen">'
+    +'<input type="range" min="0" max="'+(n-1)+'" value="'+t1+'" oninput="trkTrim(1,+this.value)" aria-label="Ende kürzen"></div>';}
+let _trkTrimT=0;
+function trkTrim(side,v){const d=trkDraft;if(!d)return;trkKeepFields();
+  if(!d._orig)d._orig=d.segs;const n=d._orig.reduce((x,g)=>x+g.length,0);
+  const tr=d._trim||[0,n-1];tr[side]=v;if(tr[1]-tr[0]<2){if(side)tr[1]=Math.min(n-1,tr[0]+2);else tr[0]=Math.max(0,tr[1]-2);}d._trim=tr;
+  let k=0;d.segs=d._orig.map(g=>{const out=g.filter(()=>{const i=k++;return i>=tr[0]&&i<=tr[1];});return out;}).filter(g=>g.length);
+  const f=trkFlat(d.segs);if(f.length&&f[0][0]){d.start=f[0][0];d.end=f[f.length-1][0];}
+  // moving time: the trimmed span times the share of it the original was moving
+  if(d._mvShare==null){const fo=trkFlat(d._orig),el=fo.length>1?fo[fo.length-1][0]-fo[0][0]:0;d._mvShare=el>0&&d.stats&&d.stats.moving?Math.min(1,d.stats.moving/el):1;}
+  const mv=f.length>1&&f[0][0]?(f[f.length-1][0]-f[0][0])*d._mvShare:undefined;
+  d.stats=Object.assign(trkStats(d.segs,mv),trkSpeedStats(d.segs));d.rep=null;delete d._mapUrl;
+  clearTimeout(_trkTrimT);_trkTrimT=setTimeout(trkRender,60);}
 async function trkEdit(id){const a=await trkGet(id);if(!a)return;
   trkDraft=Object.assign({},a,{_edit:true,snowPts:(a.snowPts||[]).slice(),sel:null,photos:(a.photos||[]).slice()});
   trkView='save';trkRender();}
 function trkEditCancel(){const id=trkDraft&&trkDraft.id;trkDraft=null;trkCur=id;trkView='detail';trkRender();}
 async function trkEditSave(){const d=trkDraft;if(!d)return;trkKeepFields();
-  const a=Object.assign({},d);delete a._edit;delete a.sel;delete a._mapUrl;delete a._mapBusy;
+  const a=Object.assign({},d);delete a._edit;delete a.sel;delete a._mapUrl;delete a._mapBusy;delete a._orig;delete a._trim;delete a._mvShare;
   try{await trkPut(a);}catch(e){toast('Speichern fehlgeschlagen: '+(e.message||e),'err');return;}
   if(a.postedId&&sb&&sbUser){try{
     const{data:row}=await sb.from('reports').select('condition_data').eq('id',a.postedId).single();
