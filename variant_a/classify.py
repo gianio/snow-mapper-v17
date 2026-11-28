@@ -985,7 +985,10 @@ SKI6_RGBA = {0: (0, 0, 0, 0), 1: (156, 168, 184, 185), 2: (214, 108, 98, 215),
              # loose but old (facets, depth hoar, surface hoar): a dusty
              # lavender -- loose like powder, but not the fresh-powder colours
              11: (176, 162, 212, 225)}
-SK_POWDER_MIN = 2.0      # cm -- less loose snow than this is not "powder" to ski
+SK_POWDER_MIN = 5.0      # cm -- less loose snow than this skis like what is under it (was 2)
+SK_DENSE_MAX = 180.0     # kg/m3 -- a denser surface is settled or wind-packed, not powder
+SK_SCOUR_PW = 15.0       # cm -- wind-scoured slopes with less loose snow are pressed
+SK_CRUST_PW = 10.0       # cm -- less on a carrying crust is "Pulver auf Harsch" = Kruste
 SK_THIN_POWDER_HS = 3.0  # cm -- early season: a cover thinner than THIN_COVER_HS
                          # is drawn once the whole pack reaches this -- as powder
                          # when it carries dry powder (0-10 cm of fresh snow on
@@ -997,7 +1000,7 @@ SK_FACET_SHARE = 0.5     # loose top at least half facets / depth hoar / surface
 SK_WET_LWC = WET_LWC_MIN
 
 
-def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=None, facet=None):
+def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=None, facet=None, scour=None):
     """Vectorised SKI6 class (uint8) from interpolated metric fields.
 
     With powder_facet (facet) loose snow that is mostly facets, depth hoar or
@@ -1014,6 +1017,10 @@ def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=
     lab = np.ones(hs.shape, np.uint8)                       # hart
     lab[(cr >= CRUST_FINE) | (sd >= ICE_DENSITY_MIN)] = 2   # Kruste / Eis
     p = pw >= SK_POWDER_MIN
+    # stricter powder (28.11.): dense surface, wind-scoured, thin on a crust
+    p &= ~(sd >= SK_DENSE_MAX) & ~((pw < SK_CRUST_PW) & (cr >= CRUST_FINE))
+    if scour is not None:
+        p &= ~((np.asarray(scour, float) >= WIND_MIN) & (pw < SK_SCOUR_PW))
     lab[p & (pw < SK_P1)] = 3
     lab[p & (pw >= SK_P1) & (pw < SK_P2)] = 4
     lab[p & (pw >= SK_P2) & (pw < SK_P3)] = 5
