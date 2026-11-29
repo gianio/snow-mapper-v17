@@ -141,3 +141,48 @@ mode:
   # "precip"   : Basis = Open-Meteo precipitation (mm), Phase + SLR im Modell
   # "snowfall" : Basis = Open-Meteo snowfall (cm), nur Terrain/Wind-Modifikation
   base: "precip"
+
+# --- Schneeart (Skiqualitaet, SNOWPACK Variante A) ---------------------------
+# Alle Schwellen der Schneeart-Klassierung (variant_a/classify.py). Die
+# Pipeline liest sie beim Start, das Metrik-Pack traegt sie in die App
+# (pack.thresholds -> E.clsSki6), so dass Karte, Punktkarte und Kachel-Worker
+# dieselben Werte nutzen. Kalibriert werden sie mit
+# tools/calibrate_snow_type.py gegen SLF-Schneeprofile und Community-Meldungen
+# (kreuzvalidiert; uebernommen nur, was auf zurueckgehaltenen Profilen besser
+# ist). Fehlt ein Wert, gilt der Standard im Code.
+snow_type:
+  sun_crust:
+    # Wasser in den obersten TOP_MELT_CM seit dem letzten Schneefall = Sonnen-
+    # bzw. Schmelzharsch (SNOWPACK schmilzt wegen eindringender Strahlung
+    # 1-2 cm unter einer trockenen Oberflaeche; die duenne Kruste ist feiner
+    # als seine Schichten).
+    TOP_MELT_CM: 5.0      # cm unter der Oberflaeche, in denen Schmelze zaehlt
+    SUN_MELT_LW: 0.3      # % Wassergehalt: ab hier ist angetaut
+    SUN_BURY_CM: 5.0      # cm Neuschnee seit der Schmelze begraben die Kruste
+    SUN_DAYS: 7.0         # Tage: aeltere Schmelze ohne neue zaehlt nicht mehr
+  powder:
+    SK_POWDER_MIN: 5.0    # cm lockerer Schnee, ab dem es Pulver ist
+    SK_DENSE_MAX: 180.0   # kg/m3 Oberflaeche: dichter = gesetzt / gepresst
+    SK_SCOUR_PW: 15.0     # cm: weniger auf windverblasenem Hang = gepresst
+    SK_CRUST_PW: 10.0     # cm: weniger auf tragender Kruste = Kruste
+    SK_THIN_POWDER_HS: 3.0  # cm Schneehoehe, ab der duenne Decke gezeichnet wird
+    SK_P1: 10.0           # Pulverstufen [cm]
+    SK_P2: 20.0
+    SK_P3: 30.0
+    SK_P4: 40.0
+    SK_FACET_SHARE: 0.5   # Anteil kantiger Koerner am lockeren Top -> Altschnee
+    THIN_COVER_HS: 20.0   # cm: darunter "duenne Schneedecke"
+    WIND_MIN: 0.45        # Wind-Index 0..1, ab dem eine Oberflaeche verblasen ist
+  crust:
+    CRUST_FINE: 0.25      # cm Krustendicke: ab hier Kruste
+    CRUST_BREAKING: 2.0   # cm: ab hier tragend
+    MF_CRUST_DENSITY_MIN: 130.0  # kg/m3: Schmelzform-Schicht ab dieser Dichte
+    CRUST_DENSITY_MIN: 380.0     # kg/m3: so dicht ist immer Kruste
+    ICE_DENSITY_MIN: 700.0       # kg/m3: Eis
+  wet_corn:
+    SK_WET_LWC: 1.0       # % Wassergehalt an der Oberflaeche: nass
+    SOFT_LWC: 0.3         # %: eine Schicht ist angeweicht
+    SULZ_SOFT_MIN: 0.5    # cm angeweicht, ab dem es Sulz ist
+    SULZ_SOFT_MAX: 5.0    # cm: tiefer = faul
+    SULZ_LWC_MAX: 3.0     # %: feucht/nass-Grenze (ICSSG)
+    SULZ_BASE_MIN: 10.0   # cm tragende, gefrorene Unterlage

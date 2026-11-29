@@ -5247,12 +5247,12 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .tour-prof{margin:8px 0 8px}
  .tsh-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .tour-sulz:empty{display:none}
- .tour-sulz{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(226,170,72,.14)}
+ .tour-sulz{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(232,170,52,.14)}
  .tsw-row{display:flex;align-items:center;gap:10px}
  .tsw-l{flex:1;font:600 12px Helvetica Neue,Helvetica,Arial,sans-serif;color:var(--fg2)}
  .tsw-l b{color:var(--fg)}
  .tsw-bars{display:flex;align-items:flex-end;gap:2px;height:26px;width:96px}
- .tsw-bars i{flex:1;background:rgb(226,170,72);border-radius:2px 2px 0 0;min-height:3px}
+ .tsw-bars i{flex:1;background:rgb(232,170,52);border-radius:2px 2px 0 0;min-height:3px}
  .tsh-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0 2px}
  .tsh-stats>div{background:var(--fill);border-radius:12px;padding:7px 2px;text-align:center;min-width:0}
  .tsh-stats b{display:block;font:700 13.5px var(--mono);color:var(--fg);white-space:nowrap}
@@ -11643,8 +11643,8 @@ function vaProfAvailable(){
 const VA_PALETTE={
   // powder in the SLF snow-depth colours (the map draws it in those bands
   // zoomed in; the coarse frames, tours and pens follow)
-  ski6:{1:[156,168,184,185],2:[214,108,98,215],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[226,170,72,220],7:[150,104,74,225],8:[80,148,177,240],9:[48,110,171,240],10:[214,212,204,235],11:[176,164,196,225]},
-  wind:{1:[156,168,184,190],2:[186,170,236,205],3:[112,72,200,230]}};
+  ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[164,148,214,225]},
+  wind:{1:[148,158,172,190],2:[186,170,236,205],3:[112,72,200,230]}};
 // Nur Pulver on an export without its own powder layer: the three ski6 powder
 // classes, coloured like the nearest SLF snow-depth bands.
 const VA_VPAL={powder:{3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],8:[80,148,177,240],9:[48,110,171,240]}};
@@ -11880,8 +11880,8 @@ function vaHiEngine(){
   // a class switched off on the legend: snow of another kind, faint grey
   E.OFF=[198,202,209,72];
   E.POW=[[0,0,0,0],[215,253,209,250],[215,253,209,250],[173,238,183,235],[173,238,183,235],[112,186,160,235],[80,148,177,235],[48,110,171,235],[32,77,135,235],[88,15,49,235],[70,10,17,235]];
-  E.PAL={ski6:{1:[156,168,184,185],2:[214,108,98,215],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[226,170,72,220],7:[150,104,74,225],8:[80,148,177,240],9:[48,110,171,240],10:[214,212,204,235],11:[176,164,196,225]},
-    wind:{1:[156,168,184,190],2:[186,170,236,205],3:[112,72,200,230]}};
+  E.PAL={ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[164,148,214,225]},
+    wind:{1:[148,158,172,190],2:[186,170,236,205],3:[112,72,200,230]}};
   E.init=function(pk,shade,forest,precip){
     E.pk=pk;E.nm=pk.mets.length;E.mi={};
     // packs from before these classes carry no thresholds for them: the
@@ -12048,8 +12048,12 @@ function vaHiEngine(){
     //  - a surface denser than 180 kg/m3 is settled or wind-packed, not powder;
     //  - wind-scoured slopes (scour index >= WIND_MIN) under 15 cm are pressed;
     //  - under 10 cm on a crust that carries is "Pulver auf Harsch" = Kruste.
-    var pmin=Math.max(T.SK_POWDER_MIN,5),sc=x.wind_scour!=null?m[x.wind_scour]:0,
-        notPow=sd>=180||(sc>=(T.WIND_MIN!=null?T.WIND_MIN:0.4)&&pw<15),onCrust=pw<10&&cr>=T.CRUST_FINE;
+    // all thresholds from the pack (config/model_params.yaml, snow_type);
+    // the second argument of dfl is the code default (packs from before)
+    var dfl=function(k,v){return T[k]!=null?T[k]:v;};
+    var pmin=T.SK_DENSE_MAX!=null?T.SK_POWDER_MIN:Math.max(T.SK_POWDER_MIN,5),sc=x.wind_scour!=null?m[x.wind_scour]:0,
+        notPow=sd>=dfl('SK_DENSE_MAX',180)||(sc>=dfl('WIND_MIN',0.45)&&pw<dfl('SK_SCOUR_PW',15)),
+        onCrust=pw<dfl('SK_CRUST_PW',10)&&cr>=T.CRUST_FINE;
     if(pw>=pmin&&(notPow||onCrust)){pw=0;lo=false;}else if(pw<pmin)pw=0;
     // thin cover, from SK_THIN_POWDER_HS on: dry powder (early season), else
     // "dünne Schneedecke" (10) -- blank there read as "the snow has melted"
@@ -12218,18 +12222,19 @@ function vaHiEngine(){
         var off=hide&&(hide>>E.cls)&1;
         if(off){col[0]=E.OFF[0];col[1]=E.OFF[1];col[2]=E.OFF[2];col[3]=E.OFF[3];}
         var a=col[3],r0=col[0],g0=col[1],b0=col[2];
-        // thin cover: thin red dashes across the colour, in map pixels so
-        // they run on across tile edges
-        if(!off&&E.cls===10&&lk.indexOf('ski6')===0){var hk=S/256,hx=q.x*S+px,hy=q.y*S+py,sp=7*hk,d1=(hx+hy)%sp,d2=((hx-hy)%(3*sp)+3*sp)%(3*sp);
-          if(d1<1.3*hk&&d2<2*sp){r0=214;g0=40;b0=40;a=235;}}
         if(fd&&E.forest){var fv=E.gridBil(E.forest,en[0],en[1],fcs,true);if(fv>0)a*=1-fd*(fv/255);}
         var o=(py*S+px)*4;out[o]=r0;out[o+1]=g0;out[o+2]=b0;out[o+3]=a;
         if(trk){var pi=py*S+px;trk.c[pi]=E.cls;trk.v[pi]=m[E.mi.powder_depth_cm];trk.h[pi]=m[E.mi.total_hs_cm];}
       }
     }
     E.fillHoles(out,S);
-    E.despeckle(out,S,Math.max(1,Math.round(S/256*Math.pow(2,q.z-q.tz))));
-    if(lk.indexOf('ski6')===0||q.layer==='powder')E.majority(out,S,Math.max(2,Math.round(S/256*Math.pow(2,q.z-q.tz)*1.5)));
+    // generalisation by zoom: hang-sharp from ~13 on, dominant snow types per
+    // slope system at 11-12, per valley at 9-10 -- the same classes, only the
+    // small patches go (majority over a window that grows as the map zooms out)
+    var gen=E.GEN(q.z),zf=Math.pow(2,Math.min(0,q.z-q.tz));
+    E.despeckle(out,S,Math.max(1,Math.round(S/256*gen*Math.pow(2,q.z-q.tz))));
+    if(lk.indexOf('ski6')===0||q.layer==='powder')E.majority(out,S,Math.max(2,Math.round(S/256*1.5*gen*Math.max(zf,1))));
+    if(lk.indexOf('ski6')===0)E.marks(out,S,q);
     E.edges(out,S);
     E._trk=null;if(trk)out.trk=trk;
     return out;
@@ -12287,6 +12292,22 @@ function vaHiEngine(){
   // squares. A pixel stays only if at least a fifth of the area around it
   // (3 x 3 terrain pixels) is coloured too; closed areas and their edges are
   // untouched. Summed-area table: O(1) per pixel.
+  // how much to generalise at a zoom (1 = only specks)
+  E.GEN=function(z){return z>=14?1:z>=13?1.2:z>=12?1.6:z>=11?2.3:z>=10?3.3:4.6;};
+  // quiet texture marks on top of the generalised classes (Material 3: a
+  // pattern says "careful" without a loud colour): thin cover a sparse dot
+  // grid in slate, crust fine diagonals in its own darker tone. In map pixels,
+  // so they run on across tile edges; drawn after the majority filter, so the
+  // marks never count as classes of their own.
+  E.marks=function(out,S,q){
+    var P=E.PAL.ski6,c10=P[10],c2=P[2],sp=Math.max(4,Math.round(S/256*8)),dot=Math.max(1,Math.round(S/256*1.6)),
+        dk=[Math.round(c2[0]*0.72),Math.round(c2[1]*0.72),Math.round(c2[2]*0.72)],x,y;
+    for(y=0;y<S;y++){var hy=q.y*S+y;for(x=0;x<S;x++){var o=(y*S+x)*4;if(!out[o+3])continue;var hx=q.x*S+x;
+      if(out[o]===c10[0]&&out[o+1]===c10[1]&&out[o+2]===c10[2]){
+        if(hx%sp<dot&&hy%sp<dot){out[o]=72;out[o+1]=80;out[o+2]=96;out[o+3]=210;}}
+      else if(out[o]===c2[0]&&out[o+1]===c2[1]&&out[o+2]===c2[2]){
+        if((hx+hy)%sp<dot){out[o]=dk[0];out[o+1]=dk[1];out[o+2]=dk[2];out[o+3]=235;}}}}
+  };
   E.despeckle=function(out,S,blk){
     var R=Math.max(3*S/256,Math.round(blk*1.5))|0,W1=S+1,sat=new Int32Array(W1*W1),x,y;
     for(y=0;y<S;y++){var row=0;for(x=0;x<S;x++){row+=out[(y*S+x)*4+3]>0?1:0;sat[(y+1)*W1+x+1]=sat[y*W1+x+1]+row;}}
@@ -13545,9 +13566,9 @@ function vaProfileHTML(pf){
 // a bar from the surface (left) to the ground (right) and «40 % Pulver ·
 // 35 % Altpulver …» under it -- the grain codes stay one tap away.
 const VA_MIX=[{k:'pulver',l:'Pulver',c:'#42a5f5',g:['PP','DF']},
-  {k:'alt',l:'Altpulver',c:'rgb(176,162,212)',g:['FC','DH','SH','FCxr']},
+  {k:'alt',l:'Altpulver',c:'rgb(164,148,214)',g:['FC','DH','SH','FCxr']},
   {k:'gesetzt',l:'gesetzter Altschnee',c:'#9ca8b8',g:['RG']},
-  {k:'kruste',l:'Kruste / Harsch',c:'rgb(214,108,98)',g:['MF','MFcr']},
+  {k:'kruste',l:'Kruste / Harsch',c:'rgb(196,72,108)',g:['MF','MFcr']},
   {k:'eis',l:'Eis',c:'#6fb0e0',g:['IF']}];
 function vaMixHTML(pf,gl){try{const nb=pf.grain.length;if(!nb)return '';
   const catOf=c=>{const e=gl[c]||gl[String(c)],code=e?e[0]:null;return code?VA_MIX.find(m=>m.g.includes(code))||null:null;};
@@ -17681,7 +17702,7 @@ function legHiddenSet(l){const rows=legRows(l);if(!rows)return null;const v=legV
 // in the colours of the Skiqualität layer so both maps read the same:
 // 2 crust (rain or melt-freeze), 7 wet, 6 sun-softened, 1 wind-pressed/hard,
 // 0 old snow (nothing new for days)
-const PD_SURF_COL={2:[214,108,98],8:[84,120,156],7:[150,104,74],6:[226,170,72],1:[156,168,184],0:[196,203,212]};
+const PD_SURF_COL={2:[196,72,108],8:[84,120,156],7:[126,92,64],6:[232,170,52],1:[148,158,172],0:[196,203,212]};
 const PD_SURF_ROWS=[[8,'Eingeregnet','vom Regen durchnässt'],[2,'Kruste','Schmelzkruste (aufgetaut und wieder gefroren)'],[1,'Hart','vom Wind gepresst'],[6,'Sulz','von der Sonne aufgeweicht'],[7,'Nass','nasser Schnee am Nachmittag'],[0,'Altschnee','seit Tagen nichts Neues']];
 function powderSurf(r){const f=r.reason_flags||[];
   if(f.includes('D1_rain'))return 8;
@@ -18009,10 +18030,17 @@ function legSpec(l){
       else [[9,'40+'],[8,'30–40'],[5,leg[8]?'20–30':'20+'],[4,'10–20'],[3,'2–10']].forEach(([k,sv])=>{if(k===8&&!leg[8])return;
         rows.push({k,c:rgb(VA_PALETTE.ski6[k]),s:sv,n:'Pulver '+sv+' cm'});});
       // loose old snow (facets) only once the export knows the class
+      // a short line per surface (the chip's tooltip / the legend card), and
+      // the same quiet marks the map draws: dots on thin cover, fine
+      // diagonals on crust
+      const SK6_WHAT={11:'locker, aber alt und kantig',2:'Sonnen- oder Windharsch, tragend oder brechend',1:'gesetzt oder gepresst, kein loser Schnee',
+        6:'aufgefirnt – mittags ideal, früh hart',7:'nass und faul – Nassschnee',10:'unter 20 cm – Steine möglich'};
+      const swatch=k=>{const c=rgb(VA_PALETTE.ski6[k]);
+        if(k===10)return 'radial-gradient(circle,#485060 0 1.1px,transparent 1.3px) 0 0/5px 5px,'+c;
+        if(k===2){const d=VA_PALETTE.ski6[2].slice(0,3).map(v=>Math.round(v*.72));return 'repeating-linear-gradient(45deg,rgb('+d.join(',')+') 0 1.2px,transparent 1.2px 5px),'+c;}
+        return c;};
       (leg[11]?[[11,'Altpulver']]:[]).concat([[2,'Kruste'],[1,'Hart'],[6,'Sulz'],[7,'Nass'],[10,'Dünn']]).forEach(([k,sv],i)=>{
-        // thin cover: the powder colour with the red dashes the map draws
-        rows.push({k,c:k===10?'repeating-linear-gradient(135deg,#d62828 0 1.4px,transparent 1.4px 4.5px),'+rgb(VA_PALETTE.ski6[k]):rgb(VA_PALETTE.ski6[k]),
-          s:sv,n:(leg[k]&&leg[k][2])||VA_SKI6_DE[k]||sv,sep:!i});});
+        rows.push({k,c:swatch(k),s:sv,n:((leg[k]&&leg[k][2])||VA_SKI6_DE[k]||sv)+' – '+SK6_WHAT[k],sep:!i});});
       // the card on the map: the powder depths as a stepped bar with a few
       // numbers, then the other surfaces (crust, hard, wet ...) by name
       const pw=rows.filter(r=>r.k>=100||[3,4,5,8,9].includes(r.k)),sf=rows.filter(r=>pw.indexOf(r)<0).map(r=>Object.assign({},r,{sep:false}));
@@ -18631,7 +18659,7 @@ function stWindTypes(){const T=stThr(),n=v=>String(Math.round(v*100)/100).replac
    was:'Schwächere Verfrachtung: eine dünnere Ablagerung auf der Leeseite.',
    wie:['Triebschnee-Index zwischen '+n(T.WIND_MIN)+' und '+n(T.WD_STRONG)+'.'],
    ski:'Wie Triebschnee, aber weniger ausgeprägt.'},
-  {name:'Abgeblasen / windgepresst',cols:['rgb(156,168,184)'],
+  {name:'Abgeblasen / windgepresst',cols:['rgb(148,158,172)'],
    was:'Luv- und Gratlagen: Der Wind hat den lockeren Schnee weggetragen oder fest gepresst.',
    wie:['Abblas-Index ab '+n(T.WIND_MIN)+'. Bei einer dünnen Decke (unter '+n(T.THIN_COVER_HS)+' cm) wird nichts gezeichnet.'],
    ski:'Hart, mit oft nur wenig Schnee. Steine und Grasbüschel möglich.'}
@@ -23676,12 +23704,12 @@ const QS_TYPES=[
   {k:'pulver',l:'Pulver',c:'#42a5f5',q:85,depth:true},
   {k:'kantig',l:'Altpulver',c:'rgb(132,178,176)',q:62,depth:true},
   {k:'trieb',l:'Triebschnee',c:'#0d9488',q:30,depth:true,cat:'wind_slab'},
-  {k:'sulz',l:'Sulz (Firn)',c:'rgb(226,170,72)',q:55},
-  {k:'nass',l:'Nass / faul',c:'rgb(150,104,74)',q:45},
+  {k:'sulz',l:'Sulz (Firn)',c:'rgb(232,170,52)',q:55},
+  {k:'nass',l:'Nass / faul',c:'rgb(126,92,64)',q:45},
   // rained on: soaked through, sticky, freezes to a crust later
   {k:'regen',l:'Eingeregnet (durchnässt)',c:'rgb(84,120,156)',q:20},
-  {k:'kruste',l:'Kruste',c:'rgb(214,108,98)',q:30},
-  {k:'hart',l:'Hart',c:'rgb(156,168,184)',q:10},
+  {k:'kruste',l:'Kruste',c:'rgb(196,72,108)',q:30},
+  {k:'hart',l:'Hart',c:'rgb(148,158,172)',q:10},
   {k:'abgeblasen',l:'Abgeblasen',c:'#8ea0b4',q:null},
   {k:'duenn',l:'Sharky – steinig',c:QS_HATCH,q:null},
   // dry: no snow at all here (aper) -- as useful to know as powder
@@ -27280,8 +27308,8 @@ function cdHsMap(){const R=cdHsRows();cdPtsMap(R.map(x=>({lat:x.lat,lon:x.lon,m:
 // type, against the model's own class on the matching slope (height band,
 // steepness, aspect) at that time. Only derived numbers are kept; the
 // profile itself stays on the SLF map (link by id).
-const CD_PCAT={powder:['Pulver','#4A90D9'],crust:['Kruste','#D66C62'],wet:['nass / Sulz','#E2AA48'],hard:['gesetzt / hart','#9CA8B8'],
-  faceted:['kantig, locker','#B0A2D4'],thin:['dünn','#C9C6BE'],none:['kein Schnee','#E8E6E1']};
+const CD_PCAT={powder:['Pulver','#4A90D9'],crust:['Kruste','#C4486C'],wet:['nass / Sulz','#E8AA34'],hard:['gesetzt / hart','#949EAC'],
+  faceted:['kantig, locker','#A494D6'],thin:['dünn','#C9C6BE'],none:['kein Schnee','#E8E6E1']};
 function cdProfRows(){const V=vaMan&&vaMan.validation;return ((V&&V.slf_profile_rows)||[]).slice().sort((a,b)=>String(b.t).localeCompare(String(a.t)));}
 function cdProfHTML(){const V=vaMan&&vaMan.validation,S=V&&V.slf_profiles,R=cdProfRows();
   if(!vaMan)return '<p class="cd-empty">Das Schneedeckenmodell lädt …</p>';

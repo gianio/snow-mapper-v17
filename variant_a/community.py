@@ -352,7 +352,12 @@ def compare(obs, wps, runs, results, layer_ts, mets, now=None):
         rows.append({"rid": o.rid, "uid": o.uid, "kind": o.kind, "wp": w["id"], "run": run["id"],
                      "t": o.t.strftime("%Y-%m-%dT%H:%M"), "w": round(o.w, 3), "holdout": o.holdout,
                      "rep_cm": o.cm, "mod_cm": round(m["powder_depth_cm"], 1),
-                     "hit": _model_hit(o.kind, o.cm, m)})
+                     "hit": _model_hit(o.kind, o.cm, m),
+                     # for tools/calibrate_snow_type.py: re-classify with other thresholds
+                     "m": {k: round(m[k], 3) for k in ("total_hs_cm", "powder_depth_cm", "crust_thick_cm",
+                                                        "surface_density", "surface_lw", "soft_top_cm",
+                                                        "mf_base_cm", "refrozen", "powder_facet",
+                                                        "wind_scour", "sun_crust") if k in m}})
     return rows, summarize(rows)
 
 

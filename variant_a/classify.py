@@ -20,6 +20,7 @@ Output:
 import os, json
 import numpy as np
 from datetime import datetime
+from pathlib import Path
 
 # ── Ported into snow-mapper-v17/variant_a from the SNOWPACK sandbox script
 #    07_ski_quality.py. Pure classification logic only; paths / IDW gridding /
@@ -1001,15 +1002,18 @@ SKI6_DE = ["kein / wenig Schnee", "durchgehend hart", "Kruste", "Pulver 0–10 c
 # rather avoid are the warm/neutral ones: cool grey for hard, muted coral
 # for crust, honey for wet / Sulz. The app carries the same table
 # (VA_PALETTE) so older exports are shown in it as well.
-SKI6_RGBA = {0: (0, 0, 0, 0), 1: (156, 168, 184, 185), 2: (214, 108, 98, 215),
+SKI6_RGBA = {0: (0, 0, 0, 0),
+             # Material 3 tones, told apart also with colour-vision deficiency
+             # (lightness and hue both differ): hard a neutral slate, crust a
+             # deep raspberry, corn amber, wet a dark umber, old loose snow
+             # lavender; powder keeps the SLF / White Risk depth greens-blues
+             1: (148, 158, 172, 190), 2: (196, 72, 108, 220),
              3: (215, 253, 209, 245), 4: (173, 238, 183, 240), 5: (112, 186, 160, 240),
-             6: (226, 170, 72, 220), 7: (150, 104, 74, 225),
-             # thin cover: the frames colour it by depth and hatch it red
+             6: (232, 170, 52, 225), 7: (126, 92, 64, 230),
+             # thin cover: the frames colour it by depth with a dot grid
              # (export._thin_hatch); this is the plain fallback
-             8: (80, 148, 177, 240), 9: (48, 110, 171, 240), 10: (214, 212, 204, 235),
-             # loose but old (facets, depth hoar, surface hoar): a dusty
-             # lavender -- loose like powder, but not the fresh-powder colours
-             11: (176, 162, 212, 225)}
+             8: (80, 148, 177, 240), 9: (48, 110, 171, 240), 10: (214, 211, 204, 235),
+             11: (164, 148, 214, 225)}
 SK_POWDER_MIN = 5.0      # cm -- less loose snow than this skis like what is under it (was 2)
 SK_DENSE_MAX = 180.0     # kg/m3 -- a denser surface is settled or wind-packed, not powder
 SK_SCOUR_PW = 15.0       # cm -- wind-scoured slopes with less loose snow are pressed
@@ -1162,3 +1166,48 @@ def classify_wind(hs, drift, scour):
 
 if __name__ == "__main__":
     main()
+
+
+# ── calibratable thresholds: config/model_params.yaml, section snow_type ────
+# The values above are the defaults; the config overrides them (and
+# tools/calibrate_snow_type.py writes there). Applied once at import, so every
+# function here reads the configured value; export.py hands the same numbers
+# to the app (pack.thresholds).
+SNOW_TYPE_KEYS = (
+    "TOP_MELT_CM", "SUN_MELT_LW", "SUN_BURY_CM", "SUN_DAYS",
+    "SK_POWDER_MIN", "SK_DENSE_MAX", "SK_SCOUR_PW", "SK_CRUST_PW", "SK_THIN_POWDER_HS",
+    "SK_P1", "SK_P2", "SK_P3", "SK_P4", "SK_FACET_SHARE", "THIN_COVER_HS", "WIND_MIN",
+    "CRUST_FINE", "CRUST_BREAKING", "MF_CRUST_DENSITY_MIN", "CRUST_DENSITY_MIN", "ICE_DENSITY_MIN",
+    "SK_WET_LWC", "SOFT_LWC", "SULZ_SOFT_MIN", "SULZ_SOFT_MAX", "SULZ_LWC_MAX", "SULZ_BASE_MIN",
+)
+SNOW_TYPE_DEFAULTS = {k: globals()[k] for k in SNOW_TYPE_KEYS}
+
+
+def snow_type_config(path=None):
+    """{KEY: value} of the snow_type section (groups flattened); {} if none."""
+    import yaml
+    path = Path(path) if path else Path(__file__).resolve().parent.parent / "config" / "model_params.yaml"
+    try:
+        sec = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("snow_type") or {}
+    except (OSError, yaml.YAMLError):
+        return {}
+    flat = {}
+    for k, v in sec.items():
+        if isinstance(v, dict):
+            flat.update(v)
+        else:
+            flat[k] = v
+    return {k: float(v) for k, v in flat.items() if k in SNOW_TYPE_KEYS and v is not None}
+
+
+def apply_snow_type(values=None, path=None):
+    """Set the module thresholds: the defaults, then the config (or `values`).
+    Returns the values now in force."""
+    g = globals()
+    g.update(SNOW_TYPE_DEFAULTS)
+    g.update(snow_type_config(path) if values is None else {k: float(v) for k, v in values.items()
+                                                            if k in SNOW_TYPE_KEYS})
+    return {k: g[k] for k in SNOW_TYPE_KEYS}
+
+
+apply_snow_type()

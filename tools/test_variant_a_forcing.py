@@ -1392,8 +1392,17 @@ def test_ski6_and_wind_classes():
     from variant_a import export as X
     lab = np.full((8, 8), 10, np.uint8); lab[:, 4:] = 4
     rgba = X._thin_hatch(X._rgba_from_labels(lab, C.SKI6_RGBA), lab, np.full((8, 8), 7.0))
-    red = (rgba[..., 0] == 214) & (rgba[..., 1] == 40)
-    check("thin cover: red dashes on it, none on powder", red[:, :4].any() and not red[:, 4:].any())
+    dots = (rgba[..., 0] == X.THIN_DOT[0]) & (rgba[..., 1] == X.THIN_DOT[1]) & (rgba[..., 2] == X.THIN_DOT[2])
+    check("thin cover: a quiet dot grid on it, none on powder", dots[:, :4].any() and not dots[:, 4:].any())
+    lab2 = np.full((8, 8), 2, np.uint8); lab2[:, 4:] = 4
+    rg2 = X._thin_hatch(X._rgba_from_labels(lab2, C.SKI6_RGBA), lab2, None)
+    dk = tuple(int(v * 0.72) for v in C.SKI6_RGBA[2][:3])
+    ln = (rg2[..., 0] == dk[0]) & (rg2[..., 1] == dk[1])
+    check("crust: fine diagonals in its own darker tone, none on powder", ln[:, :4].any() and not ln[:, 4:].any())
+    gl = np.zeros((9, 9), np.uint8); gl[:, :] = 4; gl[4, 4] = 2; gl[0, :] = 0
+    gg = X._generalize(gl, 1)
+    check("generalisation: a lone class in a powder slope goes, empty stays empty",
+          gg[4, 4] == 4 and (gg[0] == 0).all())
     check("thin cover: 7 cm in the 5-10 cm powder colour",
           tuple(rgba[1, 0]) == tuple(C.POWDER_RGBA[2]), str(tuple(rgba[1, 0])))
     ts = {"n": 3, "heights": np.array([60., 75., 90.]),

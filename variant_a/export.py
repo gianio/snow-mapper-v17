@@ -54,18 +54,45 @@ def _rgba_from_labels(lab, table):
     return im
 
 
+# quiet texture marks (Material 3: a pattern says "careful", not a loud colour):
+# thin cover a sparse slate dot grid, crust fine diagonals in its own darker
+# tone -- the same marks the app's device engine draws
+THIN_DOT = (72, 80, 96, 210)
+
+
 def _thin_hatch(rgba, lab, thin_cm):
-    """Thin cover (ski6 class 10) in the powder colour of its depth, crossed
-    by thin red dashes -- the same look the app's device engine draws."""
-    t = lab == 10
-    if thin_cm is None or not t.any():
-        return rgba
-    band = np.clip(np.searchsorted(classify.POWDER_BOUNDS, thin_cm, side="right"), 1, 6)
-    for k in range(1, 7):
-        rgba[t & (band == k)] = classify.POWDER_RGBA[k]
+    """Thin cover (ski6 class 10) in the powder colour of its depth with a
+    sparse dot grid; crust (2) with fine diagonals in a darker crust tone."""
     r, c = np.indices(lab.shape)
-    rgba[t & ((r + c) % 4 == 0) & ((r - c) % 8 < 5)] = (214, 40, 40, 235)
+    t = lab == 10
+    if thin_cm is not None and t.any():
+        band = np.clip(np.searchsorted(classify.POWDER_BOUNDS, thin_cm, side="right"), 1, 6)
+        for k in range(1, 7):
+            rgba[t & (band == k)] = classify.POWDER_RGBA[k]
+    rgba[t & (r % 3 == 1) & (c % 3 == 1)] = THIN_DOT
+    k = lab == 2
+    if k.any():
+        dark = tuple(int(v * 0.72) for v in classify.SKI6_RGBA[2][:3]) + (235,)
+        rgba[k & ((r + c) % 4 == 0)] = dark
     return rgba
+
+
+def _generalize(lab, radius=2):
+    """Majority filter: each classified cell takes the most frequent class in
+    the (2r+1)^2 window around it (empty cells stay empty). The national
+    frames are what the map shows zoomed out -- dominant snow types per area,
+    not 250 m speckle."""
+    from scipy.ndimage import uniform_filter
+    vals = [v for v in np.unique(lab) if v > 0]
+    if len(vals) < 2:
+        return lab
+    size = 2 * radius + 1
+    best, cnt = np.zeros(lab.shape, lab.dtype), np.zeros(lab.shape, np.float32)
+    for v in vals:
+        f = uniform_filter((lab == v).astype(np.float32), size=size, mode="nearest")
+        m = f > cnt
+        best[m], cnt[m] = v, f[m]
+    return np.where(lab > 0, best, 0).astype(lab.dtype)
 
 
 def _dim_forest(rgba, forest):
@@ -163,7 +190,8 @@ def export_pack(out_dir: Path, runs, results, layer_ts, wps, grid, shade, mets, 
             "S_CRUST_TRACE", "S_THIN_CRUST", "S_CARRY", "S_WET_LWC",
             "SK_POWDER_MIN", "SK_THIN_POWDER_HS", "SK_P1", "SK_P2", "SK_P3", "SK_P4", "SK_WET_LWC", "WD_STRONG",
             "SOFT_LWC", "SULZ_LWC_MAX", "SULZ_SOFT_MIN", "SULZ_SOFT_MAX", "SULZ_BASE_MIN",
-            "SK_FACET_SHARE")},
+            "SK_FACET_SHARE", "SK_DENSE_MAX", "SK_SCOUR_PW", "SK_CRUST_PW", "MF_CRUST_DENSITY_MIN",
+            "CRUST_DENSITY_MIN", "TOP_MELT_CM", "SUN_MELT_LW", "SUN_BURY_CM", "SUN_DAYS")},
         "grid": {"crs": "EPSG:21781", "xll": grid.xll, "yll": grid.yll, "cs": grid.cs,
                  "nr": grid.nr, "nc": grid.nc},
         "shade": "terrain/shade.png",
@@ -478,7 +506,7 @@ def export_matrix(grid: NationalGrid, frames, wps, runs, results, prof_ts,
         tag = dt.strftime("%Y-%m-%dT%H%M")
         for key, rgba, nearest in (
             ("ski18", _dim_forest(_rgba_from_labels(_despeckle(g["ski18"]), classify.SKI_RGBA), forest), True),
-            ("ski6", _dim_forest(_thin_hatch(_rgba_from_labels(d6 := _despeckle(g["ski6"]), classify.SKI6_RGBA), d6,
+            ("ski6", _dim_forest(_thin_hatch(_rgba_from_labels(d6 := _generalize(_despeckle(g["ski6"])), classify.SKI6_RGBA), d6,
                                              g.get("thin_cm")), forest), True),
             ("wind", _dim_forest(_rgba_from_labels(_despeckle(g["wind"]), classify.WIND_RGBA), forest), True),
             *((("powder", _dim_forest(_rgba_from_labels(_despeckle(g["powder"]), classify.POWDER_RGBA), forest), True),)

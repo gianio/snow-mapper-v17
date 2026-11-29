@@ -456,14 +456,63 @@ def compare(profiles, wps, runs, results, layer_ts, mets):
         m = {k: float(vec[i]) for i, k in enumerate(mets)}
         k6 = model_class(m)
         mcat = SKI6_CAT.get(k6, "hard")
+        # what calibration needs to re-classify with other thresholds: the
+        # run's metrics now, and the last SER_DAYS of top-melt / depth (the
+        # sun-crust series)
+        mm = {k: round(m[k], 3) for k in CAL_METS if k in m}
+        ser = None
+        if "top_lw" in mets and "total_hs_cm" in mets:
+            i0 = max(0, fi - int(SER_DAYS * 12))
+            blk = [results[run["id"]][0][j] for j in range(i0, fi + 1)]
+            ser = {"dt_h": round((ts[1] - ts[0]).total_seconds() / 3600.0, 3) if len(ts) > 1 else 2.0,
+                   "top_lw": [round(float(v[mets.index("top_lw")]), 2) for v in blk],
+                   "hs": [round(float(v[mets.index("total_hs_cm")]), 1) for v in blk]}
         rows.append({"id": p.pid, "t": p.t.strftime("%Y-%m-%dT%H:%M"), "lat": round(p.lat, 5),
                      "lon": round(p.lon, 5), "elev": p.elev, "aspect": p.aspect, "slope": p.slope,
                      "place": p.place[:40], "kind": p.kind, "scaled": p.scaled,
                      "obs": cat, "obs_pw": pw, "obs_hs": p.hs,
                      "mod": mcat, "mod_k": k6, "mod_pw": round(m.get("powder_depth_cm", 0.0), 1),
                      "mod_hs": round(m.get("total_hs_cm", 0.0), 1),
-                     "wp": w["id"], "run": run["id"], "hit": cat == mcat})
+                     "wp": w["id"], "run": run["id"], "hit": cat == mcat, "m": mm, "ser": ser})
     return rows, summarize(rows)
+
+
+# metrics a re-classification needs (classify_ski6 inputs)
+CAL_METS = ("total_hs_cm", "powder_depth_cm", "crust_thick_cm", "surface_density", "surface_lw",
+            "soft_top_cm", "mf_base_cm", "refrozen", "powder_facet", "wind_scour", "sun_crust", "top_lw")
+SER_DAYS = 10.0
+HIST_FILE = "slf_profiles_hist.json"
+HIST_VERSION = 1
+
+
+def load_hist(state_dir, season):
+    """The season's profile comparisons so far ({id: row}), carried with the state."""
+    import json
+    f = Path(state_dir) / HIST_FILE if state_dir else None
+    if f is not None and f.exists():
+        try:
+            h = json.loads(f.read_text())
+            if h.get("version") == HIST_VERSION and h.get("season") == season:
+                return h
+        except Exception:
+            pass
+    return {"version": HIST_VERSION, "season": season, "rows": {}}
+
+
+def update_hist(hist, rows):
+    """Add this cycle's rows. A profile already in it is replaced: the newer
+    cycle saw it closer to its own forecast time (analysis, not forecast)."""
+    for r in rows:
+        hist["rows"][r["id"]] = r
+    return len(rows)
+
+
+def save_hist(path, hist):
+    import json
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(hist, separators=(",", ":")))
+    return path
 
 
 def summarize(rows):
