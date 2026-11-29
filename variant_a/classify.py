@@ -254,6 +254,21 @@ def _buried_weak_depth(heights, thicks, grain, total_hs, top_cm=60.0):
 # time when wet-snow avalanches become likely (Mitterer & Schweizer 2013;
 # Techel & Pielmeier 2011). Still frozen = too early (hard crust).
 SOFT_LWC = 0.3          # % -- a layer counts as softened above this
+# Sun crust. A sunny slope melts a little in its top few cm at midday and
+# refreezes in the afternoon: a thin melt-freeze crust (mm to ~1 cm). SNOWPACK
+# computes that melt -- with penetrating shortwave mostly 1-2 cm under a dry,
+# light top element -- but its ~1 cm layers barely densify and do not become
+# MF grains, so the crust test (MF >= 130 kg/m3, or >= 380 kg/m3, or hard)
+# never fired and sunny slopes stayed "Pulver" (Nov 2026, checked with the
+# pipeline's own SNOWPACK setup: S 38 deg, 2000 m, +4 degC: 0.4-0.7 % water at
+# 1-2 cm depth, refrozen at 90-100 kg/m3, grain not MF). So the melt itself
+# is the evidence: water in the top TOP_MELT_CM since the last snowfall and
+# less than SUN_BURY_CM of new snow on top since.
+TOP_MELT_CM = 5.0
+SUN_MELT_LW = 0.3       # % liquid water: the top melted (0.2 already wets
+                        # shady slopes on a mild day; 0.3 keeps them dry)
+SUN_BURY_CM = 5.0       # cm of new snow that buries a crust (powder on top)
+SUN_DAYS = 7.0          # a crust older than this without new melt is not kept
 SULZ_LWC_MAX = 3.0      # % -- ICSSG moist/wet boundary
 SULZ_SOFT_MIN = 0.5     # cm softened before it skis as corn
 SULZ_SOFT_MAX = 5.0     # cm -- deeper is past the corn window
@@ -317,6 +332,9 @@ def assess_ski_quality(ts):
                                      # (FC/DH/SH) within the profile's top; 0 = none
         "soft_top_cm":     0.0,   # moist/wet layers from the surface down (corn: the softened top)
         "mf_base_cm":      0.0,   # frozen, supportive melt-freeze base right under it
+        "top_lw":          0.0,   # most liquid water [%] in the top TOP_MELT_CM: the
+                                  # sun warms the snow a few cm deep (shortwave
+                                  # penetrates), so a slope melts under a dry top
         "powder_facet":    0.0,   # share (0-1) of the loose top made of facets,
                                   # depth hoar or surface hoar (FC/DH/SH): old
                                   # loose snow, not fresh powder
@@ -363,6 +381,13 @@ def assess_ski_quality(ts):
     result["sh_surface"]       = 1.0 if surf_grain == 6 else 0.0
     result["weak_layer_depth_cm"] = _buried_weak_depth(heights, thicks, grain, total_hs)
     result["soft_top_cm"], result["mf_base_cm"] = _corn_layers(thicks, lw, grain, density, hardness)
+    d, tl = 0.0, 0.0
+    for i in range(n - 1, -1, -1):
+        tl = max(tl, float(lw[i]))
+        d += float(thicks[i])
+        if d >= TOP_MELT_CM:
+            break
+    result["top_lw"] = tl
 
     thin = total_hs < THIN_COVER_HS
 
@@ -1000,7 +1025,8 @@ SK_FACET_SHARE = 0.5     # loose top at least half facets / depth hoar / surface
 SK_WET_LWC = WET_LWC_MIN
 
 
-def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=None, facet=None, scour=None):
+def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=None, facet=None, scour=None,
+                  sun=None):
     """Vectorised SKI6 class (uint8) from interpolated metric fields.
 
     With powder_facet (facet) loose snow that is mostly facets, depth hoar or
@@ -1030,6 +1056,11 @@ def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=
     if facet is not None:
         lo = p & (np.asarray(facet, float) >= SK_FACET_SHARE)
         lab[lo] = 11
+    # sun crust (sun_crust_series): what the ski meets, whatever loose snow
+    # SNOWPACK keeps above and below the refrozen layer; thin cover stays as
+    # it is, wet and corn below win
+    if sun is not None:
+        lab[(np.asarray(sun, float) >= 0.5) & (hs >= THIN_COVER_HS)] = 2
     if soft is not None and base is not None and refrozen is not None:
         so = np.asarray(soft, float); ba = np.asarray(base, float); rf = np.asarray(refrozen, float)
         softened = (so >= SULZ_SOFT_MIN) | (lw > SOFT_LWC)
@@ -1046,6 +1077,32 @@ def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=
     lab[thin & ~keep] = 10
     lab[~(hs >= SK_THIN_POWDER_HS)] = 0
     return lab
+
+
+def sun_crust_series(times, top_lw, hs):
+    """1.0 where a sun (melt-freeze) crust sits at or just under the surface:
+    the top TOP_MELT_CM held >= SUN_MELT_LW % water at some frame in the last
+    SUN_DAYS, and the snow depth has not grown by SUN_BURY_CM or more since
+    that melt (no new snow on it).
+    times: datetimes; top_lw, hs: (..., len(times))."""
+    tl = np.asarray(top_lw, float); h = np.asarray(hs, float)
+    shape = tl.shape
+    tl2, h2 = tl.reshape(-1, shape[-1]), h.reshape(-1, shape[-1])
+    out = np.zeros(tl2.shape, np.float32)
+    secs = np.array([t.timestamp() for t in times])
+    win = SUN_DAYS * 86400.0
+    for r in range(tl2.shape[0]):
+        last = None                                   # frame of the last melt
+        for i in range(len(secs)):
+            if tl2[r, i] >= SUN_MELT_LW:
+                last = i
+            if last is None or secs[i] - secs[last] > win:
+                continue
+            # from the first melt on: frozen it is a crust, softening at noon
+            # still a crust under a moist film (wet / corn win on their own)
+            if h2[r, last:i + 1].max() - h2[r, last] < SUN_BURY_CM:
+                out[r, i] = 1.0
+    return out.reshape(shape)
 
 
 def refrozen_series(times, surface_lw, hours=15.0):

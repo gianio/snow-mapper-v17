@@ -1370,6 +1370,25 @@ def test_ski6_and_wind_classes():
     check("faceted on a thin cover -> duenne Schneedecke", F(12, 8, 0.9) == 10)
     check("wet wins over faceted", F(100, 15, 0.9, lw=2.0) == 7)
     check("ski6: one colour / label / name per class", len(C.SKI6_LABELS) == len(C.SKI6_DE) == len(C.SKI6_RGBA) == 12)
+    # sun crust: melt in the top few cm since the last snowfall -> Kruste
+    from datetime import datetime as _dt, timedelta as _td
+    _t = [_dt(2026, 11, 24) + _td(hours=2 * i) for i in range(30)]
+    _tl = np.zeros(30); _tl[6] = 0.6                       # noon melt on day 1
+    _hs = np.full(30, 50.0); _hs[20:] = 58.0                # 8 cm new snow at frame 20
+    sc = C.sun_crust_series(_t, _tl, _hs)
+    check("sun crust from the melt on, until new snow buries it",
+          sc[:6].sum() == 0 and sc[6:20].all() and sc[20:].sum() == 0, str(sc.astype(int)))
+    _tl2 = np.zeros(30); _tl2[6] = 0.2
+    check("a trace of water (0.2 %, a mild day on a shady slope) is no crust",
+          C.sun_crust_series(_t, _tl2, np.full(30, 50.0)).sum() == 0)
+    SS = lambda hs, pw, sun, lw=0: int(C.classify_ski6(np.array([hs]), np.array([pw]), np.array([0]), np.array([80]),
+                                                      np.array([lw]), sun=np.array([sun]))[0])
+    check("sun crust beats the loose snow SNOWPACK keeps around it", SS(60, 20, 1) == 2 and SS(60, 20, 0) == 5)
+    check("sun crust: wet still wins, thin cover stays thin rules", SS(60, 20, 1, lw=2) == 7 and SS(15, 8, 1) == 3)
+    _ts = {"n": 4, "heights": np.array([40., 48., 49., 50.]), "density": np.array([200., 90., 95., 50.]),
+           "lw": np.array([0, 0, 0.7, 0]), "dd": np.zeros(4), "sp": np.zeros(4), "rg": np.full(4, 0.5),
+           "grain": np.array([300, 200, 330, 200]), "ice_frac": np.zeros(4), "hardness": np.zeros(4)}
+    check("top_lw: water 1-2 cm under a dry top is found", abs(C.assess_ski_quality(_ts)["top_lw"] - 0.7) < 1e-6)
     from variant_a import export as X
     lab = np.full((8, 8), 10, np.uint8); lab[:, 4:] = 4
     rgba = X._thin_hatch(X._rgba_from_labels(lab, C.SKI6_RGBA), lab, np.full((8, 8), 7.0))

@@ -93,7 +93,7 @@ PACK_METS = [  # (metric, byte = clip(round(value * mul), 0, 255))
     ("surface_lw", 50.0), ("total_hs_cm", 0.5), ("weak_below_cm", 5.0),
     ("sh_surface", 255.0), ("weak_layer_depth_cm", 4.0), ("drift_load", 255.0),
     ("wind_scour", 255.0), ("soft_top_cm", 10.0), ("mf_base_cm", 4.0), ("refrozen", 255.0),
-    ("powder_facet", 255.0),
+    ("powder_facet", 255.0), ("sun_crust", 255.0),
 ]
 PACK_RUNS_PER_ROW = 256
 

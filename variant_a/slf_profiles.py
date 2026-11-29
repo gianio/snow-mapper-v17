@@ -364,6 +364,10 @@ def observed(p: Profile):
         soft = (x.hardness is None or x.hardness <= 2.0) and not x.crust
         if soft and x.form in SOFT_NEW:
             pw += x.thick
+        elif x.form == "RG" and not x.crust and (x.hardness or 5) <= 1.5:
+            # very soft (F) rounded snow: settled powder. The model's loose
+            # top is low-density snow too (< 200 kg/m3), whatever the grain
+            pw += x.thick
         elif soft and x.form in FACETS:
             pf += x.thick
         else:
@@ -420,6 +424,8 @@ def model_class(m: dict):
         kw["facet"] = g("powder_facet")
     if "wind_scour" in m:
         kw["scour"] = g("wind_scour")
+    if "sun_crust" in m:
+        kw["sun"] = g("sun_crust")
     return int(C.classify_ski6(g("total_hs_cm"), g("powder_depth_cm"), g("crust_thick_cm"),
                                g("surface_density"), g("surface_lw"), **kw)[0])
 
@@ -469,6 +475,10 @@ def summarize(rows):
     per = {c: {"n": sum(conf[c].values()), "hit": round(conf[c][c] / max(1, sum(conf[c].values())), 3)}
            for c in CATS if sum(conf[c].values())}
     hs = [(r["mod_hs"] - r["obs_hs"]) for r in rows if r["obs_hs"] is not None]
+    # flat study plots only: slope profiles are dug where the snow is
+    # deep (hollows, drift) and measured normal to the slope -- not a fair
+    # test of the depth (the IMIS stations are); the flat ones are
+    hsf = [(r["mod_hs"] - r["obs_hs"]) for r in rows if r["obs_hs"] is not None and not (r["slope"] or 0) >= 10]
     pw = [(r["mod_pw"] - r["obs_pw"]) for r in rows if r["obs"] == "powder" and r["obs_pw"] is not None]
     # powder yes / no is what the map is used for
     pow_ok = sum(1 for r in rows if (r["obs"] == "powder") == (r["mod"] == "powder"))
@@ -477,6 +487,8 @@ def summarize(rows):
             "confusion": {o: {m: v for m, v in d.items() if v} for o, d in conf.items() if any(d.values())},
             "hs": ({"n": len(hs), "bias_cm": round(float(np.mean(hs)), 1),
                     "mae_cm": round(float(np.mean(np.abs(hs))), 1)} if hs else {"n": 0}),
+            "hs_flat": ({"n": len(hsf), "bias_cm": round(float(np.mean(hsf)), 1),
+                         "mae_cm": round(float(np.mean(np.abs(hsf))), 1)} if hsf else {"n": 0}),
             "powder_cm": ({"n": len(pw), "bias_cm": round(float(np.mean(pw)), 1),
                            "mae_cm": round(float(np.mean(np.abs(pw))), 1)} if pw else {"n": 0})}
 

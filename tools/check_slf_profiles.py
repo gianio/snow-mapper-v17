@@ -72,7 +72,11 @@ class Run:
         return np.array([b[m] / mul[m] for m in range(len(mets))], np.float32)
 
 
-results = {r["id"]: (Run(r["id"]),) for r in runs}
+# a run SNOWPACK could not finish is all zeros in the pack (its ok byte is 0):
+# the live cycle never has it in `results`, so neither does this
+_last = frame(len(tags) - 1)
+_ok = lambda r: _last[r // rp, (r % rp) * per:(r % rp) * per + per].reshape(-1)[len(mets)] > 0
+results = {r["id"]: (Run(r["id"]),) for r in runs if _ok(r["id"])}
 now = datetime.utcnow()
 profs = S.fetch_profiles(ts[0], min(now, ts[-1]), Path(a.cache), limit=a.limit)
 rows, summ = S.compare(profs, wps, runs, results, ts, mets)

@@ -54,7 +54,8 @@ def fake_results(runs, frames, seed=9):
                      surface_lw=rng.choice([0, 0, 0, 2.5]),
                      weak_below_cm=rng.choice([0, 0, 5]), sh_surface=rng.choice([0, 0, 0, 1]),
                      weak_layer_depth_cm=rng.choice([0, 0, 20]),
-                     drift_load=rng.choice([0, 0, 0.3, 0.7]), wind_scour=rng.choice([0, 0, 0.3, 0.7]))
+                     drift_load=rng.choice([0, 0, 0.3, 0.7]), wind_scour=rng.choice([0, 0, 0.3, 0.7]),
+                     sun_crust=rng.choice([0, 0, 0, 1]))
             m[f] = [v.get(k, 0.0) for k in METS]
         res[r["id"]] = (m, None, None, None)
     return res
