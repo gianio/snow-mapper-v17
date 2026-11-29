@@ -8264,8 +8264,6 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
 .ipl-more{margin-top:10px}.ipl-more summary{font:600 14px/1.3 var(--font);color:var(--accent);cursor:pointer;padding:8px 0;list-style:none}
 .ipl-more summary::before{content:'›';display:inline-block;margin-right:6px;transition:transform .2s}.ipl-more[open] summary::before{transform:rotate(90deg)}
 
-/* far out the snow layers read as areas, not pixels */
-.leaflet-overlay-pane img.leaflet-image-layer,.leaflet-overlay-pane canvas:not(.va-hi canvas){filter:blur(var(--lay-blur,0px))}
 .trk-trim{display:grid;gap:4px;margin:2px 0 10px}.trk-trim input{width:100%}
 @keyframes obP{0%,100%{opacity:.35}50%{opacity:1}}
 @media (max-width:420px){#obPill small{display:none}}
@@ -10403,7 +10401,7 @@ function depthAt(p,t){const v=hsvAt(p,t);return v==null?cum[t*NP+p]:v;}
 // ask for the frames of cum index t; true when they are there
 function hsvWant(t){const k=hsvTags(t);if(!k)return false;let have=true;
   for(const g of new Set([k[0],k[1]]))if(!HSV.has(g)){have=false;
-    hsvGrid(g).then(a=>{if(!a||layer!=='depth')return;const kk=hsvTags(b);if(kk&&(kk[0]===g||kk[1]===g)){
+    hsvGrid(g).then(a=>{if(!a||(layer!=='depth'&&layer!=='skirules'))return;const kk=hsvTags(b);if(kk&&(kk[0]===g||kk[1]===g)){
       try{renderAll();}catch(e){}try{inspAutoRefresh();}catch(e){}}});}
   return have;}
 // a point's depth series: the balance's course, shifted to SNOWPACK at the
@@ -10437,41 +10435,83 @@ const SR_ROWS=[['pw5','Pulver 40+ cm'],['pw4','Pulver 25–40 cm'],['pw3','Pulve
   ['sulz','Sulz (aufgefirnt)'],['nass','Nass / faul'],['hart','Altschnee hart'],['wenig','Zu wenig Schnee']];
 const SR_K=Object.fromEntries(SR_ROWS.map((r,i)=>[r[0],i]));
 // how much of the sun a slope gets, 0 (steep north) .. ~1.3 (steep south)
-function srSunF(p){const s=mslpv(p)*Math.PI/180,a=maspv(p)*Math.PI/180;return Math.max(0.05,Math.min(1.3,0.55-0.9*Math.sin(s)*Math.cos(a)));}
-function skiRules(p,t){
-  const out={k:'hart',why:[]},hs=depthAt(p,t);
-  if(!(hs>=15)){out.k='wenig';out.why.push('Schneehöhe '+Math.round(hs||0)+' cm');return out;}
-  const t0=Math.max(0,t-168),sf=srSunF(p),sc=M.snow_scale,pm=M.prec_mul||5;
-  let lastSnow=-1,n72=0,nSince=0;
-  for(let h=t-1;h>=t0;h--){const sn=SNOW[h*NP+p]*sc;if(t-h<=72)n72+=sn;if(sn>=0.3&&lastSnow<0)lastSnow=h;}
-  const fresh=n72>=5;
-  // since the last snowfall (or 72 h): wind, sun-melt, frost, rain
-  const from=fresh&&lastSnow>=0?lastSnow:Math.max(t0,t-72);
-  let windH=0,melt=0,frostAfterMelt=false,rainH=0,frostAfterRain=false,tmax=-99;
-  for(let h=from;h<t;h++){const T=tv(h,p),sn=SNOW[h*NP+p]*sc,u=WINDG[h*NP+p]/M.spd_mul,su=sunv(h,p),pr=PREC[h*NP+p]/pm;
-    if(h>lastSnow)nSince+=0;if(fresh&&h>=lastSnow&&u>=11)windH++;
+function srSunSA(sl,as){const s=sl*Math.PI/180,a=as*Math.PI/180;return Math.max(0.05,Math.min(1.3,0.55-0.9*Math.sin(s)*Math.cos(a)));}
+function srSunF(p){return srSunSA(mslpv(p),maspv(p));}
+// How the snow depth changes with height around cell p [cm per m]: a least-
+// squares line through the 5 x 5 cells around it (SNOWPACK depths against
+// cell heights), so a slope 300 m above its cell's mean gets the snow the
+// neighbourhood has up there. Bounded 0 .. 8 cm per 100 m.
+const _srGrad=new Map();let _srGradT=-1;
+function srHsGrad(p,t){if(t!==_srGradT){_srGrad.clear();_srGradT=t;}let g=_srGrad.get(p);if(g!=null)return g;
+  const y0=(p/W)|0,x0=p-y0*W;let n=0,sx=0,sy=0,sxx=0,sxy=0;
+  for(let dy=-2;dy<=2;dy++){const y=y0+dy;if(y<0||y>=H)continue;for(let dx=-2;dx<=2;dx++){const x=x0+dx;if(x<0||x>=W)continue;
+    const q=y*W+x,e=melevv(q);if(!(e>0))continue;const d=srCellWx(q,t).hs;if(!(d===d))continue;n++;sx+=e;sy+=d;sxx+=e*e;sxy+=e*d;}}
+  const den=n*sxx-sx*sx;g=n>=6&&den>1e-6?(n*sxy-sx*sy)/den:0;g=Math.max(0,Math.min(0.08,g));
+  if(_srGrad.size>200000)_srGrad.clear();_srGrad.set(p,g);return g;}
+// The rules for one slope: the weather of model cell p, but the sun on a
+// slope of `sl` degrees facing `as` and the air `dz` metres above / below the
+// cell's mean height (standard lapse rate). skiRules(p,t) is the cell itself.
+function skiRules(p,t){return skiRulesX(p,t,mslpv(p),maspv(p),0);}
+function skiRulesX(p,t,sl,as,dz){return srDecide(srFeat(p,t,sl,as,dz),t);}
+// What the rules look at, as numbers: one model cell's weather, read for a
+// slope of `sl` degrees facing `as`, `dz` m above / below the cell's height.
+// Kept apart from the decision so a map pixel can blend the numbers of the
+// cells around it and THEN apply the thresholds -- the class edges then
+// follow the terrain and the weather, not the model grid.
+// One cell's hourly weather over the rules' 7 days, read once per cell and
+// time: every slope bin of that cell reuses it (a tile asks ~30 cells for
+// thousands of slopes).
+const _srCell=new Map();let _srCellT=-1;
+function srCellWx(p,t){if(t!==_srCellT){_srCell.clear();_srCellT=t;}let c=_srCell.get(p);if(c)return c;
+  const t0=Math.max(0,t-168),n=t-t0,sc=M.snow_scale,pm=M.prec_mul||5;
+  c={t0,n,T:new Float32Array(n),sn:new Float32Array(n),u:new Float32Array(n),su:new Float32Array(n),pr:new Float32Array(n),hod:new Int8Array(n)};
+  for(let i=0;i<n;i++){const h=t0+i;c.T[i]=tv(h,p);c.sn[i]=SNOW[h*NP+p]*sc;c.u[i]=WINDG[h*NP+p]/M.spd_mul;c.su[i]=sunv(h,p);c.pr[i]=PREC[h*NP+p]/pm;
+    c.hod[i]=new Date(tMs(h)).getUTCHours()+1;}
+  let lastSnow=-1,n72=0;for(let i=n-1;i>=0;i--){const h=t0+i;if(t-h<=72)n72+=c.sn[i];if(c.sn[i]>=0.3&&lastSnow<0)lastSnow=h;}
+  c.lastSnow=lastSnow;c.n72=n72;c.hs=depthAt(p,t);
+  if(_srCell.size>4000)_srCell.clear();_srCell.set(p,c);return c;}
+function srFeat(p,t,sl,as,dz){
+  const dT=Math.max(-8,Math.min(8,TEMP_LAPSE*(dz||0))),c=srCellWx(p,t),t0=c.t0,sf=srSunSA(sl,as);
+  const f={hs:Math.max(0,c.hs+(dz?srHsGrad(p,t)*dz:0)),sf};
+  const lastSnow=c.lastSnow,n72=c.n72,fresh=n72>=5,from=fresh&&lastSnow>=0?lastSnow:Math.max(t0,t-72);
+  let windH=0,melt=0,fam=0,rainH=0,far=0,tmax=-99;
+  for(let h=from;h<t;h++){const i=h-t0,T=c.T[i]+dT;
+    if(fresh&&h>=lastSnow&&c.u[i]>=11)windH++;
     // November sun at -5 °C hardly touches powder: full weight from -2 °C
-    const mi=su*sf*(T>-2?1:T>-6?0.25:0)+Math.max(0,T)*0.4;melt+=mi;if(T>tmax)tmax=T;
-    if(melt>=4&&T<-2)frostAfterMelt=true;
-    if(pr>=0.3&&T>1.5&&sn<0.2)rainH++;if(rainH&&T<-1)frostAfterRain=true;}
-  const T1=tv(Math.max(0,t-1),p),hr=new Date(tMs(Math.max(0,t-1))).getUTCHours()+1,day=hr>=9&&hr<=15;
-  const pr1=PREC[Math.max(0,t-1)*NP+p]/pm;
-  if((T1>1&&pr1>0.2)||T1>3||(day&&T1>1&&sf>0.8&&sunv(Math.max(0,t-1),p)>0.5)){out.k='nass';out.why.push('Luft '+T1.toFixed(1)+' °C'+(pr1>0.2?', Regen':''));return out;}
-  if(rainH>=2&&frostAfterRain){out.k='regen';out.why.push('Regen auf Schnee ('+rainH+' h), danach Frost');return out;}
-  if(fresh){
-    out.why.push(n72.toFixed(0)+' cm Neuschnee in 72 h');
-    if(windH>=6){out.k='wind';out.why.push(windH+' h Wind ≥ 40 km/h danach');return out;}
-    if(melt>=4&&frostAfterMelt){out.k='sonne';out.why.push('Sonne/Wärme auf dem Hang, danach Frost');return out;}
-    if(melt>=7){out.k='nass';out.why.push('angefeuchtet von Sonne/Wärme');return out;}
-    const d=n72*(melt>=1.5?0.8:1);out.k=d>=40?'pw5':d>=25?'pw4':d>=15?'pw3':d>=8?'pw2':'pw1';out.pw=d;return out;}
+    melt+=c.su[i]*sf*(T>-2?1:T>-6?0.25:0)+Math.max(0,T)*0.4;if(T>tmax)tmax=T;
+    if(melt>=4&&T<-2)fam=1;
+    if(c.pr[i]>=0.3&&T>1.5&&c.sn[i]<0.2)rainH++;if(rainH&&T<-1)far=1;}
   // melt-freeze cycles on this slope, last 4 days
   let cyc=0;for(let dd=0;dd<4;dd++){let dayW=false,nightF=false;
-    for(let h=Math.max(t0,t-24*(dd+1));h<t-24*dd;h++){const T=tv(h,p),hh=new Date(tMs(h)).getUTCHours()+1;
-      if(hh>=10&&hh<=15&&T>2&&sunv(h,p)*sf>0.4)dayW=true;if((hh<=6||hh>=20)&&T<-1)nightF=true;}
+    for(let h=Math.max(t0,t-24*(dd+1));h<t-24*dd;h++){const i=h-t0,T=c.T[i]+dT,hh=c.hod[i];
+      if(hh>=10&&hh<=15&&T>2&&c.su[i]*sf>0.4)dayW=true;if((hh<=6||hh>=20)&&T<-1)nightF=true;}
     if(dayW&&nightF)cyc++;}
-  if(cyc>=2&&sf>=0.6){out.why.push(cyc+' Schmelz-Gefrier-Zyklen');if(hr>=10&&hr<=14&&T1>-1){out.k='sulz';return out;}out.k='hart';out.why.push('noch gefroren');return out;}
-  if(lastSnow>=0&&t-lastSnow<=240&&sf<0.45&&tmax<0&&windH<3){out.k='alt';out.why.push('Schnee von vor '+Math.round((t-lastSnow)/24)+' Tagen, kalt und schattig');return out;}
-  out.why.push(lastSnow<0?'kein Schneefall in 7 Tagen':'alter Schnee, umgewandelt');return out;}
+  const i1=Math.max(0,c.n-1),pm=M.prec_mul||5,h1=Math.max(0,t-1);
+  Object.assign(f,{n72,windH,melt,fam,rainH,far,tmax,cyc,T1:(c.n?c.T[i1]:tv(h1,p))+dT,pr1:PREC[h1*NP+p]/pm,su1:sunv(h1,p),age:lastSnow>=0?t-lastSnow:999});
+  return f;}
+const SR_FK=['hs','n72','windH','melt','fam','rainH','far','tmax','cyc','T1','pr1','su1','age'];
+// the cells' numbers, weighted (w sums to 1); sf is the pixel's own
+function srBlend(fs,ws,sf){const o={sf};for(const k of SR_FK){let v=0;for(let i=0;i<fs.length;i++)v+=fs[i][k]*ws[i];o[k]=v;}return o;}
+const SR_NOWHY=[],srNop=()=>{};let _srHodT=-1,_srHodV=0;
+function srHod(t){if(t!==_srHodT){_srHodT=t;_srHodV=new Date(tMs(Math.max(0,t-1))).getUTCHours()+1;}return _srHodV;}
+// lite: the class only, no reasons (the map draws thousands per tile)
+function srDecide(f,t,lite){
+  const W=lite?srNop:(x=>out.why.push(x)),out={k:'hart',why:lite?SR_NOWHY:[]},hs=f.hs,sf=f.sf;
+  if(!(hs>=15)){out.k='wenig';lite||W('Schneehöhe '+Math.round(hs||0)+' cm');return out;}
+  const fresh=f.n72>=5,fam=f.fam>=0.5,far=f.far>=0.5;
+  const hr=srHod(t),day=hr>=9&&hr<=15,T1=f.T1;
+  if((T1>1&&f.pr1>0.2)||T1>3||(day&&T1>1&&sf>0.8&&f.su1>0.5)){out.k='nass';lite||W('Luft '+T1.toFixed(1)+' °C'+(f.pr1>0.2?', Regen':''));return out;}
+  if(f.rainH>=2&&far){out.k='regen';lite||W('Regen auf Schnee ('+Math.round(f.rainH)+' h), danach Frost');return out;}
+  if(fresh){
+    lite||W(f.n72.toFixed(0)+' cm Neuschnee in 72 h');
+    if(f.windH>=6){out.k='wind';lite||W(Math.round(f.windH)+' h Wind ≥ 40 km/h danach');return out;}
+    if(f.melt>=4&&fam){out.k='sonne';lite||W('Sonne/Wärme auf dem Hang, danach Frost');return out;}
+    if(f.melt>=7){out.k='nass';lite||W('angefeuchtet von Sonne/Wärme');return out;}
+    const d=f.n72*(f.melt>=1.5?0.8:1);out.k=d>=40?'pw5':d>=25?'pw4':d>=15?'pw3':d>=8?'pw2':'pw1';out.pw=d;return out;}
+  const cyc=Math.round(f.cyc);
+  if(cyc>=2&&sf>=0.6){lite||W(cyc+' Schmelz-Gefrier-Zyklen');if(hr>=10&&hr<=14&&T1>-1){out.k='sulz';return out;}out.k='hart';lite||W('noch gefroren');return out;}
+  if(f.age<=240&&sf<0.45&&f.tmax<0&&f.windH<3){out.k='alt';lite||W('Schnee von vor '+Math.round(f.age/24)+' Tagen, kalt und schattig');return out;}
+  lite||W(f.age>=999?'kein Schneefall in 7 Tagen':'alter Schnee, umgewandelt');return out;}
 function depthSeries(p,t0,t1){const v=[],h=hsvAt(p,b),off=h==null?0:h-cum[b*NP+p];
   for(let t=t0;t<=t1;t++){const x=cum[t*NP+p]+off;v.push(x>0?x:0);}return v;}
 const tv=(t,p)=>TEMP[t*NP+p]/M.temp_mul-M.temp_off, sunv=(t,p)=>SUN[t*NP+p]/M.sun_mul;
@@ -11285,7 +11325,6 @@ function updateBaseFade(force){
   // the relief soft far out, the snow layers softened into areas)
   const op=0.94*_ramp(z,9.2,11.5);
   base.setOpacity(op);
-  document.documentElement.style.setProperty('--lay-blur',(z<9?(9-z)*0.9+0.6:0).toFixed(2)+'px');
   try{osmTopo.setOpacity(op);}catch(e){}
   try{reliefBase.setOpacity((0.45+0.45*_ramp(z,6.5,9))*(1-_ramp(z,9.2,13)));}catch(e){}
   document.documentElement.style.setProperty('--base-gray',(1-_ramp(z,11.6,13)).toFixed(3));
@@ -12388,8 +12427,42 @@ let vaScr=null;
 // undo the PNG row filters, expand to RGBA. 8-bit, non-interlaced: what the
 // pipeline and the Terrarium tiles use; anything else falls back.
 async function pngDecode(buf){
+  // Plain-JS inflate (RFC 1950/1951) for when the browser's DecompressionStream
+  // is missing or refuses the stream: a data PNG must never fall through to a
+  // canvas read-back (noise, colour management), so this path always exists.
+  // Inside pngDecode on purpose: the decode Worker gets pngDecode.toString().
+  function _inflate(u){
+    var p=2,bb=0,bc=0,o=new Uint8Array(Math.max(1024,u.length*4)),n=0;
+    function bits(k){while(bc<k){if(p>=u.length)throw new Error('inflate eof');bb|=u[p++]<<bc;bc+=8;}var v=bb&((1<<k)-1);bb>>>=k;bc-=k;return v;}
+    function grow(k){if(n+k>o.length){var q=new Uint8Array(Math.max(o.length*2,n+k));q.set(o.subarray(0,n));o=q;}}
+    function build(L,cnt){var c=new Uint16Array(16),s=new Uint16Array(cnt),off=new Uint16Array(16),i;
+      for(i=0;i<cnt;i++)c[L[i]]++;c[0]=0;for(i=1;i<16;i++)off[i]=off[i-1]+c[i-1];
+      for(i=0;i<cnt;i++)if(L[i])s[off[L[i]]++]=i;return {c:c,s:s};}
+    function dec(h){var code=0,first=0,idx=0;for(var l=1;l<16;l++){code|=bits(1);var k=h.c[l];if(code-first<k)return h.s[idx+code-first];idx+=k;first+=k;first<<=1;code<<=1;}throw new Error('inflate code');}
+    var LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],
+        LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],
+        DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],
+        DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],
+        OR=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],last,ty,i,lh,dh;
+    if((u[0]&15)!==8||((u[0]<<8)|u[1])%31)throw new Error('inflate header');
+    do{last=bits(1);ty=bits(2);
+      if(ty===0){bb=0;bc=0;var ln=u[p]|(u[p+1]<<8);p+=4;if(p+ln>u.length)throw new Error('inflate eof');grow(ln);o.set(u.subarray(p,p+ln),n);n+=ln;p+=ln;continue;}
+      if(ty===1){var fl=new Uint8Array(288),fd=new Uint8Array(30);for(i=0;i<288;i++)fl[i]=i<144?8:i<256?9:i<280?7:8;fd.fill(5);lh=build(fl,288);dh=build(fd,30);}
+      else if(ty===2){var hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4,cl=new Uint8Array(19);for(i=0;i<hc;i++)cl[OR[i]]=bits(3);
+        var ch=build(cl,19),Ls=new Uint8Array(hl+hd);i=0;
+        while(i<hl+hd){var sy=dec(ch);if(sy<16){Ls[i++]=sy;continue;}var v=0,r;
+          if(sy===16){if(!i)throw new Error('inflate rep');v=Ls[i-1];r=3+bits(2);}else if(sy===17)r=3+bits(3);else r=11+bits(7);
+          if(i+r>hl+hd)throw new Error('inflate rep');while(r--)Ls[i++]=v;}
+        lh=build(Ls.subarray(0,hl),hl);dh=build(Ls.subarray(hl),hd);}
+      else throw new Error('inflate type');
+      for(;;){var s2=dec(lh);if(s2<256){grow(1);o[n++]=s2;continue;}if(s2===256)break;s2-=257;if(s2>=29)throw new Error('inflate len');
+        var len=LB[s2]+bits(LE[s2]),ds=dec(dh);if(ds>=30)throw new Error('inflate dist');var d=DB[ds]+bits(DE[ds]);if(d>n)throw new Error('inflate dist');
+        grow(len);for(var k=0;k<len;k++){o[n]=o[n-d];n++;}}
+    }while(!last);
+    return o.subarray(0,n);
+  }
   const u=new Uint8Array(buf);
-  if(typeof DecompressionStream==='undefined'||u.length<33||u[0]!==137||u[1]!==80||u[2]!==78||u[3]!==71)throw new Error('png');
+  if(u.length<33||u[0]!==137||u[1]!==80||u[2]!==78||u[3]!==71)throw new Error('png');
   const rd=o=>((u[o]<<24)|(u[o+1]<<16)|(u[o+2]<<8)|u[o+3])>>>0;
   let o=8,w=0,h=0,bd=0,ct=0,il=0,pal=null,trn=null;const parts=[];let tot=0;
   while(o+8<=u.length){const len=rd(o),ty=String.fromCharCode(u[o+4],u[o+5],u[o+6],u[o+7]),d=o+8;
@@ -12402,8 +12475,12 @@ async function pngDecode(buf){
   const ch={0:1,2:3,3:1,4:2,6:4}[ct];
   if(bd!==8||il||!ch||!w||!h)throw new Error('png format');
   const z=new Uint8Array(tot);let q=0;for(const p of parts){z.set(p,q);q+=p.length;}
-  const raw=new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-  const st=w*ch;if(raw.length<(st+1)*h)throw new Error('png short');
+  const st=w*ch;let raw=null;
+  try{if(typeof DecompressionStream==='undefined')throw 0;
+    raw=new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+    if(raw.length<(st+1)*h)throw 0;}
+  catch(_){raw=_inflate(z);}
+  if(raw.length<(st+1)*h)throw new Error('png short');
   const px=new Uint8Array(st*h);
   for(let y=0;y<h;y++){const f=raw[y*(st+1)],src=y*(st+1)+1,dst=y*st,up=dst-st;
     for(let x=0;x<st;x++){const a=x>=ch?px[dst+x-ch]:0,b=y?px[up+x]:0,c=(x>=ch&&y)?px[up+x-ch]:0;let v=raw[src+x];
@@ -12430,7 +12507,14 @@ async function vaImgBytes(url,maxW){
     for(let y=0;y<h2;y++){const sy=Math.min(img.h-1,Math.floor((y+.5)*img.h/h2));
       for(let x=0;x<w2;x++){const sx=Math.min(img.w-1,Math.floor((x+.5)*img.w/w2)),a=(sy*img.w+sx)*4,b=(y*w2+x)*4;
         out[b]=img.rgba[a];out[b+1]=img.rgba[a+1];out[b+2]=img.rgba[a+2];out[b+3]=img.rgba[a+3];}}
-    return {w:w2,h:h2,rgba:out};}catch(e){}
+    return {w:w2,h:h2,rgba:out};}catch(e){
+    // A data PNG (terrain, mask, pack, frame) is numbers: read through a
+    // canvas the phone adds noise and colour management, and a valley at
+    // 400 m or the "outside the model" mask came out wrong -- powder in the
+    // Rhine valley. Better no layer than a wrong one. Only the legend's
+    // thumbnail (maxW) may take the approximate path.
+    try{console.warn('png decode failed',url,e&&e.message);}catch(_){}
+    if(!maxW){try{toastOnce('pngdec','Kartendaten konnten auf diesem Gerät nicht gelesen werden ('+String(e&&e.message||e).slice(0,40)+')');}catch(_){}throw e;}}
   // No colour management and no premultiplication: these PNGs are numbers.
   try{bm=await createImageBitmap(bl,{colorSpaceConversion:'none',premultiplyAlpha:'none'});}
   catch(e){bm=await createImageBitmap(bl);}
@@ -16227,6 +16311,71 @@ const AspectGrid=L.GridLayer.extend({createTile:function(coords,done){
       d[di]=aspData[si];d[di+1]=aspData[si+1];d[di+2]=aspData[si+2];d[di+3]=aspData[si+3];}}
   ctx.putImageData(img,0,0);return tile;}});
 const aspectGrid=new AspectGrid({opacity:.78,tileSize:256});
+// ── Skiqualität (Regeln) per slope ─────────────────────────────────────────
+// Zoomed in, a 1-2 km model cell is a whole valley side: the rules then run
+// per map pixel -- the weather of the cell, but the sun on THIS slope (its
+// own steepness and aspect from the ~25 m terrain tiles) and the air at ITS
+// height. One face of a ridge sun crust, the other powder, as a guide reads
+// them. Results are kept per cell x steepness x aspect x height bin, so a
+// tile costs a few hundred rule runs, not 65 000.
+const srBs=t=>{t=Math.abs(t);return t<1?(4-6*t*t+3*t*t*t)/6:t<2?((2-t)*(2-t)*(2-t))/6:0;};
+const SR_HI_Z=11;let _srMemo=new Map(),_srMemoK='';
+// the snow depth the rules stand on arrives later (SNOWPACK frames): part of the key
+function srKey(){let hv=0;try{const k=hsvTags(b);hv=(HS0?1:0)+(k&&HSV.has(k[0])&&HSV.has(k[1])?2:0);}catch(e){}
+  return b+'|'+hv+'|'+[...(legHiddenSet('skirules')||[])].join(',');}
+function srAt(p,t,sl,as,dz){
+  const sb=Math.min(18,Math.round(sl/5)),ab=sb<1?0:Math.round(as/22.5)%16,zb=Math.max(-20,Math.min(20,Math.round(dz/100)));
+  const k=((p*19+sb)*16+ab)*41+zb+20;let r=_srMemo.get(k);if(r)return r;
+  r=srFeat(p,t,sb*5,ab*22.5,zb*100);if(_srMemo.size>300000)_srMemo.clear();_srMemo.set(k,r);return r;}
+const SkiRulesGrid=L.GridLayer.extend({createTile:function(coords,done){
+  const tile=document.createElement('canvas');tile.width=tile.height=256;
+  const z=Math.min(coords.z,TERR_FZ),f=Math.pow(2,coords.z-z),tx=Math.floor(coords.x/f),ty=Math.floor(coords.y/f),t0=b;
+  terrFineLoad(z+'/'+tx+'/'+ty).then(el=>{
+    const key=srKey();if(key!==_srMemoK){_srMemoK=key;_srMemo.clear();_srGrad.clear();_srCell.clear();}
+    const ctx=tile.getContext('2d'),img=ctx.createImageData(256,256),d=img.data,K=new Int16Array(65536).fill(-1);const fs=[],ws=[];
+    const ox=(coords.x-tx*f)*256/f,oy=(coords.y-ty*f)*256/f,sc=1/f,n2=Math.pow(2,coords.z);
+    const hide=legHiddenSet('skirules'),chm=chMask();
+    const lat0=Math.atan(Math.sinh(Math.PI*(1-2*(ty+0.5)/Math.pow(2,z))))*180/Math.PI;
+    // every second pixel (~40 m at zoom 13): single slopes are far wider,
+    // and a phone draws a tile in a quarter of the time
+    for(let y=0;y<256;y+=2){const gy=(coords.y*256+y+1)/(256*n2),lat=Math.atan(Math.sinh(Math.PI*(1-2*gy)))*180/Math.PI;
+      const cy=Math.floor((laMax-lat)/(laMax-laMin)*H);if(cy<0||cy>=H)continue;
+      for(let x=0;x<256;x+=2){const lon=(coords.x*256+x+1)/(256*n2)*360-180,cx2=Math.floor((lon-loMin)/(loMax-loMin)*W);
+        if(cx2<0||cx2>=W)continue;const p=cy*W+cx2;if(inDomainEdge(p)||!chm[p])continue;
+        const st=terrStats(el,ox+(x+1)*sc,oy+(y+1)*sc,lat0,z);if(!(st.elev>-500))continue;
+        // the numbers of the 4 x 4 cells around the pixel, blended with a cubic
+        // B-spline by the distance to their centres (smooth, no straight seams
+        // between two cells), then the thresholds: class edges that follow the
+        // weather and the terrain, not the model grid
+        const fx=(lon-loMin)/(loMax-loMin)*W-.5,fy=(laMax-lat)/(laMax-laMin)*H-.5,ix=Math.floor(fx),iy=Math.floor(fy),ux=fx-ix,uy=fy-iy;
+        fs.length=0;ws.length=0;let wsum=0;
+        for(let j=0;j<4;j++){const yy=iy-1+j;if(yy<0||yy>=H)continue;const wy=srBs(uy+1-j);
+          for(let i2=0;i2<4;i2++){const xx=ix-1+i2;if(xx<0||xx>=W)continue;
+          const q=yy*W+xx;if(inDomainEdge(q)||!chm[q])continue;const w=srBs(ux+1-i2)*wy;if(w<=1e-3)continue;
+          fs.push(srAt(q,t0,st.slope,st.aspect,st.elev-melevv(q)));ws.push(w);wsum+=w;}}
+        if(!fs.length)continue;for(let i2=0;i2<ws.length;i2++)ws[i2]/=wsum;
+        const k=SR_K[srDecide(srBlend(fs,ws,srSunSA(st.slope,st.aspect)),t0,true).k];
+        if(k==null||(hide&&hide.has(k)))continue;const o0=y*256+x;K[o0]=K[o0+1]=K[o0+256]=K[o0+257]=k;}}
+    // the colour, and a darker one-pixel line where the class changes
+    for(let i=0;i<65536;i++){const k=K[i];if(k<0)continue;const id=SR_ROWS[k][0],c=SR_C[id],o=i*4,x=i&255;
+      const edge=(x<255&&K[i+1]>=0&&K[i+1]!==k)||(i<65280&&K[i+256]>=0&&K[i+256]!==k),f2=edge?.72:1;
+      d[o]=c[0]*f2;d[o+1]=c[1]*f2;d[o+2]=c[2]*f2;d[o+3]=id==='wenig'?110:(edge?215:185);}
+    ctx.putImageData(img,0,0);done(null,tile);
+  }).catch(()=>done(null,tile));
+  return tile;}});
+const srHi=new SkiRulesGrid({minZoom:SR_HI_Z,tileSize:256,opacity:.94});
+function srHiOn(){return layer==='skirules'&&map.getZoom()>=SR_HI_Z&&!(typeof is3d!=='undefined'&&is3d);}
+function srHiSync(){
+  const z=map.getZoom(),on=layer==='skirules'&&z>=SR_HI_Z&&!(typeof is3d!=='undefined'&&is3d);
+  // the coarse cells give way to the per-slope layer: _renderRaster draws
+  // nothing for it while srHiOn() -- crossing zoom 11 redraws the raster
+  const was=srHiSync._on;srHiSync._on=on;if(was!==undefined&&was!==on&&layer==='skirules'){try{_renderRaster();}catch(e){}}
+  if(!on){if(map.hasLayer(srHi))map.removeLayer(srHi);return;}
+  srHi.setOpacity(0.94*layerOpacityMul());
+  const k=srKey();if(k!==_srMemoK){_srMemoK=k;_srMemo.clear();_srGrad.clear();_srCell.clear();if(map.hasLayer(srHi))srHi.redraw();}
+  if(!map.hasLayer(srHi))map.addLayer(srHi);
+}
+map.on('zoomend',()=>{try{srHiSync();}catch(e){}});
 const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
 // The canvas itself is the overlay element (Leaflet's element overlay):
 // a redraw is putImageData, with no PNG encode + decode per timeline step.
@@ -17445,7 +17594,7 @@ function alpsRender(){
   if(!alpsOv)alpsOv=L.imageOverlay(url,bb,{opacity:.94*layerOpacityMul(),className:'raster-smooth',interactive:false});else{alpsOv.setUrl(url);alpsOv.setOpacity(.94*layerOpacityMul());}
   if(!map.hasLayer(alpsOv))alpsOv.addTo(map);
 }
-function renderRaster(){_renderRaster();try{ptChipRefresh();}catch(e){}try{if(ovOn.uncert)uncRefreshSoon();}catch(e){}try{alpsRender();}catch(e){}try{if(ovOn.snowline)snowlineRefresh();}catch(e){}try{nsLabRefresh();}catch(e){}}
+function renderRaster(){_renderRaster();try{srHiSync();}catch(e){}try{ptChipRefresh();}catch(e){}try{if(ovOn.uncert)uncRefreshSoon();}catch(e){}try{alpsRender();}catch(e){}try{if(ovOn.snowline)snowlineRefresh();}catch(e){}try{nsLabRefresh();}catch(e){}}
 // ── Neuschnee: place names with the window's centimetres ──────────────────
 // Like a TV snow map: well-known resorts and valleys across the Alps carry
 // a chip with the new snow of the chosen window (same colours as the layer).
@@ -17684,7 +17833,8 @@ function _renderRaster(){
     // in the bands of the new-snow scale, as on the Neuschnee map
     const c=snowCol(Math.max(SB[0],r.newSnow||0))||RGB[0],red=r.quality==='reduced',alpha=red?128:172;
     return[c[0]|0,c[1]|0,c[2]|0,alpha,Math.max(0,snowBand(Math.max(SB[0],r.newSnow||0)))*2+(red?1:0)];},NP>50000?5:8);}
-  else if(layer=="skirules"){const tb=b,hide=legHiddenSet('skirules');setRasterCls(p=>{const r=skiRules(p,tb),k=SR_K[r.k];if(hide&&hide.has(k))return null;const c=SR_C[r.k];return[c[0],c[1],c[2],r.k==='wenig'?110:180,k];},NP>50000?3:6);}
+  else if(layer=="skirules"&&srHiOn()){try{if(!HS0&&!_hs0Busy)vaDepthInit();}catch(e){}hsvWant(b);setRasterCls(()=>null,1);}
+  else if(layer=="skirules"){try{if(!HS0&&!_hs0Busy)vaDepthInit();}catch(e){}hsvWant(b);const tb=b,hide=legHiddenSet('skirules');setRasterCls(p=>{const r=skiRules(p,tb),k=SR_K[r.k];if(hide&&hide.has(k))return null;const c=SR_C[r.k];return[c[0],c[1],c[2],r.k==='wenig'?110:180,k];},NP>50000?3:6);}
   else setRaster(_=>null);
 }
 function legHiddenSet(l){const rows=legRows(l);if(!rows)return null;const v=legVisSet(l);if(v.size===rows.length)return null;return new Set(rows.filter(r=>!v.has(r.k)).map(r=>r.k));}
@@ -19716,7 +19866,7 @@ function ptLayerValue(lat,lon){const p=ptCell(lat,lon);if(p<0)return null;
   const L0=lyLayers(),it=!lyNoneOn()&&L0[lyIndex()]&&L0[lyIndex()][2],id=it&&it.id;
   try{
     if(id==='newsnow'){const v=nsAtHeight(p,nsAt(p,a,b),fz==null?NaN:fz-melevv(p));return {ic:ic(id),v:'+'+(v<10?v.toFixed(1):Math.round(v))+' cm',s:'Neuschnee',c:fpSnowCol(v)};}
-    if(id==='skirules'){const r=skiRules(p,b),n=SR_ROWS[SR_K[r.k]][1];return {ic:ic(id),v:n,s:r.why.join(' · '),c:'rgb('+SR_C[r.k].join(',')+')'};}
+    if(id==='skirules'){let ft=null;try{ft=fineTerrain(lat,lon);}catch(e){}const r=ft?skiRulesX(p,b,ft.slope,ft.aspect,ft.elev-melevv(p)):skiRules(p,b),n=SR_ROWS[SR_K[r.k]][1];return {ic:ic(id),v:n,s:r.why.join(' · '),c:'rgb('+SR_C[r.k].join(',')+')'};}
     if(id==='depth'){const v=depthAt(p,b);return {ic:ic(id),v:Math.round(v)+' cm',s:'Schneehöhe',c:depthCss(v)};}
     if(id==='temp'){const dz=fz==null?0:Math.max(-8,Math.min(8,TEMP_LAPSE*(fz-melevv(p))));const v=mean(t=>tvI(t,p))+dz;return {ic:ic(id),v:(v>0?'+':'')+v.toFixed(1)+' °C',s:'Temperatur',c:v>0?'#E5484D':'#3B82F6'};}
     if(id==='wind'){const wk=mainToWind[p];const v=mean(t=>SPD[t*P+wk]/M.spd_mul*3.6);return {ic:ic(id),v:Math.round(v)+' km/h',s:'Wind',c:'#64748B'};}
