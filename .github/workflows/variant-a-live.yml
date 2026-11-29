@@ -364,6 +364,10 @@ jobs:
           print(f"\nCommunity: {c.get('observations', 0)} observations from {c.get('users', 0)} people, "
                 f"mode {c.get('mode', '-')}, applied {c.get('applied', False)}; "
                 f"powder depth {c.get('powder_depth')}; hit rates {c.get('hit_rate')}; holdout {c.get('holdout_check')}")
+          sp = (m.get("validation") or {}).get("slf_profiles") or {}
+          print(f"\nSLF snow profiles: {sp.get('profiles', 0)} compared ({sp.get('fetched', 0)} fetched), "
+                f"snow type hit {sp.get('hit')}, powder yes/no {sp.get('powder_yes_no')}, HS {sp.get('hs')}, "
+                f"per observed type {sp.get('per_obs')}")
           PY
             fi
             grep -oP '(?<=^\[timing\] ).*' run.log | tail -1 | sed 's/^/Timing: /'

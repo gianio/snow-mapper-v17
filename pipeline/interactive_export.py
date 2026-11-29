@@ -8171,6 +8171,15 @@ body:has(#wcSheet) #bottomPanel,body:has(#wcSheet) #tabBar{opacity:0;pointer-eve
 .cd-src button{flex:1;min-width:0;border:0;border-left:1px solid var(--md-outline,#73777F);background:transparent;color:var(--fg,#1b2230);
   font:600 13px/1.2 var(--font);padding:10px 8px;cursor:pointer}
 .cd-src button:first-child{border-left:0}
+.cd-per{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.cd-pr{display:grid;grid-template-columns:minmax(92px,30%) 1fr 54px;align-items:center;gap:10px}
+.cd-pr span{display:flex;flex-direction:column;min-width:0}.cd-pr small{color:var(--fg2,#5b6472);font-size:11.5px}
+.cd-pbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--ink-100,#e8eaee)}
+.cd-pbar i{display:block;min-width:3px}
+.cd-pr em{font-style:normal;font-weight:700;text-align:right;white-space:nowrap}.cd-pr em.g{color:#2E7D4F}.cd-pr em.m{color:#9A6B12}.cd-pr em.b{color:#B3392F}
+.cd-prow{text-decoration:none;color:inherit}
+.cd-prow em{display:flex;flex-direction:column;align-items:center;gap:1px}
+.cd-pc{display:inline-block;max-width:74px;padding:2px 6px;border-radius:9px;font-size:10.5px;line-height:1.15;font-weight:600;color:#1b2230;text-align:center;white-space:normal}
 .cd-src button.on{background:var(--md-secondary-container,#D6E3FF);color:var(--md-on-secondary-container,#0F1C2C)}
 .cd-hs{display:flex;flex-direction:column;max-height:340px;overflow-y:auto;border-radius:14px;background:var(--md-surface-container,#EEF0F5)}
 .cd-hsr,.cd-hsh{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 54px;align-items:center;gap:6px;padding:8px 12px}
@@ -27406,7 +27415,7 @@ function cdFmt(x,sign){if(x==null||!isFinite(x))return '–';const r=Math.round(
 function cdDevCol(d){const L=cdL(),b=L.u==='cm'?[-10,-5,-2,2,5,10]:[-4,-2,-1,1,2,4],
   C=['#2166AC','#4393C3','#92C5DE','#E0E0E0','#F4A582','#D6604D','#B2182B'];let i=0;while(i<b.length&&d>=b[i])i++;return C[i];}
 function cdDayLbl(d){const t=new Date(d+'T12:00Z');return {wd:t.toLocaleDateString('de-CH',{weekday:'short'}),dm:t.toLocaleDateString('de-CH',{day:'numeric',month:'numeric'})};}
-function cdSrcHTML(){return '<div class="cd-src" role="tablist">'+[['st','Messstationen SLF / MeteoSchweiz'],['app','Meldungen in Snowmapper']]
+function cdSrcHTML(){return '<div class="cd-src" role="tablist">'+[['st','Messstationen'],['prof','SLF-Schneeprofile'],['app','Meldungen']]
   .map(x=>'<button type="button" role="tab" aria-selected="'+(x[0]===_cd.src)+'" class="'+(x[0]===_cd.src?'on':'')+'" onclick="cdSrc(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div>';}
 function cdChipsHTML(){return '<div class="cd-chips" role="tablist">'+CD_LAYERS.map(x=>'<button type="button" role="tab" aria-selected="'+(x.k===_cd.k)+'" class="'+(x.k===_cd.k?'on':'')+'" onclick="cdLayer(\''+x.k+'\')">'+x.t+'</button>').join('')+'</div>';}
 function cdSrc(k){_cd.src=k;if(_cd.lm){try{_cd.lm.remove();}catch(e){}_cd.lm=null;}if(k==='app')_cd.app=null;cdRender();if(k==='app')cdAppCompute();try{haptic(3);}catch(e){}}
@@ -27420,7 +27429,7 @@ function cdPtsMap(pts,bins,u){const box=document.getElementById('cdMap');if(!box
   pts.forEach(p=>{if(p.lat==null||p.lon==null)return;let col=p.col;if(!col){const d=p.m-p.o;let i=0;while(i<bins.length&&d>=bins[i])i++;col=C[i];}
     L.circleMarker([p.lat,p.lon],{radius:p.r||7,color:'#fff',weight:1.5,fillColor:col,fillOpacity:.95}).bindPopup(p.pop).addTo(_cd.grp);});
   const ll=pts.filter(p=>p.lat!=null).map(p=>[p.lat,p.lon]);
-  if(ll.length&&_cd.src==='app'){try{_cd.lm.fitBounds(ll,{padding:[30,30],maxZoom:10});}catch(e){}}
+  if(ll.length&&(_cd.src==='app'||_cd.src==='prof')){try{_cd.lm.fitBounds(ll,{padding:[30,30],maxZoom:10});}catch(e){}}
   setTimeout(()=>{try{_cd.lm.invalidateSize();}catch(e){}},50);}
 function cdLegHTML(bins,u){const C=['#2166AC','#4393C3','#92C5DE','#E0E0E0','#F4A582','#D6604D','#B2182B'],t=['< '+(-bins[5]),String(bins[1]),String(bins[2]),'±'+bins[3],'+'+bins[4],'+'+bins[5],'> +'+bins[5]];
   return '<div class="cd-mleg"><span>Modell − '+(_cd.src==='app'?'Meldung':'Messung')+' ('+u+')</span><div>'+C.map((c,i)=>'<i style="background:'+c+'"></i><small>'+t[i]+'</small>').join('')+'</div></div>';}
@@ -27442,6 +27451,45 @@ function cdHsHTML(){const V=vaMan&&vaMan.validation,I=V&&V.imis,R=cdHsRows(),D=_
     +'<div id="cdMap" class="cd-map"></div>'+cdLegHTML([-40,-20,-10,10,20,40],'cm')
     +'<p class="cd-note">IMIS-Stationen des SLF (automatisch, CC BY 4.0). Das Modell auf der Stationshöhe, flach. «Unabhängig»: Stationen, die das Modell nie korrigieren – der ehrliche Test.</p>';}
 function cdHsMap(){const R=cdHsRows();cdPtsMap(R.map(x=>({lat:x.lat,lon:x.lon,m:x.m,o:x.o,pop:'<b>'+escapeHtml(x.name||x.code)+'</b><br><small>'+x.code+' · '+x.z+' m · IMIS</small><br>gemessen '+Math.round(x.o)+' cm · Modell '+Math.round(x.m)+' cm<br><b>Abweichung '+cdFmt(x.m-x.o,1)+' cm</b>'})),[-40,-20,-10,10,20,40],'cm');}
+// ── SLF snow profiles: the observed surface vs the snow type on the map ──
+// From the live cycle (variant_a/slf_profiles.py): every profile the SLF
+// observers published in the model window, its top layers read as a snow
+// type, against the model's own class on the matching slope (height band,
+// steepness, aspect) at that time. Only derived numbers are kept; the
+// profile itself stays on the SLF map (link by id).
+const CD_PCAT={powder:['Pulver','#4A90D9'],crust:['Kruste','#D66C62'],wet:['nass / Sulz','#E2AA48'],hard:['gesetzt / hart','#9CA8B8'],
+  faceted:['kantig, locker','#B0A2D4'],thin:['dünn','#C9C6BE'],none:['kein Schnee','#E8E6E1']};
+function cdProfRows(){const V=vaMan&&vaMan.validation;return ((V&&V.slf_profile_rows)||[]).slice().sort((a,b)=>String(b.t).localeCompare(String(a.t)));}
+function cdProfHTML(){const V=vaMan&&vaMan.validation,S=V&&V.slf_profiles,R=cdProfRows();
+  if(!vaMan)return '<p class="cd-empty">Das Schneedeckenmodell lädt …</p>';
+  if(!S||!S.profiles)return '<p class="cd-empty">Noch keine SLF-Schneeprofile im Modellzeitraum verglichen – das passiert in jedem Modelllauf (einmal täglich).</p>';
+  const pc=x=>x==null?'–':Math.round(x*100)+' %',tone=x=>x==null?'':x>=.75?'g':x>=.55?'m':'b',hs=S.hs||{},pw=S.powder_cm||{};
+  const kpi='<div class="cd-kpis">'
+    +'<div class="cd-kpi '+tone(S.hit)+'"><span>Schneeart getroffen</span><b>'+pc(S.hit)+'</b><em>'+S.profiles+' Profil'+(S.profiles>1?'e':'')+'</em></div>'
+    +'<div class="cd-kpi '+tone(S.powder_yes_no)+'"><span>Pulver ja / nein</span><b>'+pc(S.powder_yes_no)+'</b><em>wie die Karte gelesen wird</em></div>'
+    +'<div class="cd-kpi '+cdTone(hs.mae_cm)+'"><span>Schneehöhe</span><b>'+cdFmt(hs.mae_cm)+' <small>cm</small></b><em>Bias '+cdFmt(hs.bias_cm,1)+' cm'+(pw.n?' · Pulver '+cdFmt(pw.bias_cm,1)+' cm':'')+'</em></div></div>';
+  // per observed type: how often the model said the same
+  const per=S.per_obs||{},conf=S.confusion||{};
+  const perH=Object.keys(CD_PCAT).filter(k=>per[k]).map(k=>{const c=conf[k]||{},n=per[k].n;
+    const bar=Object.keys(CD_PCAT).filter(m=>c[m]).map(m=>'<i title="Modell: '+CD_PCAT[m][0]+' ('+c[m]+')" style="flex:'+c[m]+';background:'+CD_PCAT[m][1]+'"></i>').join('');
+    return '<div class="cd-pr"><span><b>'+CD_PCAT[k][0]+'</b><small>'+n+' beobachtet</small></span><div class="cd-pbar">'+bar+'</div><em class="'+tone(per[k].hit)+'">'+pc(per[k].hit)+'</em></div>';}).join('');
+  const fmtT=t=>new Date(String(t)+'Z').toLocaleString('de-CH',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+  const asp=a=>a==null?'flach':['N','NO','O','SO','S','SW','W','NW'][Math.round(a/45)%8];
+  const chip=k=>'<span class="cd-pc" style="background:'+(CD_PCAT[k]||['',''])[1]+'">'+((CD_PCAT[k]||[k])[0])+'</span>';
+  const list=R.map(r=>'<a class="cd-hsr cd-prow" href="https://snow-maps-sds.slf.ch/public/sds/profile/v2/'+encodeURIComponent(r.id)+'/de/pdf" target="_blank" rel="noopener">'
+    +'<span><b>'+escapeHtml(r.place||'Profil')+'</b><small>'+fmtT(r.t)+' · '+(r.elev||'–')+' m · '+asp(r.aspect)+(r.slope?' '+Math.round(r.slope)+'°':'')+' · HS '+(r.obs_hs!=null?Math.round(r.obs_hs):'–')+' / '+Math.round(r.mod_hs)+' cm</small></span>'
+    +'<em>'+chip(r.obs)+(r.obs==='powder'&&r.obs_pw?'<small>'+Math.round(r.obs_pw)+' cm</small>':'')+'</em><em>'+chip(r.mod)+(r.mod==='powder'?'<small>'+Math.round(r.mod_pw)+' cm</small>':'')+'</em>'
+    +'<i class="'+(r.hit?'g':'b')+'">'+(r.hit?'✓':'✗')+'</i></a>').join('');
+  return kpi+(perH?'<h3>Pro beobachteter Schneeart <small>Farbe = was das Modell dort hatte</small></h3><div class="cd-per">'+perH+'</div>':'')
+    +'<h3>Profile <small>neueste zuerst · tippen öffnet das Profil beim SLF</small></h3><div class="cd-hs">'+list+'</div>'
+    +'<div class="cd-hsh"><span></span><em>Profil</em><em>Modell</em><i></i></div>'
+    +'<div id="cdMap" class="cd-map"></div>'
+    +'<div class="cd-mleg"><span>Punkte</span><div><i style="background:#2E9E57"></i><small>getroffen</small><i style="background:#C8473D"></i><small>daneben</small></div></div>'
+    +'<p class="cd-note">Schneeprofile der SLF-Beobachter (Quelle: WSL-Institut für Schnee- und Lawinenforschung SLF, White Risk). Die obersten Schichten (Kornform, Härte, Nässe) als Schneeart gelesen; das Modell auf dem passenden Hang (Höhe, Steilheit, Exposition) zur Zeit des Profils, mit denselben Regeln wie die Karte. Gespeichert werden nur die abgeleiteten Werte.</p>';}
+function cdProfMap(){const R=cdProfRows();
+  cdPtsMap(R.map(r=>({lat:r.lat,lon:r.lon,m:0,o:0,col:r.hit?'#2E9E57':'#C8473D',
+    pop:'<b>'+escapeHtml(r.place||'Profil')+'</b><br><small>'+(r.elev||'–')+' m · '+String(r.t).replace('T',' ')+' UTC</small><br>Profil: '+((CD_PCAT[r.obs]||[r.obs])[0])+(r.obs==='powder'&&r.obs_pw?' '+Math.round(r.obs_pw)+' cm':'')
+      +'<br>Modell: '+((CD_PCAT[r.mod]||[r.mod])[0])+(r.mod==='powder'?' '+Math.round(r.mod_pw)+' cm':'')})),[-10,-5,-2,2,5,10],'cm');}
 // ── reports in this app: what people found vs what the model had there ──
 async function cdAppCompute(){if(_cd.appBusy)return;_cd.appBusy=true;
   // the app keeps a report's time as capturedAt / createdAt (rptTimeMs):
@@ -27493,6 +27541,7 @@ function cdAppMap(){const A=_cd.app;if(!A||!A.rows)return;
 function cdRender(){const el=document.getElementById('cmpDash');if(!el)return;const v=_accVal,L=cdL();
   const body=el.querySelector('.cd-body');
   if(_cd.src==='app'){body.innerHTML=cdSrcHTML()+cdAppHTML();cdAppMap();if(!_cd.app&&!_cd.appBusy)cdAppCompute();return;}
+  if(_cd.src==='prof'){body.innerHTML=cdSrcHTML()+cdProfHTML();cdProfMap();return;}
   if(_cd.k==='hs'){body.innerHTML=cdSrcHTML()+cdChipsHTML()+cdHsHTML();cdHsMap();return;}
   if(!v){body.innerHTML='<p class="cd-empty">Die tägliche Prüfung gegen die Messstationen läuft ab dem nächsten Build – hier erscheinen dann die Zahlen.</p>'+accHsHTML(_accDrift)+accSrcHTML(null);return;}
   const S=cdSeries(v),chg=(v.changes||[]);
