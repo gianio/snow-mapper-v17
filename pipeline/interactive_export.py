@@ -8264,8 +8264,6 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
 .ipl-more{margin-top:10px}.ipl-more summary{font:600 14px/1.3 var(--font);color:var(--accent);cursor:pointer;padding:8px 0;list-style:none}
 .ipl-more summary::before{content:'›';display:inline-block;margin-right:6px;transition:transform .2s}.ipl-more[open] summary::before{transform:rotate(90deg)}
 
-/* far out the snow layers read as areas, not pixels */
-.leaflet-overlay-pane img.leaflet-image-layer,.leaflet-overlay-pane canvas:not(.va-hi canvas){filter:blur(var(--lay-blur,0px))}
 .trk-trim{display:grid;gap:4px;margin:2px 0 10px}.trk-trim input{width:100%}
 @keyframes obP{0%,100%{opacity:.35}50%{opacity:1}}
 @media (max-width:420px){#obPill small{display:none}}
@@ -11285,7 +11283,6 @@ function updateBaseFade(force){
   // the relief soft far out, the snow layers softened into areas)
   const op=0.94*_ramp(z,9.2,11.5);
   base.setOpacity(op);
-  document.documentElement.style.setProperty('--lay-blur',(z<9?(9-z)*0.9+0.6:0).toFixed(2)+'px');
   try{osmTopo.setOpacity(op);}catch(e){}
   try{reliefBase.setOpacity((0.45+0.45*_ramp(z,6.5,9))*(1-_ramp(z,9.2,13)));}catch(e){}
   document.documentElement.style.setProperty('--base-gray',(1-_ramp(z,11.6,13)).toFixed(3));
