@@ -274,6 +274,10 @@ def _digest(pro_path, layer_ts, prof_ts):
     if "refrozen" in METS and len(layer_ts):
         met[:, METS.index("refrozen")] = classify.refrozen_series(
             list(layer_ts), met[:, METS.index("surface_lw")])
+    # sun crust, from the melt in the top few cm of the frames before
+    if "sun_crust" in METS and "top_lw" in METS and len(layer_ts):
+        met[:, METS.index("sun_crust")] = classify.sun_crust_series(
+            list(layer_ts), met[:, METS.index("top_lw")], met[:, METS.index("total_hs_cm")])
     nb = profiles.NB
     hs = np.zeros(len(prof_ts), np.int16)
     db = np.zeros((len(prof_ts), nb), np.int16)
@@ -541,7 +545,7 @@ def grid_frames(grid: NationalGrid, runs, results, layer_ts, W, cell_index, prec
         ski6 = classify.classify_ski6(m["total_hs_cm"], m["powder_depth_cm"], m["crust_thick_cm"],
                                       m["surface_density"], m["surface_lw"],
                                       m.get("soft_top_cm"), m.get("mf_base_cm"), m.get("refrozen"),
-                                      m.get("powder_facet"), m.get("wind_scour"))
+                                      m.get("powder_facet"), m.get("wind_scour"), sun=m.get("sun_crust"))
         windc = classify.classify_wind(m["total_hs_cm"], m["drift_load"], m["wind_scour"])
         powderc = classify.classify_powder(m["total_hs_cm"], m["powder_depth_cm"], m["surface_lw"])
         powderc[~valid] = 0

@@ -5247,12 +5247,12 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .tour-prof{margin:8px 0 8px}
  .tsh-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .tour-sulz:empty{display:none}
- .tour-sulz{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(226,170,72,.14)}
+ .tour-sulz{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(232,170,52,.14)}
  .tsw-row{display:flex;align-items:center;gap:10px}
  .tsw-l{flex:1;font:600 12px Helvetica Neue,Helvetica,Arial,sans-serif;color:var(--fg2)}
  .tsw-l b{color:var(--fg)}
  .tsw-bars{display:flex;align-items:flex-end;gap:2px;height:26px;width:96px}
- .tsw-bars i{flex:1;background:rgb(226,170,72);border-radius:2px 2px 0 0;min-height:3px}
+ .tsw-bars i{flex:1;background:rgb(232,170,52);border-radius:2px 2px 0 0;min-height:3px}
  .tsh-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0 2px}
  .tsh-stats>div{background:var(--fill);border-radius:12px;padding:7px 2px;text-align:center;min-width:0}
  .tsh-stats b{display:block;font:700 13.5px var(--mono);color:var(--fg);white-space:nowrap}
@@ -8171,6 +8171,15 @@ body:has(#wcSheet) #bottomPanel,body:has(#wcSheet) #tabBar{opacity:0;pointer-eve
 .cd-src button{flex:1;min-width:0;border:0;border-left:1px solid var(--md-outline,#73777F);background:transparent;color:var(--fg,#1b2230);
   font:600 13px/1.2 var(--font);padding:10px 8px;cursor:pointer}
 .cd-src button:first-child{border-left:0}
+.cd-per{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.cd-pr{display:grid;grid-template-columns:minmax(92px,30%) 1fr 54px;align-items:center;gap:10px}
+.cd-pr span{display:flex;flex-direction:column;min-width:0}.cd-pr small{color:var(--fg2,#5b6472);font-size:11.5px}
+.cd-pbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--ink-100,#e8eaee)}
+.cd-pbar i{display:block;min-width:3px}
+.cd-pr em{font-style:normal;font-weight:700;text-align:right;white-space:nowrap}.cd-pr em.g{color:#2E7D4F}.cd-pr em.m{color:#9A6B12}.cd-pr em.b{color:#B3392F}
+.cd-prow{text-decoration:none;color:inherit}
+.cd-prow em{display:flex;flex-direction:column;align-items:center;gap:1px}
+.cd-pc{display:inline-block;max-width:74px;padding:2px 6px;border-radius:9px;font-size:10.5px;line-height:1.15;font-weight:600;color:#1b2230;text-align:center;white-space:normal}
 .cd-src button.on{background:var(--md-secondary-container,#D6E3FF);color:var(--md-on-secondary-container,#0F1C2C)}
 .cd-hs{display:flex;flex-direction:column;max-height:340px;overflow-y:auto;border-radius:14px;background:var(--md-surface-container,#EEF0F5)}
 .cd-hsr,.cd-hsh{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 54px;align-items:center;gap:6px;padding:8px 12px}
@@ -10401,117 +10410,11 @@ function depthAt(p,t){const v=hsvAt(p,t);return v==null?cum[t*NP+p]:v;}
 // ask for the frames of cum index t; true when they are there
 function hsvWant(t){const k=hsvTags(t);if(!k)return false;let have=true;
   for(const g of new Set([k[0],k[1]]))if(!HSV.has(g)){have=false;
-    hsvGrid(g).then(a=>{if(!a||(layer!=='depth'&&layer!=='skirules'))return;const kk=hsvTags(b);if(kk&&(kk[0]===g||kk[1]===g)){
+    hsvGrid(g).then(a=>{if(!a||layer!=='depth')return;const kk=hsvTags(b);if(kk&&(kk[0]===g||kk[1]===g)){
       try{renderAll();}catch(e){}try{inspAutoRefresh();}catch(e){}}});}
   return have;}
 // a point's depth series: the balance's course, shifted to SNOWPACK at the
 // selected time so the curve and the map agree there
-// ── Skiqualität nach Regeln ─────────────────────────────────────────────────
-// A second, independent opinion next to SNOWPACK: how an experienced guide
-// reads the last seven days of weather for one slope. Clear rules from the
-// snow literature (SLF snow types; Fierz et al. 2009 ICSSG; the melt-freeze
-// and wind thresholds guides use), on the hourly weather of the cell and the
-// slope's own sun:
-//  1. less than 15 cm of snow           -> zu wenig Schnee
-//  2. wet now: air above +1 °C with rain, or above +3 °C, or sun on a warm
-//     slope (+1 °C) in the middle of the day                 -> nass / faul
-//  3. rain on snow in the last 72 h, frozen since            -> Harschdeckel
-//  4. fresh snow (>= 5 cm in 72 h) and since then:
-//     - 6 h or more of wind >= 11 m/s (~40 km/h, transport of fresh snow)
-//                                                            -> windgepresst
-//     - sun on the slope that warmed it (melt index >= 3) and a frost since
-//                                                            -> Sonnenharsch
-//     - else                                                 -> Pulver (cm)
-//  5. no fresh snow, >= 2 melt-freeze cycles in 4 days on this slope
-//     (day: >+2 °C with sun on the slope, night below -1 °C)
-//     -> Sulz from mid-morning to early afternoon on sunny slopes, hart before
-//  6. old snow, cold, shady (little sun on the slope), snowfall 3-10 days back
-//     and no wind or warmth since                         -> lockerer Altschnee
-//  7. everything else                                     -> Altschnee hart
-const SR_C={pw1:[215,253,209],pw2:[173,238,183],pw3:[112,186,160],pw4:[80,148,177],pw5:[48,110,171],
-  alt:[176,162,212],wind:[140,118,214],sonne:[214,108,98],regen:[190,80,80],sulz:[226,170,72],nass:[150,104,74],hart:[156,168,184],wenig:[214,212,204]};
-const SR_ROWS=[['pw5','Pulver 40+ cm'],['pw4','Pulver 25–40 cm'],['pw3','Pulver 15–25 cm'],['pw2','Pulver 8–15 cm'],['pw1','Pulver < 8 cm'],
-  ['alt','Lockerer Altschnee (kalt, schattig)'],['wind','Windgepresst / verblasen'],['sonne','Sonnenharsch'],['regen','Harschdeckel nach Regen'],
-  ['sulz','Sulz (aufgefirnt)'],['nass','Nass / faul'],['hart','Altschnee hart'],['wenig','Zu wenig Schnee']];
-const SR_K=Object.fromEntries(SR_ROWS.map((r,i)=>[r[0],i]));
-// how much of the sun a slope gets, 0 (steep north) .. ~1.3 (steep south)
-function srSunSA(sl,as){const s=sl*Math.PI/180,a=as*Math.PI/180;return Math.max(0.05,Math.min(1.3,0.55-0.9*Math.sin(s)*Math.cos(a)));}
-function srSunF(p){return srSunSA(mslpv(p),maspv(p));}
-// How the snow depth changes with height around cell p [cm per m]: a least-
-// squares line through the 5 x 5 cells around it (SNOWPACK depths against
-// cell heights), so a slope 300 m above its cell's mean gets the snow the
-// neighbourhood has up there. Bounded 0 .. 8 cm per 100 m.
-const _srGrad=new Map();let _srGradT=-1;
-function srHsGrad(p,t){if(t!==_srGradT){_srGrad.clear();_srGradT=t;}let g=_srGrad.get(p);if(g!=null)return g;
-  const y0=(p/W)|0,x0=p-y0*W;let n=0,sx=0,sy=0,sxx=0,sxy=0;
-  for(let dy=-2;dy<=2;dy++){const y=y0+dy;if(y<0||y>=H)continue;for(let dx=-2;dx<=2;dx++){const x=x0+dx;if(x<0||x>=W)continue;
-    const q=y*W+x,e=melevv(q);if(!(e>0))continue;const d=srCellWx(q,t).hs;if(!(d===d))continue;n++;sx+=e;sy+=d;sxx+=e*e;sxy+=e*d;}}
-  const den=n*sxx-sx*sx;g=n>=6&&den>1e-6?(n*sxy-sx*sy)/den:0;g=Math.max(0,Math.min(0.08,g));
-  if(_srGrad.size>200000)_srGrad.clear();_srGrad.set(p,g);return g;}
-// The rules for one slope: the weather of model cell p, but the sun on a
-// slope of `sl` degrees facing `as` and the air `dz` metres above / below the
-// cell's mean height (standard lapse rate). skiRules(p,t) is the cell itself.
-function skiRules(p,t){return skiRulesX(p,t,mslpv(p),maspv(p),0);}
-function skiRulesX(p,t,sl,as,dz){return srDecide(srFeat(p,t,sl,as,dz),t);}
-// What the rules look at, as numbers: one model cell's weather, read for a
-// slope of `sl` degrees facing `as`, `dz` m above / below the cell's height.
-// Kept apart from the decision so a map pixel can blend the numbers of the
-// cells around it and THEN apply the thresholds -- the class edges then
-// follow the terrain and the weather, not the model grid.
-// One cell's hourly weather over the rules' 7 days, read once per cell and
-// time: every slope bin of that cell reuses it (a tile asks ~30 cells for
-// thousands of slopes).
-const _srCell=new Map();let _srCellT=-1;
-function srCellWx(p,t){if(t!==_srCellT){_srCell.clear();_srCellT=t;}let c=_srCell.get(p);if(c)return c;
-  const t0=Math.max(0,t-168),n=t-t0,sc=M.snow_scale,pm=M.prec_mul||5;
-  c={t0,n,T:new Float32Array(n),sn:new Float32Array(n),u:new Float32Array(n),su:new Float32Array(n),pr:new Float32Array(n),hod:new Int8Array(n)};
-  for(let i=0;i<n;i++){const h=t0+i;c.T[i]=tv(h,p);c.sn[i]=SNOW[h*NP+p]*sc;c.u[i]=WINDG[h*NP+p]/M.spd_mul;c.su[i]=sunv(h,p);c.pr[i]=PREC[h*NP+p]/pm;
-    c.hod[i]=new Date(tMs(h)).getUTCHours()+1;}
-  let lastSnow=-1,n72=0;for(let i=n-1;i>=0;i--){const h=t0+i;if(t-h<=72)n72+=c.sn[i];if(c.sn[i]>=0.3&&lastSnow<0)lastSnow=h;}
-  c.lastSnow=lastSnow;c.n72=n72;c.hs=depthAt(p,t);
-  if(_srCell.size>4000)_srCell.clear();_srCell.set(p,c);return c;}
-function srFeat(p,t,sl,as,dz){
-  const dT=Math.max(-8,Math.min(8,TEMP_LAPSE*(dz||0))),c=srCellWx(p,t),t0=c.t0,sf=srSunSA(sl,as);
-  const f={hs:Math.max(0,c.hs+(dz?srHsGrad(p,t)*dz:0)),sf};
-  const lastSnow=c.lastSnow,n72=c.n72,fresh=n72>=5,from=fresh&&lastSnow>=0?lastSnow:Math.max(t0,t-72);
-  let windH=0,melt=0,fam=0,rainH=0,far=0,tmax=-99;
-  for(let h=from;h<t;h++){const i=h-t0,T=c.T[i]+dT;
-    if(fresh&&h>=lastSnow&&c.u[i]>=11)windH++;
-    // November sun at -5 °C hardly touches powder: full weight from -2 °C
-    melt+=c.su[i]*sf*(T>-2?1:T>-6?0.25:0)+Math.max(0,T)*0.4;if(T>tmax)tmax=T;
-    if(melt>=4&&T<-2)fam=1;
-    if(c.pr[i]>=0.3&&T>1.5&&c.sn[i]<0.2)rainH++;if(rainH&&T<-1)far=1;}
-  // melt-freeze cycles on this slope, last 4 days
-  let cyc=0;for(let dd=0;dd<4;dd++){let dayW=false,nightF=false;
-    for(let h=Math.max(t0,t-24*(dd+1));h<t-24*dd;h++){const i=h-t0,T=c.T[i]+dT,hh=c.hod[i];
-      if(hh>=10&&hh<=15&&T>2&&c.su[i]*sf>0.4)dayW=true;if((hh<=6||hh>=20)&&T<-1)nightF=true;}
-    if(dayW&&nightF)cyc++;}
-  const i1=Math.max(0,c.n-1),pm=M.prec_mul||5,h1=Math.max(0,t-1);
-  Object.assign(f,{n72,windH,melt,fam,rainH,far,tmax,cyc,T1:(c.n?c.T[i1]:tv(h1,p))+dT,pr1:PREC[h1*NP+p]/pm,su1:sunv(h1,p),age:lastSnow>=0?t-lastSnow:999});
-  return f;}
-const SR_FK=['hs','n72','windH','melt','fam','rainH','far','tmax','cyc','T1','pr1','su1','age'];
-// the cells' numbers, weighted (w sums to 1); sf is the pixel's own
-function srBlend(fs,ws,sf){const o={sf};for(const k of SR_FK){let v=0;for(let i=0;i<fs.length;i++)v+=fs[i][k]*ws[i];o[k]=v;}return o;}
-const SR_NOWHY=[],srNop=()=>{};let _srHodT=-1,_srHodV=0;
-function srHod(t){if(t!==_srHodT){_srHodT=t;_srHodV=new Date(tMs(Math.max(0,t-1))).getUTCHours()+1;}return _srHodV;}
-// lite: the class only, no reasons (the map draws thousands per tile)
-function srDecide(f,t,lite){
-  const W=lite?srNop:(x=>out.why.push(x)),out={k:'hart',why:lite?SR_NOWHY:[]},hs=f.hs,sf=f.sf;
-  if(!(hs>=15)){out.k='wenig';lite||W('Schneehöhe '+Math.round(hs||0)+' cm');return out;}
-  const fresh=f.n72>=5,fam=f.fam>=0.5,far=f.far>=0.5;
-  const hr=srHod(t),day=hr>=9&&hr<=15,T1=f.T1;
-  if((T1>1&&f.pr1>0.2)||T1>3||(day&&T1>1&&sf>0.8&&f.su1>0.5)){out.k='nass';lite||W('Luft '+T1.toFixed(1)+' °C'+(f.pr1>0.2?', Regen':''));return out;}
-  if(f.rainH>=2&&far){out.k='regen';lite||W('Regen auf Schnee ('+Math.round(f.rainH)+' h), danach Frost');return out;}
-  if(fresh){
-    lite||W(f.n72.toFixed(0)+' cm Neuschnee in 72 h');
-    if(f.windH>=6){out.k='wind';lite||W(Math.round(f.windH)+' h Wind ≥ 40 km/h danach');return out;}
-    if(f.melt>=4&&fam){out.k='sonne';lite||W('Sonne/Wärme auf dem Hang, danach Frost');return out;}
-    if(f.melt>=7){out.k='nass';lite||W('angefeuchtet von Sonne/Wärme');return out;}
-    const d=f.n72*(f.melt>=1.5?0.8:1);out.k=d>=40?'pw5':d>=25?'pw4':d>=15?'pw3':d>=8?'pw2':'pw1';out.pw=d;return out;}
-  const cyc=Math.round(f.cyc);
-  if(cyc>=2&&sf>=0.6){lite||W(cyc+' Schmelz-Gefrier-Zyklen');if(hr>=10&&hr<=14&&T1>-1){out.k='sulz';return out;}out.k='hart';lite||W('noch gefroren');return out;}
-  if(f.age<=240&&sf<0.45&&f.tmax<0&&f.windH<3){out.k='alt';lite||W('Schnee von vor '+Math.round(f.age/24)+' Tagen, kalt und schattig');return out;}
-  lite||W(f.age>=999?'kein Schneefall in 7 Tagen':'alter Schnee, umgewandelt');return out;}
 function depthSeries(p,t0,t1){const v=[],h=hsvAt(p,b),off=h==null?0:h-cum[b*NP+p];
   for(let t=t0;t<=t1;t++){const x=cum[t*NP+p]+off;v.push(x>0?x:0);}return v;}
 const tv=(t,p)=>TEMP[t*NP+p]/M.temp_mul-M.temp_off, sunv=(t,p)=>SUN[t*NP+p]/M.sun_mul;
@@ -10913,7 +10816,7 @@ function tlSingleMode(){
   // layer is up the main slider has to stop offering a from-to window: two
   // handles would claim the layer integrates between them, and it does not.
   // Schneehöhe too: the depth at one time, not anything between two
-  if(layer==='snowpack'||layer==='cloud'||layer==='depth'||layer==='skirules')return true;
+  if(layer==='snowpack'||layer==='cloud'||layer==='depth')return true;
   if(ovOn.variantA&&typeof vaAvailable==='function'&&vaAvailable())return true;
   return layer==='powder';
 }
@@ -11740,8 +11643,8 @@ function vaProfAvailable(){
 const VA_PALETTE={
   // powder in the SLF snow-depth colours (the map draws it in those bands
   // zoomed in; the coarse frames, tours and pens follow)
-  ski6:{1:[156,168,184,185],2:[214,108,98,215],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[226,170,72,220],7:[150,104,74,225],8:[80,148,177,240],9:[48,110,171,240],10:[214,212,204,235],11:[176,164,196,225]},
-  wind:{1:[156,168,184,190],2:[186,170,236,205],3:[112,72,200,230]}};
+  ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[164,148,214,225]},
+  wind:{1:[148,158,172,190],2:[186,170,236,205],3:[112,72,200,230]}};
 // Nur Pulver on an export without its own powder layer: the three ski6 powder
 // classes, coloured like the nearest SLF snow-depth bands.
 const VA_VPAL={powder:{3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],8:[80,148,177,240],9:[48,110,171,240]}};
@@ -11977,8 +11880,8 @@ function vaHiEngine(){
   // a class switched off on the legend: snow of another kind, faint grey
   E.OFF=[198,202,209,72];
   E.POW=[[0,0,0,0],[215,253,209,250],[215,253,209,250],[173,238,183,235],[173,238,183,235],[112,186,160,235],[80,148,177,235],[48,110,171,235],[32,77,135,235],[88,15,49,235],[70,10,17,235]];
-  E.PAL={ski6:{1:[156,168,184,185],2:[214,108,98,215],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[226,170,72,220],7:[150,104,74,225],8:[80,148,177,240],9:[48,110,171,240],10:[214,212,204,235],11:[176,164,196,225]},
-    wind:{1:[156,168,184,190],2:[186,170,236,205],3:[112,72,200,230]}};
+  E.PAL={ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[164,148,214,225]},
+    wind:{1:[148,158,172,190],2:[186,170,236,205],3:[112,72,200,230]}};
   E.init=function(pk,shade,forest,precip){
     E.pk=pk;E.nm=pk.mets.length;E.mi={};
     // packs from before these classes carry no thresholds for them: the
@@ -12145,8 +12048,12 @@ function vaHiEngine(){
     //  - a surface denser than 180 kg/m3 is settled or wind-packed, not powder;
     //  - wind-scoured slopes (scour index >= WIND_MIN) under 15 cm are pressed;
     //  - under 10 cm on a crust that carries is "Pulver auf Harsch" = Kruste.
-    var pmin=Math.max(T.SK_POWDER_MIN,5),sc=x.wind_scour!=null?m[x.wind_scour]:0,
-        notPow=sd>=180||(sc>=(T.WIND_MIN!=null?T.WIND_MIN:0.4)&&pw<15),onCrust=pw<10&&cr>=T.CRUST_FINE;
+    // all thresholds from the pack (config/model_params.yaml, snow_type);
+    // the second argument of dfl is the code default (packs from before)
+    var dfl=function(k,v){return T[k]!=null?T[k]:v;};
+    var pmin=T.SK_DENSE_MAX!=null?T.SK_POWDER_MIN:Math.max(T.SK_POWDER_MIN,5),sc=x.wind_scour!=null?m[x.wind_scour]:0,
+        notPow=sd>=dfl('SK_DENSE_MAX',180)||(sc>=dfl('WIND_MIN',0.45)&&pw<dfl('SK_SCOUR_PW',15)),
+        onCrust=pw<dfl('SK_CRUST_PW',10)&&cr>=T.CRUST_FINE;
     if(pw>=pmin&&(notPow||onCrust)){pw=0;lo=false;}else if(pw<pmin)pw=0;
     // thin cover, from SK_THIN_POWDER_HS on: dry powder (early season), else
     // "dünne Schneedecke" (10) -- blank there read as "the snow has melted"
@@ -12162,6 +12069,9 @@ function vaHiEngine(){
       if(corn)return 6;
       if(lw>T.SK_WET_LWC)return 7;
     }else if(lw>T.SK_WET_LWC)return 7;
+    // sun crust (classify.sun_crust_series): melted in the top few cm since
+    // the last snowfall, frozen again, not snowed over -- what the ski meets
+    if(x.sun_crust!=null&&m[x.sun_crust]>=0.5)return 2;
     // 20-30 / 30-40 / > 40 cm; a pack without SK_P3 keeps the old "> 20" (5)
     if(lo)return 11;
     if(pw>=T.SK_POWDER_MIN)return pw<T.SK_P1?3:pw<T.SK_P2?4:(T.SK_P3==null||pw<T.SK_P3)?5:(T.SK_P4==null||pw<T.SK_P4)?8:9;
@@ -12312,18 +12222,19 @@ function vaHiEngine(){
         var off=hide&&(hide>>E.cls)&1;
         if(off){col[0]=E.OFF[0];col[1]=E.OFF[1];col[2]=E.OFF[2];col[3]=E.OFF[3];}
         var a=col[3],r0=col[0],g0=col[1],b0=col[2];
-        // thin cover: thin red dashes across the colour, in map pixels so
-        // they run on across tile edges
-        if(!off&&E.cls===10&&lk.indexOf('ski6')===0){var hk=S/256,hx=q.x*S+px,hy=q.y*S+py,sp=7*hk,d1=(hx+hy)%sp,d2=((hx-hy)%(3*sp)+3*sp)%(3*sp);
-          if(d1<1.3*hk&&d2<2*sp){r0=214;g0=40;b0=40;a=235;}}
         if(fd&&E.forest){var fv=E.gridBil(E.forest,en[0],en[1],fcs,true);if(fv>0)a*=1-fd*(fv/255);}
         var o=(py*S+px)*4;out[o]=r0;out[o+1]=g0;out[o+2]=b0;out[o+3]=a;
         if(trk){var pi=py*S+px;trk.c[pi]=E.cls;trk.v[pi]=m[E.mi.powder_depth_cm];trk.h[pi]=m[E.mi.total_hs_cm];}
       }
     }
     E.fillHoles(out,S);
-    E.despeckle(out,S,Math.max(1,Math.round(S/256*Math.pow(2,q.z-q.tz))));
-    if(lk.indexOf('ski6')===0||q.layer==='powder')E.majority(out,S,Math.max(2,Math.round(S/256*Math.pow(2,q.z-q.tz)*1.5)));
+    // generalisation by zoom: hang-sharp from ~13 on, dominant snow types per
+    // slope system at 11-12, per valley at 9-10 -- the same classes, only the
+    // small patches go (majority over a window that grows as the map zooms out)
+    var gen=E.GEN(q.z),zf=Math.pow(2,Math.min(0,q.z-q.tz));
+    E.despeckle(out,S,Math.max(1,Math.round(S/256*gen*Math.pow(2,q.z-q.tz))));
+    if(lk.indexOf('ski6')===0||q.layer==='powder')E.majority(out,S,Math.max(2,Math.round(S/256*1.5*gen*Math.max(zf,1))));
+    if(lk.indexOf('ski6')===0)E.marks(out,S,q);
     E.edges(out,S);
     E._trk=null;if(trk)out.trk=trk;
     return out;
@@ -12381,6 +12292,22 @@ function vaHiEngine(){
   // squares. A pixel stays only if at least a fifth of the area around it
   // (3 x 3 terrain pixels) is coloured too; closed areas and their edges are
   // untouched. Summed-area table: O(1) per pixel.
+  // how much to generalise at a zoom (1 = only specks)
+  E.GEN=function(z){return z>=14?1:z>=13?1.2:z>=12?1.6:z>=11?2.3:z>=10?3.3:4.6;};
+  // quiet texture marks on top of the generalised classes (Material 3: a
+  // pattern says "careful" without a loud colour): thin cover a sparse dot
+  // grid in slate, crust fine diagonals in its own darker tone. In map pixels,
+  // so they run on across tile edges; drawn after the majority filter, so the
+  // marks never count as classes of their own.
+  E.marks=function(out,S,q){
+    var P=E.PAL.ski6,c10=P[10],c2=P[2],sp=Math.max(4,Math.round(S/256*8)),dot=Math.max(1,Math.round(S/256*1.6)),
+        dk=[Math.round(c2[0]*0.72),Math.round(c2[1]*0.72),Math.round(c2[2]*0.72)],x,y;
+    for(y=0;y<S;y++){var hy=q.y*S+y;for(x=0;x<S;x++){var o=(y*S+x)*4;if(!out[o+3])continue;var hx=q.x*S+x;
+      if(out[o]===c10[0]&&out[o+1]===c10[1]&&out[o+2]===c10[2]){
+        if(hx%sp<dot&&hy%sp<dot){out[o]=72;out[o+1]=80;out[o+2]=96;out[o+3]=210;}}
+      else if(out[o]===c2[0]&&out[o+1]===c2[1]&&out[o+2]===c2[2]){
+        if((hx+hy)%sp<dot){out[o]=dk[0];out[o+1]=dk[1];out[o+2]=dk[2];out[o+3]=235;}}}}
+  };
   E.despeckle=function(out,S,blk){
     var R=Math.max(3*S/256,Math.round(blk*1.5))|0,W1=S+1,sat=new Int32Array(W1*W1),x,y;
     for(y=0;y<S;y++){var row=0;for(x=0;x<S;x++){row+=out[(y*S+x)*4+3]>0?1:0;sat[(y+1)*W1+x+1]=sat[y*W1+x+1]+row;}}
@@ -13639,9 +13566,9 @@ function vaProfileHTML(pf){
 // a bar from the surface (left) to the ground (right) and «40 % Pulver ·
 // 35 % Altpulver …» under it -- the grain codes stay one tap away.
 const VA_MIX=[{k:'pulver',l:'Pulver',c:'#42a5f5',g:['PP','DF']},
-  {k:'alt',l:'Altpulver',c:'rgb(176,162,212)',g:['FC','DH','SH','FCxr']},
+  {k:'alt',l:'Altpulver',c:'rgb(164,148,214)',g:['FC','DH','SH','FCxr']},
   {k:'gesetzt',l:'gesetzter Altschnee',c:'#9ca8b8',g:['RG']},
-  {k:'kruste',l:'Kruste / Harsch',c:'rgb(214,108,98)',g:['MF','MFcr']},
+  {k:'kruste',l:'Kruste / Harsch',c:'rgb(196,72,108)',g:['MF','MFcr']},
   {k:'eis',l:'Eis',c:'#6fb0e0',g:['IF']}];
 function vaMixHTML(pf,gl){try{const nb=pf.grain.length;if(!nb)return '';
   const catOf=c=>{const e=gl[c]||gl[String(c)],code=e?e[0]:null;return code?VA_MIX.find(m=>m.g.includes(code))||null:null;};
@@ -16311,71 +16238,6 @@ const AspectGrid=L.GridLayer.extend({createTile:function(coords,done){
       d[di]=aspData[si];d[di+1]=aspData[si+1];d[di+2]=aspData[si+2];d[di+3]=aspData[si+3];}}
   ctx.putImageData(img,0,0);return tile;}});
 const aspectGrid=new AspectGrid({opacity:.78,tileSize:256});
-// ── Skiqualität (Regeln) per slope ─────────────────────────────────────────
-// Zoomed in, a 1-2 km model cell is a whole valley side: the rules then run
-// per map pixel -- the weather of the cell, but the sun on THIS slope (its
-// own steepness and aspect from the ~25 m terrain tiles) and the air at ITS
-// height. One face of a ridge sun crust, the other powder, as a guide reads
-// them. Results are kept per cell x steepness x aspect x height bin, so a
-// tile costs a few hundred rule runs, not 65 000.
-const srBs=t=>{t=Math.abs(t);return t<1?(4-6*t*t+3*t*t*t)/6:t<2?((2-t)*(2-t)*(2-t))/6:0;};
-const SR_HI_Z=11;let _srMemo=new Map(),_srMemoK='';
-// the snow depth the rules stand on arrives later (SNOWPACK frames): part of the key
-function srKey(){let hv=0;try{const k=hsvTags(b);hv=(HS0?1:0)+(k&&HSV.has(k[0])&&HSV.has(k[1])?2:0);}catch(e){}
-  return b+'|'+hv+'|'+[...(legHiddenSet('skirules')||[])].join(',');}
-function srAt(p,t,sl,as,dz){
-  const sb=Math.min(18,Math.round(sl/5)),ab=sb<1?0:Math.round(as/22.5)%16,zb=Math.max(-20,Math.min(20,Math.round(dz/100)));
-  const k=((p*19+sb)*16+ab)*41+zb+20;let r=_srMemo.get(k);if(r)return r;
-  r=srFeat(p,t,sb*5,ab*22.5,zb*100);if(_srMemo.size>300000)_srMemo.clear();_srMemo.set(k,r);return r;}
-const SkiRulesGrid=L.GridLayer.extend({createTile:function(coords,done){
-  const tile=document.createElement('canvas');tile.width=tile.height=256;
-  const z=Math.min(coords.z,TERR_FZ),f=Math.pow(2,coords.z-z),tx=Math.floor(coords.x/f),ty=Math.floor(coords.y/f),t0=b;
-  terrFineLoad(z+'/'+tx+'/'+ty).then(el=>{
-    const key=srKey();if(key!==_srMemoK){_srMemoK=key;_srMemo.clear();_srGrad.clear();_srCell.clear();}
-    const ctx=tile.getContext('2d'),img=ctx.createImageData(256,256),d=img.data,K=new Int16Array(65536).fill(-1);const fs=[],ws=[];
-    const ox=(coords.x-tx*f)*256/f,oy=(coords.y-ty*f)*256/f,sc=1/f,n2=Math.pow(2,coords.z);
-    const hide=legHiddenSet('skirules'),chm=chMask();
-    const lat0=Math.atan(Math.sinh(Math.PI*(1-2*(ty+0.5)/Math.pow(2,z))))*180/Math.PI;
-    // every second pixel (~40 m at zoom 13): single slopes are far wider,
-    // and a phone draws a tile in a quarter of the time
-    for(let y=0;y<256;y+=2){const gy=(coords.y*256+y+1)/(256*n2),lat=Math.atan(Math.sinh(Math.PI*(1-2*gy)))*180/Math.PI;
-      const cy=Math.floor((laMax-lat)/(laMax-laMin)*H);if(cy<0||cy>=H)continue;
-      for(let x=0;x<256;x+=2){const lon=(coords.x*256+x+1)/(256*n2)*360-180,cx2=Math.floor((lon-loMin)/(loMax-loMin)*W);
-        if(cx2<0||cx2>=W)continue;const p=cy*W+cx2;if(inDomainEdge(p)||!chm[p])continue;
-        const st=terrStats(el,ox+(x+1)*sc,oy+(y+1)*sc,lat0,z);if(!(st.elev>-500))continue;
-        // the numbers of the 4 x 4 cells around the pixel, blended with a cubic
-        // B-spline by the distance to their centres (smooth, no straight seams
-        // between two cells), then the thresholds: class edges that follow the
-        // weather and the terrain, not the model grid
-        const fx=(lon-loMin)/(loMax-loMin)*W-.5,fy=(laMax-lat)/(laMax-laMin)*H-.5,ix=Math.floor(fx),iy=Math.floor(fy),ux=fx-ix,uy=fy-iy;
-        fs.length=0;ws.length=0;let wsum=0;
-        for(let j=0;j<4;j++){const yy=iy-1+j;if(yy<0||yy>=H)continue;const wy=srBs(uy+1-j);
-          for(let i2=0;i2<4;i2++){const xx=ix-1+i2;if(xx<0||xx>=W)continue;
-          const q=yy*W+xx;if(inDomainEdge(q)||!chm[q])continue;const w=srBs(ux+1-i2)*wy;if(w<=1e-3)continue;
-          fs.push(srAt(q,t0,st.slope,st.aspect,st.elev-melevv(q)));ws.push(w);wsum+=w;}}
-        if(!fs.length)continue;for(let i2=0;i2<ws.length;i2++)ws[i2]/=wsum;
-        const k=SR_K[srDecide(srBlend(fs,ws,srSunSA(st.slope,st.aspect)),t0,true).k];
-        if(k==null||(hide&&hide.has(k)))continue;const o0=y*256+x;K[o0]=K[o0+1]=K[o0+256]=K[o0+257]=k;}}
-    // the colour, and a darker one-pixel line where the class changes
-    for(let i=0;i<65536;i++){const k=K[i];if(k<0)continue;const id=SR_ROWS[k][0],c=SR_C[id],o=i*4,x=i&255;
-      const edge=(x<255&&K[i+1]>=0&&K[i+1]!==k)||(i<65280&&K[i+256]>=0&&K[i+256]!==k),f2=edge?.72:1;
-      d[o]=c[0]*f2;d[o+1]=c[1]*f2;d[o+2]=c[2]*f2;d[o+3]=id==='wenig'?110:(edge?215:185);}
-    ctx.putImageData(img,0,0);done(null,tile);
-  }).catch(()=>done(null,tile));
-  return tile;}});
-const srHi=new SkiRulesGrid({minZoom:SR_HI_Z,tileSize:256,opacity:.94});
-function srHiOn(){return layer==='skirules'&&map.getZoom()>=SR_HI_Z&&!(typeof is3d!=='undefined'&&is3d);}
-function srHiSync(){
-  const z=map.getZoom(),on=layer==='skirules'&&z>=SR_HI_Z&&!(typeof is3d!=='undefined'&&is3d);
-  // the coarse cells give way to the per-slope layer: _renderRaster draws
-  // nothing for it while srHiOn() -- crossing zoom 11 redraws the raster
-  const was=srHiSync._on;srHiSync._on=on;if(was!==undefined&&was!==on&&layer==='skirules'){try{_renderRaster();}catch(e){}}
-  if(!on){if(map.hasLayer(srHi))map.removeLayer(srHi);return;}
-  srHi.setOpacity(0.94*layerOpacityMul());
-  const k=srKey();if(k!==_srMemoK){_srMemoK=k;_srMemo.clear();_srGrad.clear();_srCell.clear();if(map.hasLayer(srHi))srHi.redraw();}
-  if(!map.hasLayer(srHi))map.addLayer(srHi);
-}
-map.on('zoomend',()=>{try{srHiSync();}catch(e){}});
 const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
 // The canvas itself is the overlay element (Leaflet's element overlay):
 // a redraw is putImageData, with no PNG encode + decode per timeline step.
@@ -17594,7 +17456,7 @@ function alpsRender(){
   if(!alpsOv)alpsOv=L.imageOverlay(url,bb,{opacity:.94*layerOpacityMul(),className:'raster-smooth',interactive:false});else{alpsOv.setUrl(url);alpsOv.setOpacity(.94*layerOpacityMul());}
   if(!map.hasLayer(alpsOv))alpsOv.addTo(map);
 }
-function renderRaster(){_renderRaster();try{srHiSync();}catch(e){}try{ptChipRefresh();}catch(e){}try{if(ovOn.uncert)uncRefreshSoon();}catch(e){}try{alpsRender();}catch(e){}try{if(ovOn.snowline)snowlineRefresh();}catch(e){}try{nsLabRefresh();}catch(e){}}
+function renderRaster(){_renderRaster();try{ptChipRefresh();}catch(e){}try{if(ovOn.uncert)uncRefreshSoon();}catch(e){}try{alpsRender();}catch(e){}try{if(ovOn.snowline)snowlineRefresh();}catch(e){}try{nsLabRefresh();}catch(e){}}
 // ── Neuschnee: place names with the window's centimetres ──────────────────
 // Like a TV snow map: well-known resorts and valleys across the Alps carry
 // a chip with the new snow of the chosen window (same colours as the layer).
@@ -17833,8 +17695,6 @@ function _renderRaster(){
     // in the bands of the new-snow scale, as on the Neuschnee map
     const c=snowCol(Math.max(SB[0],r.newSnow||0))||RGB[0],red=r.quality==='reduced',alpha=red?128:172;
     return[c[0]|0,c[1]|0,c[2]|0,alpha,Math.max(0,snowBand(Math.max(SB[0],r.newSnow||0)))*2+(red?1:0)];},NP>50000?5:8);}
-  else if(layer=="skirules"&&srHiOn()){try{if(!HS0&&!_hs0Busy)vaDepthInit();}catch(e){}hsvWant(b);setRasterCls(()=>null,1);}
-  else if(layer=="skirules"){try{if(!HS0&&!_hs0Busy)vaDepthInit();}catch(e){}hsvWant(b);const tb=b,hide=legHiddenSet('skirules');setRasterCls(p=>{const r=skiRules(p,tb),k=SR_K[r.k];if(hide&&hide.has(k))return null;const c=SR_C[r.k];return[c[0],c[1],c[2],r.k==='wenig'?110:180,k];},NP>50000?3:6);}
   else setRaster(_=>null);
 }
 function legHiddenSet(l){const rows=legRows(l);if(!rows)return null;const v=legVisSet(l);if(v.size===rows.length)return null;return new Set(rows.filter(r=>!v.has(r.k)).map(r=>r.k));}
@@ -17842,7 +17702,7 @@ function legHiddenSet(l){const rows=legRows(l);if(!rows)return null;const v=legV
 // in the colours of the Skiqualität layer so both maps read the same:
 // 2 crust (rain or melt-freeze), 7 wet, 6 sun-softened, 1 wind-pressed/hard,
 // 0 old snow (nothing new for days)
-const PD_SURF_COL={2:[214,108,98],8:[84,120,156],7:[150,104,74],6:[226,170,72],1:[156,168,184],0:[196,203,212]};
+const PD_SURF_COL={2:[196,72,108],8:[84,120,156],7:[126,92,64],6:[232,170,52],1:[148,158,172],0:[196,203,212]};
 const PD_SURF_ROWS=[[8,'Eingeregnet','vom Regen durchnässt'],[2,'Kruste','Schmelzkruste (aufgetaut und wieder gefroren)'],[1,'Hart','vom Wind gepresst'],[6,'Sulz','von der Sonne aufgeweicht'],[7,'Nass','nasser Schnee am Nachmittag'],[0,'Altschnee','seit Tagen nichts Neues']];
 function powderSurf(r){const f=r.reason_flags||[];
   if(f.includes('D1_rain'))return 8;
@@ -18170,10 +18030,17 @@ function legSpec(l){
       else [[9,'40+'],[8,'30–40'],[5,leg[8]?'20–30':'20+'],[4,'10–20'],[3,'2–10']].forEach(([k,sv])=>{if(k===8&&!leg[8])return;
         rows.push({k,c:rgb(VA_PALETTE.ski6[k]),s:sv,n:'Pulver '+sv+' cm'});});
       // loose old snow (facets) only once the export knows the class
+      // a short line per surface (the chip's tooltip / the legend card), and
+      // the same quiet marks the map draws: dots on thin cover, fine
+      // diagonals on crust
+      const SK6_WHAT={11:'locker, aber alt und kantig',2:'Sonnen- oder Windharsch, tragend oder brechend',1:'gesetzt oder gepresst, kein loser Schnee',
+        6:'aufgefirnt – mittags ideal, früh hart',7:'nass und faul – Nassschnee',10:'unter 20 cm – Steine möglich'};
+      const swatch=k=>{const c=rgb(VA_PALETTE.ski6[k]);
+        if(k===10)return 'radial-gradient(circle,#485060 0 1.1px,transparent 1.3px) 0 0/5px 5px,'+c;
+        if(k===2){const d=VA_PALETTE.ski6[2].slice(0,3).map(v=>Math.round(v*.72));return 'repeating-linear-gradient(45deg,rgb('+d.join(',')+') 0 1.2px,transparent 1.2px 5px),'+c;}
+        return c;};
       (leg[11]?[[11,'Altpulver']]:[]).concat([[2,'Kruste'],[1,'Hart'],[6,'Sulz'],[7,'Nass'],[10,'Dünn']]).forEach(([k,sv],i)=>{
-        // thin cover: the powder colour with the red dashes the map draws
-        rows.push({k,c:k===10?'repeating-linear-gradient(135deg,#d62828 0 1.4px,transparent 1.4px 4.5px),'+rgb(VA_PALETTE.ski6[k]):rgb(VA_PALETTE.ski6[k]),
-          s:sv,n:(leg[k]&&leg[k][2])||VA_SKI6_DE[k]||sv,sep:!i});});
+        rows.push({k,c:swatch(k),s:sv,n:((leg[k]&&leg[k][2])||VA_SKI6_DE[k]||sv)+' – '+SK6_WHAT[k],sep:!i});});
       // the card on the map: the powder depths as a stepped bar with a few
       // numbers, then the other surfaces (crust, hard, wet ...) by name
       const pw=rows.filter(r=>r.k>=100||[3,4,5,8,9].includes(r.k)),sf=rows.filter(r=>pw.indexOf(r)<0).map(r=>Object.assign({},r,{sep:false}));
@@ -18193,8 +18060,6 @@ function legSpec(l){
       const c=hat?'repeating-linear-gradient(135deg,rgb('+DEP_BROWN[i].join(',')+') 0 2px,transparent 2px 5px)':'rgb('+DEP_RGB[i].join(',')+')';
       const t=lo+(hi===Infinity?'+':'–'+hi);rows.push({k:i,lo,hi,c,s:t,n:t+' cm'+(hat?' · zu wenig Schnee':'')});}
     return {t:'Schneehöhe',u:'cm',rows,steps:{cols:DEP_RGB.map(c=>'rgb('+c.join(',')+')'),ticks:DEP_B.map((v,i)=>[i,String(v)])}};}
-  if(l==='skirules')return {t:'Skiqualität (Regeln)',u:'Schneeart',rows:SR_ROWS.map(([k,n],i)=>({k:i,c:rgb(SR_C[k]),s:n.replace(/^Pulver /,''),n})),
-    long:'Bergführer-Regeln aus 7 Tagen Wetter: Neuschnee, Wind, Sonne je Exposition, Temperatur, Regen'};
   if(l==='powder')return {t:'Powder',u:'Pulver cm',
     rows:(()=>{const rows=[];for(let i=SB.length-2;i>=0;i--){const top=i===SB.length-2;
       rows.push({c:SC[Math.min(i,SC.length-1)],s:(i?SB[i]:'<'+SB[1])+(top?'+':i?'–'+SB[i+1]:''),n:(i?SB[i]:'<'+SB[1])+(top?'+':i?'–'+SB[i+1]:'')+' cm Pulver'});}return rows;})(),
@@ -18389,7 +18254,7 @@ function layerOpacitySet(pct){
 function showOverlay(){
   try{if(typeof is3d!=='undefined'&&is3d)upd3dSoon();}catch(e){}
   [slopeWMTS,reliefWMTS,aspectGrid,roughImg,radOverlay,qprOverlay,prognosisOverlay].forEach(x=>map.removeLayer(x));
-  const grid=(layer=="snow"||layer=="depth"||layer=="temp"||layer=="sun"||layer=="wind"||layer=="powder"||layer=="tsurf"||layer=="skiable"||layer=="cloud"||layer=="skirules");
+  const grid=(layer=="snow"||layer=="depth"||layer=="temp"||layer=="sun"||layer=="wind"||layer=="powder"||layer=="tsurf"||layer=="skiable"||layer=="cloud");
   const radg=(layer=="rad"||layer=="radsun");
   // While SNOWPACK is up it IS the map layer: every base layer under it used
   // the same blues and reds with a different meaning and a different legend.
@@ -18548,7 +18413,6 @@ const GROUPS={
       {l:'snowpack',s:'ski18',label:'Skiqualität'}]},
     {id:'vadrift',label:'Triebschnee',va:true,vars:[{l:'snowpack',s:'wind',label:'Triebschnee'}]},
     {id:'reppow',label:'Gemeldeter Powder',vars:[{l:'powfind',s:'powder',label:'Gemeldeter Powder'}]},
-    {id:'skirules',label:'Skiqualität (Regeln)',vars:[{l:'skirules',s:'avg',label:'Skiqualität (Regeln)'}]},
     {id:'newsnow',label:'Neuschnee',vars:[{l:'snow',s:'avg',label:'Neuschnee'}]},
     {id:'depth',label:'Schneehöhe',vars:[{l:'depth',s:'avg',label:'Schneehöhe'}]},
     // Wind and temperature keep their statistic (over the chosen window) as
@@ -18699,9 +18563,6 @@ const LY_TEXT={
   newsnow:{t:'Neuschnee im Zeitfenster',
     d:'Summe des Neuschnees über den unten gewählten Zeitraum, in der SLF-Skala eingefärbt. Verschiebe das Fenster, und die Karte rechnet neu.',
     u:'cm'},
-  skirules:{t:'Skiqualität nach Regeln',
-    d:'Unabhängig vom Schneedeckenmodell: feste Regeln, wie ein erfahrener Bergführer die letzten 7 Tage Wetter liest – Neuschnee in 72 h, Wind ≥ 40 km/h danach (windgepresst), Sonne auf dem Hang je Exposition und Wärme (Sonnenharsch, Sulz nach Schmelz-Gefrier-Zyklen), Regen auf Schnee (Harschdeckel), über +1…3 °C nass. Pro 1-km-Zelle mit deren Hangrichtung.',
-    u:'Schneeart'},
   depth:{t:'Gesamte Schneehöhe',
     d:'Modellierte Schneedecke am Boden zum gewählten Zeitpunkt, nicht nur der frische Anteil. Farbe ist immer Tiefe — dieselbe Skala wie auf den Zeichnungen der Community.',
     u:'cm'},
@@ -18798,7 +18659,7 @@ function stWindTypes(){const T=stThr(),n=v=>String(Math.round(v*100)/100).replac
    was:'Schwächere Verfrachtung: eine dünnere Ablagerung auf der Leeseite.',
    wie:['Triebschnee-Index zwischen '+n(T.WIND_MIN)+' und '+n(T.WD_STRONG)+'.'],
    ski:'Wie Triebschnee, aber weniger ausgeprägt.'},
-  {name:'Abgeblasen / windgepresst',cols:['rgb(156,168,184)'],
+  {name:'Abgeblasen / windgepresst',cols:['rgb(148,158,172)'],
    was:'Luv- und Gratlagen: Der Wind hat den lockeren Schnee weggetragen oder fest gepresst.',
    wie:['Abblas-Index ab '+n(T.WIND_MIN)+'. Bei einer dünnen Decke (unter '+n(T.THIN_COVER_HS)+' cm) wird nichts gezeichnet.'],
    ski:'Hart, mit oft nur wenig Schnee. Steine und Grasbüschel möglich.'}
@@ -18853,7 +18714,7 @@ const LY_COLS=3;
 // The picker in short shelves -- how the skiing is (with what people
 // reported, last), what the weather does -- instead of one long run of
 // equal tiles. The community's map pins have a shelf of their own.
-const LY_SECTIONS=[['Skiqualität',['snowpack','skirules','powder','vadrift','reppow']],['Wetter',['newsnow','depth','temp','wind','cloud']],['Community',[]]];
+const LY_SECTIONS=[['Skiqualität',['snowpack','powder','vadrift','reppow']],['Wetter',['newsnow','depth','temp','wind','cloud']],['Community',[]]];
 function lyRender(){
   const grid=document.getElementById('lyGrid');if(!grid)return;
   const L=lyLayers(),i=lyIndex(),it=L[i]&&L[i][2],vars=(it&&it.vars)||[];
@@ -19866,7 +19727,6 @@ function ptLayerValue(lat,lon){const p=ptCell(lat,lon);if(p<0)return null;
   const L0=lyLayers(),it=!lyNoneOn()&&L0[lyIndex()]&&L0[lyIndex()][2],id=it&&it.id;
   try{
     if(id==='newsnow'){const v=nsAtHeight(p,nsAt(p,a,b),fz==null?NaN:fz-melevv(p));return {ic:ic(id),v:'+'+(v<10?v.toFixed(1):Math.round(v))+' cm',s:'Neuschnee',c:fpSnowCol(v)};}
-    if(id==='skirules'){let ft=null;try{ft=fineTerrain(lat,lon);}catch(e){}const r=ft?skiRulesX(p,b,ft.slope,ft.aspect,ft.elev-melevv(p)):skiRules(p,b),n=SR_ROWS[SR_K[r.k]][1];return {ic:ic(id),v:n,s:r.why.join(' · '),c:'rgb('+SR_C[r.k].join(',')+')'};}
     if(id==='depth'){const v=depthAt(p,b);return {ic:ic(id),v:Math.round(v)+' cm',s:'Schneehöhe',c:depthCss(v)};}
     if(id==='temp'){const dz=fz==null?0:Math.max(-8,Math.min(8,TEMP_LAPSE*(fz-melevv(p))));const v=mean(t=>tvI(t,p))+dz;return {ic:ic(id),v:(v>0?'+':'')+v.toFixed(1)+' °C',s:'Temperatur',c:v>0?'#E5484D':'#3B82F6'};}
     if(id==='wind'){const wk=mainToWind[p];const v=mean(t=>SPD[t*P+wk]/M.spd_mul*3.6);return {ic:ic(id),v:Math.round(v)+' km/h',s:'Wind',c:'#64748B'};}
@@ -23844,12 +23704,12 @@ const QS_TYPES=[
   {k:'pulver',l:'Pulver',c:'#42a5f5',q:85,depth:true},
   {k:'kantig',l:'Altpulver',c:'rgb(132,178,176)',q:62,depth:true},
   {k:'trieb',l:'Triebschnee',c:'#0d9488',q:30,depth:true,cat:'wind_slab'},
-  {k:'sulz',l:'Sulz (Firn)',c:'rgb(226,170,72)',q:55},
-  {k:'nass',l:'Nass / faul',c:'rgb(150,104,74)',q:45},
+  {k:'sulz',l:'Sulz (Firn)',c:'rgb(232,170,52)',q:55},
+  {k:'nass',l:'Nass / faul',c:'rgb(126,92,64)',q:45},
   // rained on: soaked through, sticky, freezes to a crust later
   {k:'regen',l:'Eingeregnet (durchnässt)',c:'rgb(84,120,156)',q:20},
-  {k:'kruste',l:'Kruste',c:'rgb(214,108,98)',q:30},
-  {k:'hart',l:'Hart',c:'rgb(156,168,184)',q:10},
+  {k:'kruste',l:'Kruste',c:'rgb(196,72,108)',q:30},
+  {k:'hart',l:'Hart',c:'rgb(148,158,172)',q:10},
   {k:'abgeblasen',l:'Abgeblasen',c:'#8ea0b4',q:null},
   {k:'duenn',l:'Sharky – steinig',c:QS_HATCH,q:null},
   // dry: no snow at all here (aper) -- as useful to know as powder
@@ -27406,7 +27266,7 @@ function cdFmt(x,sign){if(x==null||!isFinite(x))return '–';const r=Math.round(
 function cdDevCol(d){const L=cdL(),b=L.u==='cm'?[-10,-5,-2,2,5,10]:[-4,-2,-1,1,2,4],
   C=['#2166AC','#4393C3','#92C5DE','#E0E0E0','#F4A582','#D6604D','#B2182B'];let i=0;while(i<b.length&&d>=b[i])i++;return C[i];}
 function cdDayLbl(d){const t=new Date(d+'T12:00Z');return {wd:t.toLocaleDateString('de-CH',{weekday:'short'}),dm:t.toLocaleDateString('de-CH',{day:'numeric',month:'numeric'})};}
-function cdSrcHTML(){return '<div class="cd-src" role="tablist">'+[['st','Messstationen SLF / MeteoSchweiz'],['app','Meldungen in Snowmapper']]
+function cdSrcHTML(){return '<div class="cd-src" role="tablist">'+[['st','Messstationen'],['prof','SLF-Schneeprofile'],['app','Meldungen']]
   .map(x=>'<button type="button" role="tab" aria-selected="'+(x[0]===_cd.src)+'" class="'+(x[0]===_cd.src?'on':'')+'" onclick="cdSrc(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div>';}
 function cdChipsHTML(){return '<div class="cd-chips" role="tablist">'+CD_LAYERS.map(x=>'<button type="button" role="tab" aria-selected="'+(x.k===_cd.k)+'" class="'+(x.k===_cd.k?'on':'')+'" onclick="cdLayer(\''+x.k+'\')">'+x.t+'</button>').join('')+'</div>';}
 function cdSrc(k){_cd.src=k;if(_cd.lm){try{_cd.lm.remove();}catch(e){}_cd.lm=null;}if(k==='app')_cd.app=null;cdRender();if(k==='app')cdAppCompute();try{haptic(3);}catch(e){}}
@@ -27420,7 +27280,7 @@ function cdPtsMap(pts,bins,u){const box=document.getElementById('cdMap');if(!box
   pts.forEach(p=>{if(p.lat==null||p.lon==null)return;let col=p.col;if(!col){const d=p.m-p.o;let i=0;while(i<bins.length&&d>=bins[i])i++;col=C[i];}
     L.circleMarker([p.lat,p.lon],{radius:p.r||7,color:'#fff',weight:1.5,fillColor:col,fillOpacity:.95}).bindPopup(p.pop).addTo(_cd.grp);});
   const ll=pts.filter(p=>p.lat!=null).map(p=>[p.lat,p.lon]);
-  if(ll.length&&_cd.src==='app'){try{_cd.lm.fitBounds(ll,{padding:[30,30],maxZoom:10});}catch(e){}}
+  if(ll.length&&(_cd.src==='app'||_cd.src==='prof')){try{_cd.lm.fitBounds(ll,{padding:[30,30],maxZoom:10});}catch(e){}}
   setTimeout(()=>{try{_cd.lm.invalidateSize();}catch(e){}},50);}
 function cdLegHTML(bins,u){const C=['#2166AC','#4393C3','#92C5DE','#E0E0E0','#F4A582','#D6604D','#B2182B'],t=['< '+(-bins[5]),String(bins[1]),String(bins[2]),'±'+bins[3],'+'+bins[4],'+'+bins[5],'> +'+bins[5]];
   return '<div class="cd-mleg"><span>Modell − '+(_cd.src==='app'?'Meldung':'Messung')+' ('+u+')</span><div>'+C.map((c,i)=>'<i style="background:'+c+'"></i><small>'+t[i]+'</small>').join('')+'</div></div>';}
@@ -27442,6 +27302,45 @@ function cdHsHTML(){const V=vaMan&&vaMan.validation,I=V&&V.imis,R=cdHsRows(),D=_
     +'<div id="cdMap" class="cd-map"></div>'+cdLegHTML([-40,-20,-10,10,20,40],'cm')
     +'<p class="cd-note">IMIS-Stationen des SLF (automatisch, CC BY 4.0). Das Modell auf der Stationshöhe, flach. «Unabhängig»: Stationen, die das Modell nie korrigieren – der ehrliche Test.</p>';}
 function cdHsMap(){const R=cdHsRows();cdPtsMap(R.map(x=>({lat:x.lat,lon:x.lon,m:x.m,o:x.o,pop:'<b>'+escapeHtml(x.name||x.code)+'</b><br><small>'+x.code+' · '+x.z+' m · IMIS</small><br>gemessen '+Math.round(x.o)+' cm · Modell '+Math.round(x.m)+' cm<br><b>Abweichung '+cdFmt(x.m-x.o,1)+' cm</b>'})),[-40,-20,-10,10,20,40],'cm');}
+// ── SLF snow profiles: the observed surface vs the snow type on the map ──
+// From the live cycle (variant_a/slf_profiles.py): every profile the SLF
+// observers published in the model window, its top layers read as a snow
+// type, against the model's own class on the matching slope (height band,
+// steepness, aspect) at that time. Only derived numbers are kept; the
+// profile itself stays on the SLF map (link by id).
+const CD_PCAT={powder:['Pulver','#4A90D9'],crust:['Kruste','#C4486C'],wet:['nass / Sulz','#E8AA34'],hard:['gesetzt / hart','#949EAC'],
+  faceted:['kantig, locker','#A494D6'],thin:['dünn','#C9C6BE'],none:['kein Schnee','#E8E6E1']};
+function cdProfRows(){const V=vaMan&&vaMan.validation;return ((V&&V.slf_profile_rows)||[]).slice().sort((a,b)=>String(b.t).localeCompare(String(a.t)));}
+function cdProfHTML(){const V=vaMan&&vaMan.validation,S=V&&V.slf_profiles,R=cdProfRows();
+  if(!vaMan)return '<p class="cd-empty">Das Schneedeckenmodell lädt …</p>';
+  if(!S||!S.profiles)return '<p class="cd-empty">Noch keine SLF-Schneeprofile im Modellzeitraum verglichen – das passiert in jedem Modelllauf (einmal täglich).</p>';
+  const pc=x=>x==null?'–':Math.round(x*100)+' %',tone=x=>x==null?'':x>=.75?'g':x>=.55?'m':'b',hs=(S.hs_flat&&S.hs_flat.n)?S.hs_flat:(S.hs||{}),pw=S.powder_cm||{};
+  const kpi='<div class="cd-kpis">'
+    +'<div class="cd-kpi '+tone(S.hit)+'"><span>Schneeart getroffen</span><b>'+pc(S.hit)+'</b><em>'+S.profiles+' Profil'+(S.profiles>1?'e':'')+'</em></div>'
+    +'<div class="cd-kpi '+tone(S.powder_yes_no)+'"><span>Pulver ja / nein</span><b>'+pc(S.powder_yes_no)+'</b><em>wie die Karte gelesen wird</em></div>'
+    +'<div class="cd-kpi '+cdTone(hs.mae_cm)+'"><span>Schneehöhe'+((S.hs_flat&&S.hs_flat.n)?' (flach)':'')+'</span><b>'+cdFmt(hs.mae_cm)+' <small>cm</small></b><em>Bias '+cdFmt(hs.bias_cm,1)+' cm'+(pw.n?' · Pulver '+cdFmt(pw.bias_cm,1)+' cm':'')+'</em></div></div>';
+  // per observed type: how often the model said the same
+  const per=S.per_obs||{},conf=S.confusion||{};
+  const perH=Object.keys(CD_PCAT).filter(k=>per[k]).map(k=>{const c=conf[k]||{},n=per[k].n;
+    const bar=Object.keys(CD_PCAT).filter(m=>c[m]).map(m=>'<i title="Modell: '+CD_PCAT[m][0]+' ('+c[m]+')" style="flex:'+c[m]+';background:'+CD_PCAT[m][1]+'"></i>').join('');
+    return '<div class="cd-pr"><span><b>'+CD_PCAT[k][0]+'</b><small>'+n+' beobachtet</small></span><div class="cd-pbar">'+bar+'</div><em class="'+tone(per[k].hit)+'">'+pc(per[k].hit)+'</em></div>';}).join('');
+  const fmtT=t=>new Date(String(t)+'Z').toLocaleString('de-CH',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+  const asp=a=>a==null?'flach':['N','NO','O','SO','S','SW','W','NW'][Math.round(a/45)%8];
+  const chip=k=>'<span class="cd-pc" style="background:'+(CD_PCAT[k]||['',''])[1]+'">'+((CD_PCAT[k]||[k])[0])+'</span>';
+  const list=R.map(r=>'<a class="cd-hsr cd-prow" href="https://snow-maps-sds.slf.ch/public/sds/profile/v2/'+encodeURIComponent(r.id)+'/de/pdf" target="_blank" rel="noopener">'
+    +'<span><b>'+escapeHtml(r.place||'Profil')+'</b><small>'+fmtT(r.t)+' · '+(r.elev||'–')+' m · '+asp(r.aspect)+(r.slope?' '+Math.round(r.slope)+'°':'')+' · HS '+(r.obs_hs!=null?Math.round(r.obs_hs):'–')+' / '+Math.round(r.mod_hs)+' cm</small></span>'
+    +'<em>'+chip(r.obs)+(r.obs==='powder'&&r.obs_pw?'<small>'+Math.round(r.obs_pw)+' cm</small>':'')+'</em><em>'+chip(r.mod)+(r.mod==='powder'?'<small>'+Math.round(r.mod_pw)+' cm</small>':'')+'</em>'
+    +'<i class="'+(r.hit?'g':'b')+'">'+(r.hit?'✓':'✗')+'</i></a>').join('');
+  return kpi+(perH?'<h3>Pro beobachteter Schneeart <small>Farbe = was das Modell dort hatte</small></h3><div class="cd-per">'+perH+'</div>':'')
+    +'<h3>Profile <small>neueste zuerst · tippen öffnet das Profil beim SLF</small></h3><div class="cd-hs">'+list+'</div>'
+    +'<div class="cd-hsh"><span></span><em>Profil</em><em>Modell</em><i></i></div>'
+    +'<div id="cdMap" class="cd-map"></div>'
+    +'<div class="cd-mleg"><span>Punkte</span><div><i style="background:#2E9E57"></i><small>getroffen</small><i style="background:#C8473D"></i><small>daneben</small></div></div>'
+    +'<p class="cd-note">Schneeprofile der SLF-Beobachter (Quelle: WSL-Institut für Schnee- und Lawinenforschung SLF, White Risk). Die obersten Schichten (Kornform, Härte, Nässe) als Schneeart gelesen; das Modell auf dem passenden Hang (Höhe, Steilheit, Exposition) zur Zeit des Profils, mit denselben Regeln wie die Karte. Gespeichert werden nur die abgeleiteten Werte.</p>';}
+function cdProfMap(){const R=cdProfRows();
+  cdPtsMap(R.map(r=>({lat:r.lat,lon:r.lon,m:0,o:0,col:r.hit?'#2E9E57':'#C8473D',
+    pop:'<b>'+escapeHtml(r.place||'Profil')+'</b><br><small>'+(r.elev||'–')+' m · '+String(r.t).replace('T',' ')+' UTC</small><br>Profil: '+((CD_PCAT[r.obs]||[r.obs])[0])+(r.obs==='powder'&&r.obs_pw?' '+Math.round(r.obs_pw)+' cm':'')
+      +'<br>Modell: '+((CD_PCAT[r.mod]||[r.mod])[0])+(r.mod==='powder'?' '+Math.round(r.mod_pw)+' cm':'')})),[-10,-5,-2,2,5,10],'cm');}
 // ── reports in this app: what people found vs what the model had there ──
 async function cdAppCompute(){if(_cd.appBusy)return;_cd.appBusy=true;
   // the app keeps a report's time as capturedAt / createdAt (rptTimeMs):
@@ -27493,6 +27392,7 @@ function cdAppMap(){const A=_cd.app;if(!A||!A.rows)return;
 function cdRender(){const el=document.getElementById('cmpDash');if(!el)return;const v=_accVal,L=cdL();
   const body=el.querySelector('.cd-body');
   if(_cd.src==='app'){body.innerHTML=cdSrcHTML()+cdAppHTML();cdAppMap();if(!_cd.app&&!_cd.appBusy)cdAppCompute();return;}
+  if(_cd.src==='prof'){body.innerHTML=cdSrcHTML()+cdProfHTML();cdProfMap();return;}
   if(_cd.k==='hs'){body.innerHTML=cdSrcHTML()+cdChipsHTML()+cdHsHTML();cdHsMap();return;}
   if(!v){body.innerHTML='<p class="cd-empty">Die tägliche Prüfung gegen die Messstationen läuft ab dem nächsten Build – hier erscheinen dann die Zahlen.</p>'+accHsHTML(_accDrift)+accSrcHTML(null);return;}
   const S=cdSeries(v),chg=(v.changes||[]);

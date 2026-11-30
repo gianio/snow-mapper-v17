@@ -1370,11 +1370,39 @@ def test_ski6_and_wind_classes():
     check("faceted on a thin cover -> duenne Schneedecke", F(12, 8, 0.9) == 10)
     check("wet wins over faceted", F(100, 15, 0.9, lw=2.0) == 7)
     check("ski6: one colour / label / name per class", len(C.SKI6_LABELS) == len(C.SKI6_DE) == len(C.SKI6_RGBA) == 12)
+    # sun crust: melt in the top few cm since the last snowfall -> Kruste
+    from datetime import datetime as _dt, timedelta as _td
+    _t = [_dt(2026, 11, 24) + _td(hours=2 * i) for i in range(30)]
+    _tl = np.zeros(30); _tl[6] = 0.6                       # noon melt on day 1
+    _hs = np.full(30, 50.0); _hs[20:] = 58.0                # 8 cm new snow at frame 20
+    sc = C.sun_crust_series(_t, _tl, _hs)
+    check("sun crust from the melt on, until new snow buries it",
+          sc[:6].sum() == 0 and sc[6:20].all() and sc[20:].sum() == 0, str(sc.astype(int)))
+    _tl2 = np.zeros(30); _tl2[6] = 0.2
+    check("a trace of water (0.2 %, a mild day on a shady slope) is no crust",
+          C.sun_crust_series(_t, _tl2, np.full(30, 50.0)).sum() == 0)
+    SS = lambda hs, pw, sun, lw=0: int(C.classify_ski6(np.array([hs]), np.array([pw]), np.array([0]), np.array([80]),
+                                                      np.array([lw]), sun=np.array([sun]))[0])
+    check("sun crust beats the loose snow SNOWPACK keeps around it", SS(60, 20, 1) == 2 and SS(60, 20, 0) == 5)
+    check("sun crust: wet still wins, thin cover stays thin rules", SS(60, 20, 1, lw=2) == 7 and SS(15, 8, 1) == 3)
+    _ts = {"n": 4, "heights": np.array([40., 48., 49., 50.]), "density": np.array([200., 90., 95., 50.]),
+           "lw": np.array([0, 0, 0.7, 0]), "dd": np.zeros(4), "sp": np.zeros(4), "rg": np.full(4, 0.5),
+           "grain": np.array([300, 200, 330, 200]), "ice_frac": np.zeros(4), "hardness": np.zeros(4)}
+    check("top_lw: water 1-2 cm under a dry top is found", abs(C.assess_ski_quality(_ts)["top_lw"] - 0.7) < 1e-6)
     from variant_a import export as X
     lab = np.full((8, 8), 10, np.uint8); lab[:, 4:] = 4
     rgba = X._thin_hatch(X._rgba_from_labels(lab, C.SKI6_RGBA), lab, np.full((8, 8), 7.0))
-    red = (rgba[..., 0] == 214) & (rgba[..., 1] == 40)
-    check("thin cover: red dashes on it, none on powder", red[:, :4].any() and not red[:, 4:].any())
+    dots = (rgba[..., 0] == X.THIN_DOT[0]) & (rgba[..., 1] == X.THIN_DOT[1]) & (rgba[..., 2] == X.THIN_DOT[2])
+    check("thin cover: a quiet dot grid on it, none on powder", dots[:, :4].any() and not dots[:, 4:].any())
+    lab2 = np.full((8, 8), 2, np.uint8); lab2[:, 4:] = 4
+    rg2 = X._thin_hatch(X._rgba_from_labels(lab2, C.SKI6_RGBA), lab2, None)
+    dk = tuple(int(v * 0.72) for v in C.SKI6_RGBA[2][:3])
+    ln = (rg2[..., 0] == dk[0]) & (rg2[..., 1] == dk[1])
+    check("crust: fine diagonals in its own darker tone, none on powder", ln[:, :4].any() and not ln[:, 4:].any())
+    gl = np.zeros((9, 9), np.uint8); gl[:, :] = 4; gl[4, 4] = 2; gl[0, :] = 0
+    gg = X._generalize(gl, 1)
+    check("generalisation: a lone class in a powder slope goes, empty stays empty",
+          gg[4, 4] == 4 and (gg[0] == 0).all())
     check("thin cover: 7 cm in the 5-10 cm powder colour",
           tuple(rgba[1, 0]) == tuple(C.POWDER_RGBA[2]), str(tuple(rgba[1, 0])))
     ts = {"n": 3, "heights": np.array([60., 75., 90.]),

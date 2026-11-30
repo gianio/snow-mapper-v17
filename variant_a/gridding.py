@@ -21,6 +21,8 @@ METS = ["powder_depth_cm", "crust_thick_cm", "powder_dd", "powder_lw",
         "sh_surface", "weak_layer_depth_cm", "drift_load", "wind_scour",
         # corn snow: softened top, frozen melt-freeze base, refrozen last night
         "soft_top_cm", "mf_base_cm", "refrozen",
+        # sun crust: melt in the top 5 cm, and the series built from it
+        "top_lw", "sun_crust",
         # share of the loose top that is facets / depth hoar / surface hoar
         "powder_facet"]
 

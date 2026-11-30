@@ -123,6 +123,8 @@ def main():
                     help="where the previous cycle's state is (live)")
     ap.add_argument("--state-out", default=None,
                     help="where to write the new state (live; default --state-dir)")
+    ap.add_argument("--slf-profiles", action="store_true",
+                    help="compare with the SLF snow profiles also outside --live")
     ap.add_argument("--community", action="store_true",
                     help="compare with community reports also outside --live")
     ap.add_argument("--imis", action="store_true",
@@ -511,6 +513,28 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
             print(f"ASSIM orphans unavailable: {type(e).__name__}: {e}")
     print(f"ASSIM: {assim_summ}")
 
+    # SLF snow profiles: the observed surface (grain form, hardness, wetness
+    # of the top layers) against the snow type the app draws there -- after
+    # the station correction, i.e. exactly what is published (slf_profiles.py).
+    slf_rows, slf_summary, slf_hist_path = [], {"profiles": 0}, None
+    if (args.live or args.slf_profiles) and recent:
+        _ts = _time.time()
+        try:
+            from variant_a import slf_profiles
+            slf_rows, slf_summary = slf_profiles.cycle(wps, runs, results, layer_ts, METS,
+                                                       cache_dir=config.CACHE_DIR / "slf_profiles")
+            print(f"SLF PROFILES: {slf_summary}")
+            if args.live:
+                # the season's comparisons travel with the state: calibration
+                # data for tools/calibrate_snow_type.py
+                sh = slf_profiles.load_hist(args.state_dir, config.season_label(win[0]))
+                slf_profiles.update_hist(sh, slf_rows)
+                slf_hist_path = slf_profiles.save_hist(config.WORK_DIR / "slf_hist" / slf_profiles.HIST_FILE, sh)
+                slf_summary["history"] = len(sh["rows"])
+        except Exception as e:
+            print(f"SLF profiles unavailable: {type(e).__name__}: {e}")
+        _t["slf_profiles"] = _time.time() - _ts
+
     # 1 km precipitation pattern (ICON-CH1 via OGD): new snow per cell
     # scaled by how much more/less fell there than at its weather points.
     from variant_a import precip as precip_mod
@@ -526,7 +550,10 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
         "live": bool(args.live),
         "terrain": {"shade": shade is not None, "forest": bool(forest.any())},
         "validation": {"imis": summary, "stations": rows[:300],
-                       "community": comm_summary, "community_rows": comm_rows[:500]},
+                       "community": comm_summary, "community_rows": comm_rows[:500],
+                       "slf_profiles": slf_summary,
+                       "slf_profile_rows": [{k: v for k, v in r.items() if k not in ("m", "ser")}
+                                            for r in slf_rows[:300]]},
         "precip_pattern": p_summ,
         "temperature_at_height": band_summ,
         "assimilation": assim_summ,
@@ -584,6 +611,8 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
             hist_files.append(hp)
         if drift_hist_path is not None:
             hist_files.append(drift_hist_path)
+        if slf_hist_path is not None:
+            hist_files.append(slf_hist_path)
         meta = state_mod.save(args.state_out or args.state_dir, win[0], sno_src,
                               _state_meta(st, new_factors, origin, win[0], {
                                   "imis": summary,

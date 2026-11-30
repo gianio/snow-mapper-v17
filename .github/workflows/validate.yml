@@ -67,6 +67,10 @@ jobs:
         run: python tools/test_variant_a_forcing.py
       - name: Community reports vs SNOWPACK (offline)
         run: python tools/test_community.py
+      - name: SLF snow profiles vs SNOWPACK snow type (offline, synthetic PDF layout)
+        run: python tools/test_slf_profiles.py
+      - name: Snow-type thresholds from the config, calibration (synthetic)
+        run: python tools/test_snow_type_calib.py
       - name: MeteoSwiss cloud fields on the map grid
         run: python tools/test_ogd_clouds.py
       - name: OpenStreetMap pistes (packing)
