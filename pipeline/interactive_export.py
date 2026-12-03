@@ -10398,8 +10398,8 @@ function hsvGrid(tag){
         if(!E.evalAt(en[0],en[1],el,0,0,0,E.candidates(en[0],en[1],60000),m)){out[p]=NaN;continue;}
         E.adjPrecip(m,en[0],en[1]);
         const v=m[ih];out[p]=v>0.5?v:0;}
-      HSV.set(tag,out);
-      if(HSV.size>10)HSV.delete(HSV.keys().next().value);
+      HSV.set(tag,out);HSVF.set(tag,f);
+      if(HSV.size>10){const k0=HSV.keys().next().value;HSV.delete(k0);HSVF.delete(k0);HSVP.delete(k0);}
     }catch(e){console.warn('depth frame',tag,e);}
     finally{_hsvPend.delete(tag);}});
   return _hsvQ.then(()=>HSV.get(tag)||null);}
@@ -10407,6 +10407,34 @@ function hsvGrid(tag){
 function hsvAt(p,t){const k=hsvTags(t);if(!k)return null;const A=HSV.get(k[0]),B=HSV.get(k[1]);if(!A||!B)return null;
   const v=A[p]*(1-k[2])+B[p]*k[2];return v===v?v:null;}
 function depthAt(p,t){const v=hsvAt(p,t);return v==null?cum[t*NP+p]:v;}
+// The cell value above is SNOWPACK at the cell's mean height (cells are ~4 km):
+// zoomed in, a summit and the valley below it shared one number (Brichlig
+// 2105 m showed the 3 cm of the Disentis cell at 1260 m). So per cell the
+// depth over height is kept as well -- flat ground every HSV_DZ m, worked out
+// only for the cells on screen -- and the map and the point read it at the
+// terrain's own height.
+const HSVF=new Map(),HSVP=new Map(),HSV_DZ=200,HSV_NZ=25;   // 0 … 4800 m
+function hsvProfile(tag,p){
+  let C=HSVP.get(tag);if(!C){C=new Map();HSVP.set(tag,C);}
+  if(C.has(p))return C.get(p);
+  const F=HSVF.get(tag),E=_hsvE;let out=null;
+  if(F&&E){const ih=E.mi.total_hs_cm,y=(p/W)|0,x=p-y*W;
+    const la=laMax-(laMax-laMin)*y/Math.max(1,H-1),lo=loMin+(loMax-loMin)*x/Math.max(1,W-1),en=E.wgs2lv03(la,lo);
+    let near=1e12;for(let j=0;j<E.wps.length;j++){const w=E.wps[j],dx=w.e-en[0],dy=w.n-en[1],d=dx*dx+dy*dy;if(d<near)near=d;}
+    if(near<=45000*45000){E.setFrame(F.vals,F.ok);const m=new Float64Array(E.nm),cand=E.candidates(en[0],en[1],60000);
+      out=new Float32Array(HSV_NZ);
+      for(let i=0;i<HSV_NZ;i++){if(!E.evalAt(en[0],en[1],Math.max(1,i*HSV_DZ),0,0,0,cand,m)){out[i]=NaN;continue;}
+        E.adjPrecip(m,en[0],en[1]);const v=m[ih];out[i]=v>0.5?v:0;}}}
+  C.set(p,out);return out;}
+function _hsvProfAt(P,z){if(!P)return null;const f=Math.max(0,Math.min(HSV_NZ-1,z/HSV_DZ)),i=Math.min(HSV_NZ-2,f|0),t=f-i,a=P[i],c=P[i+1];
+  const v=a*(1-t)+c*t;return v===v?v:null;}
+// SNOWPACK depth [cm] at cell p, cum index t and height z; null when the
+// frames are not in yet or no weather point is near (callers fall back)
+function depthAtZ(p,t,z){if(z==null||!(z>0))return null;const k=hsvTags(t);if(!k||!HSVF.has(k[0])||!HSVF.has(k[1]))return null;
+  const a=_hsvProfAt(hsvProfile(k[0],p),z);if(a==null)return null;
+  const c=k[2]>0?_hsvProfAt(hsvProfile(k[1],p),z):a;return c==null?a:a*(1-k[2])+c*k[2];}
+// the depth at a point: at the terrain's height where known, else the cell's
+function depthHere(p,t,z){const v=depthAtZ(p,t,z);return v==null?depthAt(p,t):v;}
 // ask for the frames of cum index t; true when they are there
 function hsvWant(t){const k=hsvTags(t);if(!k)return false;let have=true;
   for(const g of new Set([k[0],k[1]]))if(!HSV.has(g)){have=false;
@@ -17254,7 +17282,11 @@ function isoHiRender(){const V=_isoV;
   // (zoomed further out the terrain detail would not show, and the whole
   // country's cells would have to be recomputed)
   const terr=layer==='snow'&&_nsV&&_nsOk&&elevData&&sx/W>=6;
-  const q=Math.min(1,Math.sqrt((terr?300000:450000)/((x1-x0)*(y1-y0)))),w=Math.max(1,Math.round((x1-x0)*q)),h=Math.max(1,Math.round((y1-y0)*q));
+  // Schneehöhe at the terrain's height too, once a cell is ~20 px across
+  // (a few dozen cells on screen, each worked out over height once per frame)
+  const kD=layer==='depth'&&elevData&&sx/W>=20?hsvTags(b):null,
+        terrD=!!(kD&&HSVF.has(kD[0])&&HSVF.has(kD[1])&&_hsvE);
+  const q=Math.min(1,Math.sqrt((terr||terrD?300000:450000)/((x1-x0)*(y1-y0)))),w=Math.max(1,Math.round((x1-x0)*q)),h=Math.max(1,Math.round((y1-y0)*q));
   if(!isoHiCv)isoHiCv=document.createElement('canvas');
   if(isoHiCv.width!==w||isoHiCv.height!==h){isoHiCv.width=w;isoHiCv.height=h;}
   const g=isoHiCv.getContext('2d'),img=g.createImageData(w,h),d=img.data,B=new Int8Array(w*h);
@@ -17271,6 +17303,20 @@ function isoHiRender(){const V=_isoV;
         const add=(p,wt)=>{if(wt>0&&!out(p)){su+=wt*(z==null?NV[p]:nsAtHeight(p,NV[p],z-ME[p]));sw+=wt;}};
         add(ya*W+xa,(1-tx)*(1-ty));add(ya*W+xb,tx*(1-ty));add(yb*W+xa,(1-tx)*ty);add(yb*W+xb,tx*ty);
         const v=sw?su/sw:null;B[qq]=(v==null||(hid&&hid(v)))?-1:_bandOf(v);}}}
+  else if(terrD){const chm=domMask(),out=p=>inDomainEdge(p)||!chm[p],w2=kD[2];
+    const lat=new Float64Array(h),lng=new Float64Array(w),PR=new Map();
+    for(let Y=0;Y<h;Y++)lat[Y]=map.containerPointToLatLng([x0,y0+(Y+.5)/q]).lat;
+    for(let X=0;X<w;X++)lng[X]=map.containerPointToLatLng([x0+(X+.5)/q,y0]).lng;
+    // per cell: its depth-over-height profile, the two frames already mixed
+    const prof=p=>{if(PR.has(p))return PR.get(p);const A=hsvProfile(kD[0],p),B=w2>0?hsvProfile(kD[1],p):A;let o=null;
+      if(A&&B){o=new Float32Array(HSV_NZ);for(let i=0;i<HSV_NZ;i++)o[i]=A[i]*(1-w2)+B[i]*w2;}PR.set(p,o);return o;};
+    for(let Y=0;Y<h;Y++){const fy=Math.min(H-1,Math.max(0,((y0+(Y+.5)/q)-p0.y)/sy*H-.5)),ya=fy|0,yb=Math.min(H-1,ya+1),ty=fy-ya,yn=Math.round(fy)*W;
+      for(let X=0;X<w;X++){const fx=Math.min(W-1,Math.max(0,((x0+(X+.5)/q)-p0.x)/sx*W-.5)),xa=fx|0,xb=Math.min(W-1,xa+1),tx=fx-xa,qq=Y*w+X;
+        if(out(yn+Math.round(fx))||isNaN(V[yn+Math.round(fx)])){B[qq]=-1;continue;}
+        const z=fineElev(lat[Y],lng[X]);let su=0,sw=0;
+        const add=(p,wt)=>{if(!(wt>0)||out(p))return;let v=z==null?null:_hsvProfAt(prof(p),z);if(v==null)v=V[p];if(v===v){su+=wt*v;sw+=wt;}};
+        add(ya*W+xa,(1-tx)*(1-ty));add(ya*W+xb,tx*(1-ty));add(yb*W+xa,(1-tx)*ty);add(yb*W+xb,tx*ty);
+        B[qq]=sw?_bandOf(su/sw):-1;}}}
   else for(let Y=0;Y<h;Y++){const fy=Math.min(H-1,Math.max(0,((y0+(Y+.5)/q)-p0.y)/sy*H-.5)),ya=fy|0,yb=Math.min(H-1,ya+1),ty=fy-ya,yn=Math.round(fy)*W;
     for(let X=0;X<w;X++){const fx=Math.min(W-1,Math.max(0,((x0+(X+.5)/q)-p0.x)/sx*W-.5)),xa=fx|0,xb=Math.min(W-1,xa+1),tx=fx-xa,qq=Y*w+X;
       if(isNaN(V[yn+Math.round(fx)])){B[qq]=-1;continue;}
@@ -17666,7 +17712,9 @@ function _renderRaster(){
     for(let p=0;p<NP;p++)nv[p]=R.su[p]*sc;
     _nsHid=_hid;setRasterIso(p=>{const v=nv[p];return _hid&&_hid(v)?null:v;},NS_ALPHA,NP>50000?2:3);}
   else if(layer=="depth"){try{if(!HS0&&!_hs0Busy)vaDepthInit();}catch(e){}const cb2=b*NP,va=hsvWant(b);
-    setRasterIso(p=>{const h=va?hsvAt(p,b):null,v=h==null?cum[cb2+p]:h;return (v<1||(_hid&&_hid(v)))?null:v;},215,NP>50000?2:3);}
+    // bare cells stay in the field as 0 (no colour below 1 cm): as a gap
+    // (null) they cut square holes into the map instead of a rounded edge
+    setRasterIso(p=>{const h=va?hsvAt(p,b):null,v=h==null?cum[cb2+p]:h;return (_hid&&_hid(v))?null:Math.max(0,v);},215,NP>50000?2:3);}
   else if(layer=="temp"){const R=winRaw(TEMP,'temp'),tm=M.temp_mul,to=M.temp_off,c=Math.max(0,b-a);
     setRaster(p=>{if(!c)return null;const mn=R.mn[p]/tm-to,mx=R.mx[p]/tm-to,su=R.su[p]/tm-c*to;
       if(stat=="sub0"){if(mx>=0)return null;const x=Math.min(1,-mx/20);return[40,120-(x*60|0),255,215];}
@@ -17784,7 +17832,7 @@ function detailTier(){const z=map.getZoom();if(z<9.4)return 0;if(z<11.2||isMobil
 // "gemessen +12 cm · Modell hier +9 cm" -- the model at the station's own height
 function stnTip(s,sv){let t=(s.label||s.code)+' · '+s.elev+' m';
   try{const p=tourCell(s.lat,s.lon);if(p<0||(layer!="snow"&&layer!="depth"))return t;
-    const mv=layer=="snow"?nsAtHeight(p,nsAt(p,a,b),s.elev-melevv(p)):depthAt(p,b);
+    const mv=layer=="snow"?nsAtHeight(p,nsAt(p,a,b),s.elev-melevv(p)):depthHere(p,b,s.elev);
     t+=' · gemessen '+(sv!=null?(layer=="snow"?'+':'')+Math.round(sv)+' cm':'–')+' · Modell '+(layer=="snow"?'+':'')+Math.round(mv)+' cm';}catch(e){}
   return t;}
 function renderStations(){stnGroup.clearLayers();if(!showStn)return;
@@ -19733,7 +19781,7 @@ function ptLayerValue(lat,lon){const p=ptCell(lat,lon);if(p<0)return null;
   const L0=lyLayers(),it=!lyNoneOn()&&L0[lyIndex()]&&L0[lyIndex()][2],id=it&&it.id;
   try{
     if(id==='newsnow'){const v=nsAtHeight(p,nsAt(p,a,b),fz==null?NaN:fz-melevv(p));return {ic:ic(id),v:'+'+(v<10?v.toFixed(1):Math.round(v))+' cm',s:'Neuschnee',c:fpSnowCol(v)};}
-    if(id==='depth'){const v=depthAt(p,b);return {ic:ic(id),v:Math.round(v)+' cm',s:'Schneehöhe',c:depthCss(v)};}
+    if(id==='depth'){const v=depthHere(p,b,fz);return {ic:ic(id),v:Math.round(v)+' cm',s:'Schneehöhe',c:depthCss(v)};}
     if(id==='temp'){const dz=fz==null?0:Math.max(-8,Math.min(8,TEMP_LAPSE*(fz-melevv(p))));const v=mean(t=>tvI(t,p))+dz;return {ic:ic(id),v:(v>0?'+':'')+v.toFixed(1)+' °C',s:'Temperatur',c:v>0?'#E5484D':'#3B82F6'};}
     if(id==='wind'){const wk=mainToWind[p];const v=mean(t=>SPD[t*P+wk]/M.spd_mul*3.6);return {ic:ic(id),v:Math.round(v)+' km/h',s:'Wind',c:'#64748B'};}
     // Skiqualität is drawn by SNOWPACK: read the same engine at the same spot
@@ -19980,7 +20028,7 @@ function inspOpen(lat,lon){inspLast={lat,lon};document.body.classList.add('insp-
   inspMarker=L.marker([lat,lon],{icon:L.divIcon({className:'',html:'<div class="insp-xmark"><i></i></div>',iconSize:[30,30],iconAnchor:[15,15]}),interactive:false,zIndexOffset:2000}).addTo(map);
   const cb=b*NP,_fz=fineElev(lat,lon);
   // what fell in the window, at this spot's height -- as the map draws it
-  const newSnow=nsAtHeight(p,nsAt(p,a,b),_fz==null?NaN:_fz-melevv(p)),depthNow=depthAt(p,b);
+  const newSnow=nsAtHeight(p,nsAt(p,a,b),_fz==null?NaN:_fz-melevv(p)),depthNow=depthHere(p,b,_fz);
   let wsum=0;for(let t=a;t<b;t++)wsum+=SPD[t*P+wk]/M.spd_mul*3.6;const wmean=wsum/Math.max(1,b-a);
   // ~25 m terrain from the Terrarium tile when it is loaded (re-opens itself
   // once it arrives), else the national ~115 m rasters.
