@@ -113,7 +113,10 @@ WIND_MIN           = 0.45    # 0..1 drift/scour index above which the surface is
 #  .pro parser
 # ─────────────────────────────────────────────────────────────────────────────
 
-CODES_NEEDED = {"0501", "0502", "0506", "0508", "0509", "0512", "0513", "0515"}
+# 0503 temperature, 0505 age and 0534 hardness feed the surface correction (surface_rf.py).
+# Hardness is written negative by SNOWPACK; every test on it here is "> 0", so reading it
+# changes none of the labels or metrics below.
+CODES_NEEDED = {"0501", "0502", "0503", "0505", "0506", "0508", "0509", "0512", "0513", "0515", "0534"}
 
 
 def _parse_floats(parts, n):
@@ -143,7 +146,9 @@ def parse_pro(pro_path):
       'rg'      : np.array grain size mm
       'grain'   : np.array Swiss grain code F1F2F3 (int)
       'ice_frac': np.array ice volume %
-      'hardness': np.array hand hardness index
+      'hardness': np.array hand hardness index (negative, as SNOWPACK writes it)
+      'temp'    : np.array temperature degC
+      'age'     : np.array layer age, days
     """
     timesteps = []
     current = {}
@@ -187,6 +192,10 @@ def parse_pro(pro_path):
                     current["n"] = n
                 elif code == "0502":
                     current["density"] = arr[:current.get("n", n)]
+                elif code == "0503":
+                    current["temp"] = arr[:current.get("n", n)]
+                elif code == "0505":
+                    current["age"] = arr[:current.get("n", n)]
                 elif code == "0506":
                     current["lw"] = arr[:current.get("n", n)]
                 elif code == "0508":

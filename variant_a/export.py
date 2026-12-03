@@ -121,6 +121,9 @@ PACK_METS = [  # (metric, byte = clip(round(value * mul), 0, 255))
     ("sh_surface", 255.0), ("weak_layer_depth_cm", 4.0), ("drift_load", 255.0),
     ("wind_scour", 255.0), ("soft_top_cm", 10.0), ("mf_base_cm", 4.0), ("refrozen", 255.0),
     ("powder_facet", 255.0), ("sun_crust", 255.0),
+    # surface correction: probability per class, 1 byte each (0.4 % steps)
+    ("rf_powder", 255.0), ("rf_crust", 255.0), ("rf_wet", 255.0), ("rf_hard", 255.0),
+    ("rf_faceted", 255.0), ("rf_thin", 255.0), ("rf_none", 255.0),
 ]
 PACK_RUNS_PER_ROW = 256
 

@@ -24,7 +24,10 @@ METS = ["powder_depth_cm", "crust_thick_cm", "powder_dd", "powder_lw",
         # sun crust: melt in the top 5 cm, and the series built from it
         "top_lw", "sun_crust",
         # share of the loose top that is facets / depth hoar / surface hoar
-        "powder_facet"]
+        "powder_facet",
+        # surface correction (surface_rf.py): calibrated probability of each surface
+        # class an observer would report (0 when the correction is off)
+        "rf_powder", "rf_crust", "rf_wet", "rf_hard", "rf_faceted", "rf_thin", "rf_none"]
 
 
 def _point_en(grid: NationalGrid, p):

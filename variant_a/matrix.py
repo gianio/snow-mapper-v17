@@ -253,7 +253,22 @@ def output_times(win, step_h):
 # the ski classes need at each layer frame, and a compact profile at each
 # profile step, and then its .pro and run directory are deleted.
 
-def _digest(pro_path, layer_ts, prof_ts):
+_RF = None
+
+
+def _rf_model():
+    """The surface correction model, loaded once per worker; False when off or missing."""
+    global _RF
+    if _RF is None:
+        _RF = False
+        if config.SURFACE_RF and config.SURFACE_RF_PATH.exists():
+            from . import surface_rf
+            _RF = surface_rf.load(config.SURFACE_RF_PATH)
+    return _RF
+
+
+def _digest(pro_path, layer_ts, prof_ts, site=None):
+    """`site`: (elev, slope, aspect) of the run, for the surface correction."""
     from . import classify, profiles
     from .gridding import METS
     prs = [t for t in classify.parse_pro(pro_path) if t.get("n")]
@@ -267,8 +282,14 @@ def _digest(pro_path, layer_ts, prof_ts):
         return t if t is not None else by_dt[min(keys, key=lambda x: abs((x - dt).total_seconds()))]
 
     met = np.zeros((len(layer_ts), len(METS)), np.float32)
+    rf = _rf_model() if site is not None else False
     for i, dt in enumerate(layer_ts):
-        q = classify.assess_ski_quality(near(dt))
+        t = near(dt)
+        q = classify.assess_ski_quality(t)
+        if rf:
+            from . import surface_rf
+            _, proba = surface_rf.predict(rf, t, q, site[0], site[1], site[2], dt.month)
+            q.update({f"rf_{c}": v for c, v in proba.items()})
         met[i] = [q.get(k, 0.0) for k in METS]
     # overnight refreeze, from the surface wetness of the frames before
     if "refrozen" in METS and len(layer_ts):
@@ -292,7 +313,8 @@ def _digest(pro_path, layer_ts, prof_ts):
 
 
 def _run_and_digest(args):
-    ini, end, layer_ts, prof_ts = args
+    ini, end, layer_ts, prof_ts = args[:4]
+    site = args[4] if len(args) > 4 else None
     from . import snowpack_runner
     name, rc, err = snowpack_runner._run_one((ini, end))
     pid = os.path.splitext(os.path.basename(ini))[0]
@@ -301,7 +323,7 @@ def _run_and_digest(args):
     if rc == 0:
         pro = glob.glob(os.path.join(run_dir, "*.pro"))
         try:
-            out = _digest(pro[0], layer_ts, prof_ts) if pro else None
+            out = _digest(pro[0], layer_ts, prof_ts, site) if pro else None
         except Exception as e:                    # a corrupt .pro fails one run, not all
             rc, err = -2, f"digest failed: {type(e).__name__}: {e}"
     shutil.rmtree(run_dir, ignore_errors=True)
@@ -342,7 +364,8 @@ def run_matrix(runs, target_date, win, step_h, prof_step_h, workers=None, spinup
     layer_ts = output_times(win, step_h)
     prof_ts = output_times(win, max(step_h, prof_step_h))
     end = win[1].strftime("%Y-%m-%dT%H:%M")
-    jobs = [(str(ini_dir / f"{r['id']}.ini"), end, layer_ts, prof_ts) for r in runs]
+    jobs = [(str(ini_dir / f"{r['id']}.ini"), end, layer_ts, prof_ts,
+             (r.get("elev"), r.get("slope"), r.get("aspect"))) for r in runs]
     workers = workers or (os.cpu_count() or 4)
     results, fail = {}, []
     t0 = time.time()
