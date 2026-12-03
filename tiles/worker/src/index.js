@@ -1,6 +1,6 @@
 // Cloudflare Worker: SNOWPACK tiles for the app.
 //
-//   GET /v1/<run>/<view>/<tag>/<z>/<x>/<y>.png   sharp tile, zoom 10-12
+//   GET /v1/<run>/<view>/<tag>/<z>/<x>/<y>.png   tile, zoom 5-12 (5-11 built from 12 in CI)
 //   GET /v1/<run>/overview/<view>/<tag>.pmtiles  overview archive (ranges)
 //   GET /health
 //
