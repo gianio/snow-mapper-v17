@@ -12,6 +12,10 @@ from pathlib import Path
 PKG_DIR = Path(__file__).resolve().parent
 DATA_DIR = PKG_DIR / "data"
 SUBREGION_DIR = DATA_DIR / "subregions"
+# Surface correction (surface_rf.py): calibrated probabilities of the observed surface
+# class per slope and frame, as metrics rf_<class>. Off: SURFACE_RF=0.
+SURFACE_RF = os.environ.get("SURFACE_RF", "1") != "0"
+SURFACE_RF_PATH = DATA_DIR / "surface_rf.json.gz"
 DEM_DIR = DATA_DIR / "dem"
 PROJECT_ROOT = PKG_DIR.parent
 OUTPUT_DIR = PROJECT_ROOT / "outputs" / "variant_a"

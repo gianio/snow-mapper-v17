@@ -13181,6 +13181,12 @@ function vaPointHTML(lat,lon,elev,slope,aspect){vaPointHTML.hs=null;vaPointHTML.
   if(m[x.wind_scour]>=0.2)bits.push('Wind-Index '+m[x.wind_scour].toFixed(2));
   if(sb>12)bits.push('Horizontschatten '+Math.round(sb/2.54)+'%');
   if(fo>0)bits.push('Wald '+Math.round(fo/2.55)+'%');
+  // surface correction (variant_a/surface_rf.py): what an SLF observer would most likely
+  // report here, as calibrated probabilities -- classes from 15 %, most likely first
+  if(x.rf_powder!=null){
+    const RFN={rf_powder:'Pulver',rf_crust:'Harsch',rf_wet:'nass',rf_hard:'hart',rf_faceted:'locker, kantig',rf_thin:'wenig Schnee',rf_none:'kein Schnee'};
+    const ps=Object.keys(RFN).filter(k=>x[k]!=null&&m[x[k]]>=0.15).sort((a,b)=>m[x[b]]-m[x[a]]);
+    if(ps.length)bits.push('Oberfläche laut Beobachtungen: '+ps.map(k=>RFN[k]+' '+Math.round(100*m[x[k]])+' %').join(', '));}
   // first what lies here and how much of it: the Skiqualität class and the
   // colour the map draws at this very spot (same engine, terrain and frame)
   const T=vaEng.pk&&vaEng.pk.thresholds||{},c6=[150,160,175,0];
