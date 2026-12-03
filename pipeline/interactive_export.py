@@ -2763,7 +2763,8 @@ try{if(window.visualViewport)visualViewport.addEventListener('resize',fit);}catc
  .raster-smooth{image-rendering:auto}
  /* ...except Skiqualität (snow type): its colours are classes, and a blend
     between two classes is a colour that means nothing -- hard borders there */
- .raster-smooth.va-crisp,.va-hi canvas,.va-hi img,.va-srv img,.va-ovt img{image-rendering:pixelated;image-rendering:crisp-edges}
+ .raster-smooth.va-crisp,.va-hi canvas,.va-hi img,.va-srv img,.va-srv canvas,.va-ovt img{image-rendering:pixelated;image-rendering:crisp-edges}
+.va-night-note{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:650;pointer-events:none;background:rgba(20,24,30,.82);color:#fff;font:600 13px/1.3 system-ui,-apple-system,sans-serif;padding:8px 14px;border-radius:18px;max-width:calc(100% - 32px);text-align:center}
  /* Variant A: sub-layer picker, manifest-driven legend, snow profile. */
  .va-subs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px;grid-column:1/-1}
  .va-leg{grid-column:1/-1;font-size:11px;line-height:1.5;color:var(--fg2);
@@ -7698,7 +7699,7 @@ body.desk #three-wrap .maplibregl-ctrl-group button{width:38px;height:38px}
 .pt-v{grid-template-columns:auto auto minmax(0,1fr)!important}
 /* zoomed in past the model's own detail (terrain ~25 m, zoom 12) the classes
    are stretched: smoothed edges instead of stair-step squares */
-body.z-deep .va-hi canvas,body.z-deep .va-srv img,body.z-deep .raster-smooth.va-crisp{image-rendering:auto!important}
+body.z-deep .va-hi canvas,body.z-deep .va-srv img,body.z-deep .va-srv canvas,body.z-deep .raster-smooth.va-crisp{image-rendering:auto!important}
 /* webcam preview: tap = full screen with the 24 h player */
 .wc-pop .wc-media{cursor:zoom-in}
 .wc-pop .wc-zoom{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:13px;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;pointer-events:none}
@@ -12751,7 +12752,7 @@ function vaHiStale(){return !!(vaMan&&vaHiTag!==vaMan.tags[vaTagIndex()]);}
 // Bring the device renderer to the frame the timeline wants.
 async function vaHiSync(){
   if(!ovOn.variantA||!vaAvailable())return;
-  if(vaSrvActive())return;     // the tile service draws it
+  if(vaTilesActive())return;   // the tile service draws it (or, at night, nothing)
   // Zoomed out the coarse frames are the whole layer: no pack decoding.
   if(!map||map.getZoom()<VA_HI_Z){vaSyncOpacity();vaPrefetchSoon();return;}
   if(!(await vaPkLoad()))return;
@@ -12786,15 +12787,17 @@ async function vaHiSync(){
 // archive per frame. The phone then only shows pictures. If the service
 // does not answer, everything below falls back to rendering on the device.
 let vaTilesDead=false;
-// The tile service is not used for the map any more: its tiles are cached
-// per run in the colours of the day they were made, and drawn at another
-// size than the phone's, so they never matched the device layer or the
-// point card. (Kept for the day it renders with the very same settings.)
-const VA_USE_TILE_SERVICE=false;
-function vaTiles(){const t=vaMan&&vaMan.tiles;return (VA_USE_TILE_SERVICE&&t&&t.base&&t.run&&!vaTilesDead)?t:null;}
-// While classes are switched off the device draws (the tile service only
-// knows whole views).
-function vaTileView(){const t=vaTiles();return t&&!vaHideMask()&&(t.views||[]).indexOf(vaKey)>=0?vaKey:null;}
+// The ski map (ski6) is ONE layer: the tiles pre-rendered in CI with this
+// very engine at zoom 12, zoom 5-11 built from them (tiles/worker/
+// prerender.mjs) -- the same picture at every zoom, on every device. Only
+// daytime frames exist; at night the map shows no ski quality. Other views,
+// and an export without such tiles (zmin > 5), render on the device.
+const VA_USE_TILE_SERVICE=true;
+function vaTiles(){const t=vaMan&&vaMan.tiles;
+  return (VA_USE_TILE_SERVICE&&t&&t.base&&t.run&&!vaTilesDead&&vaKey==='ski6'&&(t.zmin||10)<=5
+    &&((t.sharp||{}).ski6||[]).length)?t:null;}
+// Classes switched off on the legend are greyed in the tiles themselves.
+function vaTileView(){const t=vaTiles();return t&&(t.views||[]).indexOf(vaKey)>=0?vaKey:null;}
 // Classes switched off on the legend, as a bit mask over the class ids.
 function vaHideMask(){if(layer!=='snowpack'||!vaMan)return 0;const rows=legRows('snowpack');if(!rows)return 0;
   const vis=legVisSet('snowpack');let m=0;rows.forEach(r=>{if(!vis.has(r.k)&&r.k>0&&r.k<31)m|=1<<r.k;});return m;}
@@ -12802,6 +12805,7 @@ function vaRenderLayer(){const m=vaHideMask();return m?vaKey+'~'+m:vaKey;}
 function vaFilterChanged(){
   if(!vaAvailable())return;
   const srv=vaTilesSync();
+  if(srv)vaSrvRemask();
   if(vaOv&&!srv){const u=vaFrameUrl(vaKey,vaTagIndex());if(u){vaOv._src='stale';vaOvWant=u;vaOvLoad(u,false);}}
   vaHiRepaint();try{vaSyncOpacity();}catch(e){}}
 // Two layers per kind: the one on screen and the next frame loading hidden
@@ -12834,16 +12838,56 @@ function vaSwap(make,onReady){
   return S;
 }
 let vaSrvErr=0,vaSrvOk=0;
+// Tile colour -> legend class (nearest legend colour: the browser may shift
+// a translucent pixel by a unit or two).
+let vaSrvLut=null;
+function vaSrvClassOf(r,g,b){
+  if(!vaSrvLut){vaSrvLut={m:new Map(),leg:(vaMan.layers.ski6||{}).legend||{}};}
+  const key=(r<<16)|(g<<8)|b;let k=vaSrvLut.m.get(key);if(k!==undefined)return k;
+  let best=0,bd=1e9;
+  for(const c in vaSrvLut.leg){const v=vaSrvLut.leg[c]&&vaSrvLut.leg[c][1];if(!v)continue;
+    const d=Math.abs(v[0]-r)+Math.abs(v[1]-g)+Math.abs(v[2]-b);if(d<bd){bd=d;best=+c;}}
+  k=bd<=24?best:0;vaSrvLut.m.set(key,k);return k;
+}
+// Draw a tile; classes switched off on the legend become the device
+// renderer's faint grey ("snow of another kind").
+function vaSrvPaint(cv){
+  const im=cv._vaImg;if(!im||!im.complete||!im.naturalWidth)return;
+  const cx=cv.getContext('2d');cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0);
+  const m=vaHideMask();if(!m)return;
+  let d;try{d=cx.getImageData(0,0,cv.width,cv.height);}catch(e){return;}
+  const a=d.data;
+  for(let i=0;i<a.length;i+=4){if(a[i+3]<8)continue;const k=vaSrvClassOf(a[i],a[i+1],a[i+2]);
+    if(k&&(m>>k)&1){a[i]=198;a[i+1]=202;a[i+2]=209;a[i+3]=72;}}
+  cx.putImageData(d,0,0);
+}
+// Legend class of the tile pixel on screen at lat/lon (null: tile not in).
+function vaSrvPixClass(lat,lon){
+  const l=vaSrv.cur,t=vaTiles();if(!l||!l._tiles||!t)return null;
+  const z=Math.max(t.zmin||5,Math.min(t.zmax||12,Math.round(map.getZoom()))),n=Math.pow(2,z),sn=Math.sin(lat*Math.PI/180);
+  const gx=(lon+180)/360*n,gy=(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*n,x=Math.floor(gx),y=Math.floor(gy);
+  const tl=l._tiles[x+':'+y+':'+z];if(!tl||!tl.loaded||!tl.el)return null;
+  try{const d=tl.el.getContext('2d').getImageData(Math.min(255,Math.floor((gx-x)*256)),Math.min(255,Math.floor((gy-y)*256)),1,1).data;
+    return d[3]<8?0:vaSrvClassOf(d[0],d[1],d[2]);}catch(e){return null;}
+}
+function vaSrvRemask(){[vaSrv.cur,vaSrv.next].forEach(l=>{if(l&&l._tiles)for(const k in l._tiles){const e=l._tiles[k].el;if(e)vaSrvPaint(e);}});}
+const VaSrvLayer=L.GridLayer.extend({
+  createTile(co,done){
+    const cv=document.createElement('canvas');cv.width=cv.height=256;
+    const im=new Image();im.crossOrigin='anonymous';cv._vaImg=im;
+    im.onload=()=>{vaSrvOk++;vaSrvPaint(cv);done(null,cv);};
+    // A service that is down, or a run that is gone: render on the device.
+    im.onerror=()=>{vaSrvErr++;if(vaSrvErr>=4&&vaSrvOk===0)vaTilesFallback();done(new Error('tile'),cv);};
+    im.src=this.options.url.replace('{z}',co.z).replace('{x}',co.x).replace('{y}',co.y);
+    return cv;
+  }
+});
 const vaSrv=vaSwap(key=>{
   const t=vaTiles();if(!t)return null;
   const [view,tag]=key.split('|');
-  const l=L.tileLayer(t.base+'/v1/'+encodeURIComponent(t.run)+'/'+view+'/'+tag+'/{z}/{x}/{y}.png',
-    {minZoom:VA_HI_Z,maxNativeZoom:t.zmax||12,maxZoom:19,tileSize:256,crossOrigin:'anonymous',
-     pane:'overlayPane',updateWhenZooming:false,keepBuffer:KB_,className:'va-srv'});
-  l.on('tileload',()=>{vaSrvOk++;});
-  // A service that is down, or a run that is gone: render on the device.
-  l.on('tileerror',()=>{vaSrvErr++;if(vaSrvErr>=4&&vaSrvOk===0)vaTilesFallback();});
-  return l;
+  return new VaSrvLayer({url:t.base+'/v1/'+encodeURIComponent(t.run)+'/'+view+'/'+tag+'/{z}/{x}/{y}.png',
+    minZoom:t.zmin||5,minNativeZoom:t.zmin||5,maxNativeZoom:t.zmax||12,maxZoom:19,tileSize:256,
+    pane:'overlayPane',updateWhenZooming:false,keepBuffer:KB_,className:'va-srv'});
 },()=>{vaSyncOpacity();vaSrvPrefetch();try{miniLegendRender();}catch(e){}});
 // zoom 5-9: PMTiles overview (library loaded on first use)
 let vaPmt=null,vaPmtP=null;
@@ -12878,11 +12922,22 @@ function vaTilesSync(){
   // A view the tile service does not have (e.g. "Nur Pulver"): drop the
   // service's layers of the previous view, or its overview stays on screen
   // under the zoomed-out map while the device renders the new view zoomed in.
-  if(!vaTilesActive()){vaSrv.clear();vaOvT.clear();return false;}
+  if(!vaTilesActive()){vaSrv.clear();vaOvT.clear();vaNightNote(false);return false;}
   const key=vaKey+'|'+vaMan.tags[vaTagIndex()];
+  // the one layer at every zoom: no overview archive, no device tiles
+  vaOvT.clear();
   if(vaSrvActive())vaSrv.sync(key);else vaSrv.clear();
-  if(!vaPmt)vaPmtLoad();else vaOvT.sync(key);
+  vaNightNote(!vaSrvActive());
   return true;
+}
+// A frame without tiles (night, or beyond the pre-rendered days): say why
+// the map is empty instead of showing a stand-in.
+let vaNightEl=null;
+function vaNightNote(on){
+  if(on&&!vaNightEl&&map){vaNightEl=document.createElement('div');vaNightEl.className='va-night-note';
+    vaNightEl.textContent='Skiqualität nur tagsüber (07–15 Uhr) – wähle eine Tageszeit';
+    map.getContainer().appendChild(vaNightEl);}
+  if(vaNightEl)vaNightEl.style.display=on&&ovOn.variantA?'':'none';
 }
 function vaTilesFallback(){
   if(vaTilesDead)return;
@@ -12913,8 +12968,8 @@ function vaSrvPrefetch(){
 }
 // Legend shares from the tiles actually on screen (no frame PNG needed).
 function vaTileShares(){
-  const zin=map.getZoom()>=VA_HI_Z;if(zin&&!vaSrvActive())return null;
-  const S=zin?vaSrv:vaOvT;
+  if(!vaSrvActive())return null;
+  const S=vaSrv;
   const l=S.cur;if(!S.ready||!l||!l._tiles)return null;
   const leg=(vaMan.layers[vaKey]||{}).legend||{},lut=new Map();
   for(const k in leg){const c=leg[k]&&leg[k][1];if(c)lut.set((c[0]<<16)|(c[1]<<8)|c[2],+k);}
@@ -12938,12 +12993,12 @@ function vaSyncOpacity(){
     // server tiles: the sharp layer from zoom 10 (or the device renderer for
     // frames the service does not have), the overview below; the frame PNG
     // only until one of them is there
-    const zin=map.getZoom()>=VA_HI_Z,srv=vaSrvActive(),op=vaOpacity();
-    const cov=zin?(srv?vaSrv.ready&&!vaSrv.busy:vaHiCovers()):vaOvT.ready&&!vaOvT.busy;
-    if(vaOv){try{vaOv.setOpacity(cov?0:op);}catch(e){}}
+    // the tiles are the whole layer: no coarse frame, no device tiles
+    const op=vaOpacity();
+    if(vaOv){try{vaOv.setOpacity(0);}catch(e){}}
     if(vaSrv.cur&&vaSrv.ready)try{vaSrv.cur.setOpacity(op);}catch(e){}
-    if(vaOvT.cur&&vaOvT.ready)try{vaOvT.cur.setOpacity(op);}catch(e){}
-    if(vaHi){try{vaHi.setOpacity(zin&&!srv?op:0);}catch(e){}}
+    if(vaHi){try{vaHi.setOpacity(0);}catch(e){}}
+    if(vaNightEl)vaNightEl.style.display=!vaSrvActive()?'':'none';
     return;
   }
   const hi=vaHiCovers()||(vaHiEver&&vaHiActive());
@@ -12981,6 +13036,7 @@ function vaBuildLayer(){
     {opacity:vaOpacity(),className:'raster-smooth va-crisp',pane:'overlayPane'});
   if(rc){const u0=vaOvWant;setTimeout(()=>vaOvLoad(u0,false),0);}else vaOv._src=vaOvWant;
   vaGrp=L.layerGroup([vaOv]);
+  vaGrp.on('remove',()=>{try{vaNightNote(false);}catch(e){}});
   vaPtsSync();
   vaHistLoad(vaOvWant);
   return vaGrp;
@@ -13022,11 +13078,13 @@ function vaRefresh(){
   if(vaTilesSync()){
     // the frame PNG as a stand-in until the overview tiles are up, and for
     // the device renderer (fallback tiles, legend) on non-service frames
-    const srv=vaSrvActive();
-    if(!vaOvT.ready||!srv){const u=vaFrameUrl(vaKey,vaTagIndex());
-      if(u&&u!==vaOvWant){vaOvWant=u;if(u!==vaOvCur())vaOvLoad(u,false);}}
+    // the frame PNG still loads (hidden): legend shares, point fallback
+    const u=vaFrameUrl(vaKey,vaTagIndex());
+    if(u&&u!==vaOvWant){vaOvWant=u;if(u!==vaOvCur())vaOvLoad(u,false);}
     vaSyncOpacity();
-    if(!srv)vaHiSync();
+    // the powder cm labels zoomed in come from the engine: its frame
+    if(vaSrvActive()&&map.getZoom()>=VA_HI_Z){const tag=vaMan.tags[vaTagIndex()];
+      vaPkLoad().then(ok=>ok&&vaPkFrame(tag)).then(()=>{try{_nsBandK='';nsBandRefresh();}catch(e){}},()=>{});}
     return;
   }
   const u=vaFrameUrl(vaKey,vaTagIndex());
@@ -13166,9 +13224,11 @@ function vaPointFrame(){
 const _vaPix={k:null,v:null};
 function vaPointPix(lat,lon){
   if(!vaEng||!vaPk||!map||layer!=='snowpack'||!ovOn.variantA)return null;
-  const z=vaTileZ();if(z==null||z<VA_HI_Z)return null;
+  // the tile layer: the zoom-12 tile the service rendered, same size
+  const srvM=vaTilesActive();if(srvM&&!vaSrvActive())return null;
+  const z=srvM?VA_TERR_Z:vaTileZ();if(z==null||z<VA_HI_Z)return null;
   const tag=(vaMan.tags||[])[vaTagIndex()],fr=tag&&vaPkFrames.get(tag);if(!fr)return null;
-  const lk=vaRenderLayer(),S=vaTileS(z),n=Math.pow(2,z),sn=Math.sin(lat*Math.PI/180);
+  const lk=vaRenderLayer(),S=srvM?256:vaTileS(z),n=Math.pow(2,z),sn=Math.sin(lat*Math.PI/180);
   const gx=(lon+180)/360*n,gy=(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*n,x=Math.floor(gx),y=Math.floor(gy);
   const tz=Math.min(z,VA_TERR_Z),f=Math.pow(2,z-tz),tx=Math.floor(x/f),ty=Math.floor(y/f),key=tz+'/'+tx+'/'+ty;
   const ck=[tag,lk,z,x,y].join('|');let R=_vaPix.k===ck?_vaPix.v:null;
@@ -13178,7 +13238,11 @@ function vaPointPix(lat,lon){
     const out=vaEng.render({z,x,y,size:S,layer:lk,tkey:key,tz,tx,ty,tbytes:by,track:true});
     R=out.trk;if(!R)return null;_vaPix.k=ck;_vaPix.v=R;}
   const px=Math.max(0,Math.min(S-1,Math.floor((gx-x)*S))),py=Math.max(0,Math.min(S-1,Math.floor((gy-y)*S))),i=py*S+px;
-  return {k:R.c[i],pw:R.v[i],hs:R.h[i]};
+  const o={k:R.c[i],pw:R.v[i],hs:R.h[i]};
+  // zoomed out the tiles are built from zoom 12 by majority: the class is
+  // the one of the pixel on screen
+  if(srvM){const k=vaSrvPixClass(lat,lon);if(k!=null)o.k=k;}
+  return o;
 }
 // The model's own reading of the tapped spot: same numbers the map is drawn
 // from, at the tapped height, steepness and aspect.
@@ -17594,7 +17658,8 @@ function vaPowAt(lat,lon){
 function pbBand(v){if(!(v>=PB[0]))return -1;let j=0;while(j+1<PB.length-1&&v>=PB[j+1])j++;return j;}
 const PC_RGB=PC.map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
 function nsBandRefresh(){
-  const va=layer==='snowpack'&&typeof vaKey!=='undefined'&&(vaKey==='ski6'||vaKey==='powder')&&!!(vaEng&&vaEng.vals)&&map.getZoom()>=VA_HI_Z;
+  const va=layer==='snowpack'&&typeof vaKey!=='undefined'&&(vaKey==='ski6'||vaKey==='powder')&&!!(vaEng&&vaEng.vals)&&map.getZoom()>=VA_HI_Z
+    &&!(vaTilesActive()&&!vaSrvActive());   // no ski map at night: no labels either
   const dep=layer==='depth',on=(layer==='snow'||dep||va)&&(va||(typeof raster!=='undefined'&&map.hasLayer(raster)))&&!(typeof is3d!=='undefined'&&is3d);
   if(!nsBandG){nsBandG=L.layerGroup();map.on('moveend',()=>{try{nsBandRefresh();}catch(e){}});}
   if(!on){if(map.hasLayer(nsBandG))map.removeLayer(nsBandG);_nsBandK='';return;}

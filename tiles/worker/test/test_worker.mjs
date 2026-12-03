@@ -117,7 +117,7 @@ console.log('pre-rendered frames');
 }
 
 console.log('bad input');
-check('zoom outside 10-12 -> 400', (await get(`/v1/r1/ski18/${tag}/9/${x >> 3}/${y >> 3}.png`)).status === 400);
+check('zoom outside 5-12 -> 400', (await get(`/v1/r1/ski18/${tag}/4/${x >> 8}/${y >> 8}.png`)).status === 400);
 check('unknown view -> 400', (await get(`/v1/r1/nope/${tag}/${z}/${x}/${y}.png`)).status === 400);
 check('unknown run -> 404', (await get(`/v1/zz/ski18/${tag}/${z}/${x}/${y}.png`)).status === 404);
 check('errors are not cached', /no-store/.test((await get(`/v1/zz/ski18/${tag}/${z}/${x}/${y}.png`)).headers.get('Cache-Control')));

@@ -106,7 +106,7 @@ def tiles_block(man, base, run, sharp=None, on_demand=False):
     # Worker can serve it even for an export without its own powder frames
     if "ski6" in lay or "powder" in lay:
         views.insert(1, "powder")
-    return {"base": base, "run": str(run), "views": views, "zmin": 10, "zmax": 12,
+    return {"base": base, "run": str(run), "views": views, "zmin": 5, "zmax": 12,
             "overview": {"zmin": 5, "zmax": 9}, "on_demand": bool(on_demand),
             "sharp": sharp or {}}
 

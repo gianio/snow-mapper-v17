@@ -383,7 +383,8 @@ jobs:
   # called with this run's export. It never fails the run -- a tile problem
   # leaves the forecast publishable and the map renders on the device -- and
   # the site deploy, which follows this whole workflow, then carries the
-  # tiles. Pre-rendered: 24 h centred 10 h ahead (about now-2 h .. now+22 h).
+  # tiles. Pre-rendered: the ski map (ski6) by day, 07-15 h, today + 4 days,
+  # zoom 5-12 (about 26k tiles = R2 writes, inside the free 1M a month).
   tiles:
     needs: cycle
     if: needs.cycle.outputs.daily_tiles == 'true'
@@ -394,8 +395,7 @@ jobs:
     with:
       publish: true
       source: live
-      prerender_hours: "24"
-      prerender_shift: "10"
-      views: ski6,powder
+      prerender_days: "5"
+      views: ski6
       same_run: true
     secrets: inherit
