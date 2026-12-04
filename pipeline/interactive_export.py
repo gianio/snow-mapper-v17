@@ -7457,6 +7457,19 @@ body.insp-open #avLegend,body.draw-on #avLegend,body.trk-open #avLegend,body.pla
 .insp-panel .insp-kpis>*{border-radius:var(--md-shape-md,12px)!important}
 
 /* Schnellmeldung: snow type above its slider (full width each), compact «Wann» */
+/* the sheet rests on three heights (qsDetents): small at the start, so the
+   map is big; pulled up or down it snaps to the nearest, never off screen */
+.qs-sheet .qs-in{height:var(--qs-h,40dvh);box-sizing:border-box;max-height:calc(var(--app-h,100dvh) - env(safe-area-inset-top,0px) - 24px)!important}
+body.kb-up .qs-sheet .qs-in{height:auto}
+.qs-sheet .qs-in.qs-anim{transition:height .24s cubic-bezier(.32,.72,.42,1)}
+.qs-sheet .qs-grab,.qs-sheet .qs-hd{touch-action:none;cursor:grab}
+.qs-gps{position:absolute;right:14px;bottom:calc(100% + 12px);width:46px;height:46px;border-radius:50%;border:0;padding:0;background:var(--card);color:var(--accent);box-shadow:0 4px 14px rgba(10,30,60,.24);display:grid;place-items:center;cursor:pointer}
+.qs-gps svg{width:22px;height:22px}
+.qs-gps.busy svg{animation:qsGpsP 1s ease-in-out infinite}
+.qs-gps.on{color:#fff;background:var(--accent)}
+.qs-sheet.qs-hi .qs-gps{opacity:0;pointer-events:none}
+body.qs-open .va-night-note{display:none!important}
+@keyframes qsGpsP{50%{opacity:.3}}
 .qs-pair{flex-direction:column!important;gap:12px!important}
 .qs-pair-l{flex:none!important}
 .qs-pair-l .qs-wheel-w{width:100%!important;height:132px!important;flex:none!important}
@@ -16688,6 +16701,8 @@ function progZones(){
       let ty='powder';
       if(q!=null){ty=q<20?'windpressed':(q<40?'suncrust':(q<60?'wet':'powder'));}
       if(cd.snow==='trieb')ty='drift';
+      else if(cd.snow==='windgepresst')ty='windpressed';
+      else if(cd.snow==='kruste')ty='suncrust';
       const z=progZoneFromPoint(r,ty,cm,0.4);z.w=w;out.push(z);return;}
     if(useRep){
       const ty=progTypeFromText((r.sub||'')+' '+(r.measurement||'')+' '+(r.caption||''));
@@ -17883,7 +17898,7 @@ function modelSnowAt(lat,lon,ms){
   if(tb!=null&&(tb<2||tb>T))return null;
   return modelSnowCell(p,tb);}
 // do a report and the model say the same? close families count as agreeing
-const PD_FAMILY={pulver:'loose',kantig:'loose',trieb:'wind',hart:'wind',abgeblasen:'wind',kruste:'crust',regen:'wet',nass:'wet',sulz:'corn'};
+const PD_FAMILY={pulver:'loose',kantig:'loose',trieb:'wind',windgepresst:'wind',hart:'wind',abgeblasen:'wind',kruste:'crust',regen:'wet',nass:'wet',sulz:'corn'};
 function pdAgree(repK,modK){if(!repK||!modK)return null;if(repK===modK)return 2;
   return PD_FAMILY[repK]&&PD_FAMILY[repK]===PD_FAMILY[modK]?1:0;}
 function windStat(k){let mn=1e9,mx=-1e9,su=0,c=0,ss=0,sc=0;
@@ -19663,8 +19678,8 @@ const SHEET_PULL=[
   ['#condModal .cond-sheet',()=>condClose()],
   ['#qrModal .cond-sheet',()=>qrClose()],
   ['#reportOverlay .report-sheet',()=>{if(typeof obsState!=='undefined'&&obsState)obsClose();else reportClose();}],
-  ['#shareModal .sh-sheet',()=>shareClose()],
-  ['#qsSheet.open .qs-in',()=>qsClose()]];
+  ['#shareModal .sh-sheet',()=>shareClose()]];
+// (the Schnellmeldung sheet snaps between heights instead: qsDragInit)
 (function(){
   let inn=null,fn=null,y0=0,x0=0,dy=0,on=false,dir=0;
   const scrolled=(t,root)=>{for(let n=t;n&&n!==root.parentNode;n=n.parentNode)if(n.nodeType===1&&n.scrollTop>0)return true;return false;};
@@ -23823,6 +23838,9 @@ const QS_TYPES=[
   {k:'pulver',l:'Pulver',c:'#42a5f5',q:85,depth:true},
   {k:'kantig',l:'Altpulver',c:'rgb(132,178,176)',q:62,depth:true},
   {k:'trieb',l:'Triebschnee',c:'#0d9488',q:30,depth:true,cat:'wind_slab'},
+  // pressed by the wind at the surface (no fresh deposit): from skiable
+  // wind-packed snow to wind crust and sastrugi -- not a melt crust
+  {k:'windgepresst',l:'Windgepresst',c:'rgb(104,128,160)',q:22},
   {k:'sulz',l:'Sulz (Firn)',c:'rgb(232,170,52)',q:55},
   {k:'nass',l:'Nass / faul',c:'rgb(126,92,64)',q:45},
   // rained on: soaked through, sticky, freezes to a crust later
@@ -23842,6 +23860,7 @@ const QS_ICON={
   nass:'<path d="M12 3.5s6 6.6 6 10.5a6 6 0 0 1-12 0c0-3.9 6-10.5 6-10.5z"/>',
   regen:'<path d="M7 13h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 4.2 4.4 4.4 0 0 0 7 13z"/><path d="M8 16.5l-1.2 3M12 16.5l-1.2 3M16 16.5l-1.2 3"/>',
   kruste:'<path d="M3 9h18M3 13l3-2 3 2 3-2 3 2 3-2 3 2M3 18h18"/>',
+  windgepresst:'<path d="M3 7h9a2.5 2.5 0 1 0-2.5-2.5M3 11h14a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 19l4-3 4 3 4-3 4 3 2-1.5"/>',
   hart:'<path d="M12 3l7 9-7 9-7-9z"/><path d="M5 12h14"/>',
   abgeblasen:'<path d="M3 19l6-9 4 5 3-3 5 7z"/><path d="M14 4h5M12 7h8"/>',
   duenn:'<path d="M3 19l4-6 3 3 4-7 7 10z"/><circle cx="8" cy="7" r="1.6"/>',
@@ -23862,6 +23881,7 @@ const QS_QUAL={
   abgeblasen:{t:'Wie stark?',m:'abgeblasen: ',l:['stellenweise','grossflächig','bis auf den Boden'],s:['stellenweise','grossflächig','bis zum Boden'],c:['#dbe3ec','#a9b8c8','#6f8196']},
   // sharky: how much rock is showing
   duenn:{t:'Wie steinig?',l:['einzelne Steine','viele Steine','Schneeflecken suchen'],s:['einzelne','viele','Flecken'],c:['#c2e5c4','#d9a39b','#b0453a']},
+  windgepresst:{t:'Wie fest?',m:'windgepresst: ',l:['weich gepresst – gut fahrbar','gepresst – trägt','Windharsch / Sastrugi'],s:['weich','trägt','Sastrugi'],c:['#c3d0e0','#8fa3bf','#55698a'],q:[34,22,10]},
   trieb:{t:'Wie ist er?',l:['weich, frisch verfrachtet','gebunden','hart gepresst'],s:['weich','gebunden','hart'],c:['#9fdcd4','#3fb0a3','#0b6f65'],q:[40,30,18]}};
 // depth: a continuous scale in the powder colours (1 cm … 70+ cm), the track
 // shading smoothly from band to band
@@ -23888,7 +23908,8 @@ function qsOpen(o){o=o||{};
   let el=document.getElementById('qsSheet');
   if(!el){el=document.createElement('div');el.id='qsSheet';el.className='qs-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Schnellmeldung');document.body.appendChild(el);}
   const dg=QS_DEPTH.map(d=>d[2]),stops=dg.map((c,i)=>c+' '+(i/dg.length*100).toFixed(2)+'% '+((i+1)/dg.length*100).toFixed(2)+'%').join(',');
-  el.innerHTML='<div class="qs-in"><div class="qs-grab"></div>'
+  el.innerHTML='<button type="button" class="qs-gps" id="qsGps" onclick="qsGps()" aria-label="Zu meinem Standort" title="Zu meinem Standort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg></button>'
+    +'<div class="qs-in"><div class="qs-grab"></div>'
     +'<div class="qs-hd"><b>Schnellmeldung</b><button type="button" class="qs-x" onclick="qsClose()" aria-label="Schliessen">×</button></div>'
     +'<div class="qs-loc" id="qsLoc"><span>Standort wird bestimmt…</span></div>'
     // what the model says here: one tap takes it over, then only correct what differs
@@ -23926,21 +23947,71 @@ function qsOpen(o){o=o||{};
     +'<button type="button" class="qs-post" id="qsPost" onclick="qsPost()" disabled>Posten</button></div></div>';
   el.classList.toggle('qs-simple',!!o.powder);
   if(o.powder){const h=el.querySelector('.qs-hd b');if(h)h.textContent='Powder melden';}
+  // the sheet starts low: the map stays big
+  qsSetH(qsDetents()[0],false);qsDragInit(el);
+  // the map's middle before the sheet came up -- the spot being looked at
+  const c0=map.getCenter();
   el.classList.add('open');document.body.classList.add('qs-open');try{navSync();}catch(e){}
   qsDepth(15);qsCrossOn();qsWhenInit();
   {const qi=el.querySelector('.qs-in');if(qi)qi.addEventListener('scroll',()=>qi.classList.toggle('scrolled',qi.scrollTop>4),{passive:true});}
-  const fall=()=>{if(qs&&!qs.ll){const c=map.getCenter();qsPlace(c.lat,c.lng,null,true);}};
+  // The report starts where the map is (or on the tour's summit); your own
+  // position only with the locate button.
   if(qs.tourPt)qsPlace(qs.tourPt[0],qs.tourPt[1],null,true);
-  // the first fix is often the coarse one: keep listening for ~20 s and move
-  // the point while it gets better (unless it was moved by hand)
-  if(navigator.geolocation){try{
-    qs.watch=navigator.geolocation.watchPosition(p=>{if(!qs)return;const a=p.coords.accuracy;gpsCoarseCheck(a);
-      if(qs.tour&&!qsOnTour(p.coords.latitude,p.coords.longitude))return;
-      if(!qs.moved&&(!qs.ll||qs.noGps||a<(qs.acc||1e9)))qsPlace(p.coords.latitude,p.coords.longitude,a,false);
-      if(a<=10)qsGpsStop();},e=>{if(e.code===1)fall();},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}catch(e){}
-    setTimeout(fall,9000);setTimeout(qsGpsStop,20000);}
-  else fall();
+  else{qs.atMap=true;qsPlace(c0.lat,c0.lng,null,true,true);}
   try{haptic(6);}catch(e){}}
+// The locate button: put the point on where you are. The first fix is often
+// the coarse one: keep listening for ~20 s and move the point while it gets
+// better (unless the map was moved by hand meanwhile).
+function qsGps(){if(!qs)return;const btn=document.getElementById('qsGps');
+  if(!navigator.geolocation){toast('Standort ist auf diesem Gerät nicht verfügbar','info');return;}
+  qsGpsStop();qs.moved=false;qs.atMap=false;qs.acc=null;qs.gpsFix=false;
+  const c=document.getElementById('qsCross');if(c)c.classList.remove('moved');
+  if(btn){btn.classList.add('busy');btn.classList.remove('on');}
+  try{qs.watch=navigator.geolocation.watchPosition(p=>{if(!qs)return;const a=p.coords.accuracy;gpsCoarseCheck(a);
+      if(qs.moved)return;
+      if(!qs.gpsFix||a<(qs.acc||1e9)){qs.gpsFix=true;qsPlace(p.coords.latitude,p.coords.longitude,a,false);}
+      if(btn){btn.classList.remove('busy');btn.classList.add('on');}
+      if(a<=10)qsGpsStop();},
+    e=>{if(btn)btn.classList.remove('busy');
+      if(e.code===1)toast('Standort nicht freigegeben – Karte von Hand verschieben','info');
+      else if(qs&&!qs.gpsFix)toast('Kein GPS-Signal – Karte von Hand verschieben','info');},
+    {enableHighAccuracy:true,timeout:20000,maximumAge:0});}catch(e){if(btn)btn.classList.remove('busy');}
+  setTimeout(qsGpsStop,20000);try{haptic(4);}catch(e){}}
+// Sheet heights: small (map big), middle, large -- never gone, never to the top.
+function qsDetents(){const H=window.innerHeight||700;return [Math.max(250,Math.round(H*.38)),Math.round(H*.6),Math.round(H*.86)];}
+function qsSetH(h,anim){const el=document.getElementById('qsSheet');const i=el&&el.querySelector('.qs-in');if(!i)return;
+  const d=qsDetents();h=Math.round(Math.max(d[0],Math.min(d[2],h)));
+  i.classList.toggle('qs-anim',!!anim);el.style.setProperty('--qs-h',h+'px');if(qs)qs.h=h;
+  // high up the locate button would sit on the top bar's buttons
+  el.classList.toggle('qs-hi',h>(window.innerHeight||700)*.72);}
+// to the nearest height; a quick flick goes one step in its direction
+function qsSnap(h,v){const d=qsDetents();let t;
+  if(Math.abs(v)>0.35)t=v<0?(d.find(x=>x>h+6)||d[2]):([...d].reverse().find(x=>x<h-6)||d[0]);
+  else t=d.reduce((a,x)=>Math.abs(x-h)<Math.abs(a-h)?x:a,d[0]);
+  qsSetH(t,true);try{haptic(3);}catch(e){}}
+function qsDragInit(el){const i=el.querySelector('.qs-in');if(!i||i._qsDrag)return;i._qsDrag=1;
+  let on=false,y0=0,x0=0,h0=0,dir=0,ly=0,lt=0,v=0,head=false;
+  const begin=(x,y,t,tg)=>{head=!!tg.closest('.qs-grab,.qs-hd')&&!tg.closest('button');on=true;dir=0;x0=x;y0=ly=y;lt=t;v=0;h0=i.getBoundingClientRect().height;};
+  const move=(x,y,t,ev)=>{const dy=y-y0;
+    if(!dir){if(Math.abs(dy)<6&&Math.abs(x-x0)<6)return false;
+      if(Math.abs(x-x0)>Math.abs(dy)){on=false;return false;}
+      dir=dy>0?1:-1;
+      // in the content the sheet moves only where the content cannot scroll
+      if(!head){if(dir>0&&i.scrollTop>0){on=false;return false;}
+        if(dir<0&&h0>=qsDetents()[2]-2){on=false;return false;}}}
+    if(t>lt)v=(y-ly)/(t-lt);ly=y;lt=t;qsSetH(h0-dy,false);return true;};
+  const end=()=>{if(!on)return;on=false;if(dir)qsSnap(i.getBoundingClientRect().height,v);};
+  i.addEventListener('touchstart',e=>{if(e.touches.length>1){on=false;return;}const tg=e.target;
+    if(!tg.closest||tg.closest('input,textarea,select,[data-nopull]'))return;
+    begin(e.touches[0].clientX,e.touches[0].clientY,e.timeStamp,tg);},{passive:true});
+  i.addEventListener('touchmove',e=>{if(!on)return;if(move(e.touches[0].clientX,e.touches[0].clientY,e.timeStamp)&&e.cancelable)e.preventDefault();},{passive:false});
+  i.addEventListener('touchend',end);i.addEventListener('touchcancel',end);
+  // mouse: by the handle and the title row
+  i.addEventListener('mousedown',e=>{const tg=e.target;if(!tg.closest('.qs-grab,.qs-hd')||tg.closest('button'))return;
+    begin(e.clientX,e.clientY,e.timeStamp,tg);e.preventDefault();
+    const mm=ev=>{if(on)move(ev.clientX,ev.clientY,ev.timeStamp);},mu=()=>{removeEventListener('mousemove',mm);removeEventListener('mouseup',mu);end();};
+    addEventListener('mousemove',mm);addEventListener('mouseup',mu);});
+}
 function qsOnTour(lat,lon){const t=qs&&qs.tour;if(!t||!t.coords)return true;
   for(let i=0;i<t.coords.length;i+=2){if(tourDistM(lon,lat,t.coords[i][0],t.coords[i][1])<=1500)return true;}return false;}
 function qsGpsStop(){if(qs&&qs.watch!=null){try{navigator.geolocation.clearWatch(qs.watch);}catch(e){}qs.watch=null;}}
@@ -23981,13 +24052,13 @@ function qsCrossOff(){const c=document.getElementById('qsCross');if(c)c.hidden=t
 function qsSet(k,v,b){if(!qs)return;qs[k]=qs[k]===v?null:v;
   b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===qs[k]));try{haptic(3);}catch(e){}}
 // your position as a point on the map, dragged to where you really were
-function qsPlace(lat,lon,acc,noGps){if(!qs)return;
+function qsPlace(lat,lon,acc,noGps,keepZoom){if(!qs)return;
   qs.ll=[lat,lon];qs.acc=acc;qs.noGps=!!noGps;
   // the point goes under the crosshair: centre on it, then shift by the
   // distance between the map's middle and the cross
   try{map.invalidateSize({animate:false});}catch(e){}
   const r=map.getContainer().getBoundingClientRect();
-  map.setView([lat,lon],Math.max(map.getZoom(),14),{animate:false});
+  map.setView([lat,lon],keepZoom?map.getZoom():Math.max(map.getZoom(),14),{animate:false});
   map.panBy([0,Math.round(r.height/2-qsCrossY())],{animate:false});
   _qsY=qsCrossY();qsCrossPos();qsLocText();qsModelSync();qsTourSync();const b=document.getElementById('qsPost');if(b)b.disabled=false;}
 // the model's snow type at the report's point and time, as a suggestion
@@ -24010,7 +24081,7 @@ function qsLocText(){const el=document.getElementById('qsLoc');if(!el||!qs||!qs.
   const d=obsDEM(qs.ll[0],qs.ll[1]);
   el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'
     +'<span><b>'+(d.elev!=null?d.elev+' m':'–')+(d.aspect?' · '+escapeHtml(d.aspect):'')+'</b>'
-    +'<small>'+(qs.moved?'<span>Punkt verschoben</span>':(qs.tourPt&&qs.noGps)?'<span>Gipfel der Tour – Punkt auf die Stelle ziehen</span>':qs.noGps?'<span>Kein GPS – Punkt auf die Stelle ziehen</span>':'<span>Dein Standort</span>'+(qs.acc?' ±'+Math.round(qs.acc)+' m':''))
+    +'<small>'+(qs.moved?'<span>Punkt verschoben</span>':qs.atMap?'<span>Kartenausschnitt – ⌖ für deinen Standort</span>':(qs.tourPt&&qs.noGps)?'<span>Gipfel der Tour – Punkt auf die Stelle ziehen</span>':qs.noGps?'<span>Kein GPS – Punkt auf die Stelle ziehen</span>':'<span>Dein Standort</span>'+(qs.acc?' ±'+Math.round(qs.acc)+' m':''))
     +' · <span>Karte verschieben, bis das Kreuz auf der Stelle liegt</span></small></span>';}
 // the wheel: the item in the middle is the one chosen
 function qsWheelScroll(){clearTimeout(_qsWT);_qsWT=setTimeout(()=>{const w=document.getElementById('qsWheel');if(!w||!qs)return;
@@ -25763,7 +25834,7 @@ function drawSummary(){
 
 // ── The drawing bar: the same snow kinds and depth as the quick report ──
 const DRAW_TYPES=[{pen:'powder',qs:'pulver'},{pen:'facet',qs:'kantig'},{pen:'firn',qs:'sulz'},{pen:'wet',qs:'nass'},
-  {pen:'suncrust',qs:'kruste'},{pen:'windpressed',qs:'hart'},{pen:'thin',qs:'duenn'},{pen:'drift'},{pen:'scoured'},{pen:'icy'}];
+  {pen:'suncrust',qs:'kruste'},{pen:'windpressed',qs:'windgepresst'},{pen:'thin',qs:'duenn'},{pen:'drift'},{pen:'scoured'},{pen:'icy'}];
 const DRAW_DEPTH_CM=[3,8,15,25,40,60];   // the middle of each quick-report depth band
 function drawTypeMeta(t){const q=t.qs&&QS_TYPES.find(x=>x.k===t.qs),p=DRAW_PENS[t.pen];
   return {l:q?q.l:p.label,c:q?q.c:p.color,depth:!!(p.slider&&p.slider.unit===' cm')};}
