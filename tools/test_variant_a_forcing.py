@@ -1833,6 +1833,14 @@ def test_precip_calibration():
     out = forcing.apply_pscale(h, {"t1"}, 1.5, 0.8)
     check(f"pscale per hour, measured x f_meas, forecast x f_fc: {out['precipitation']}",
           out["precipitation"] == [1.5, 1.6, None] and h["precipitation"][0] == 1.0)
+    import tempfile
+    from datetime import datetime as _dt
+    with tempfile.TemporaryDirectory() as td:
+        f = calib.save_hs({"AAA1": {"2026-11-01": 10.0, "2026-11-30": 55.0}}, "2026/27",
+                          _dt(2026, 12, 4), Path(td) / calib.HS_FILE)
+        back = calib.load_hs(td, "2026/27")
+        check("carried IMIS snow height: old days dropped, season kept",
+              back == {"AAA1": {"2026-11-30": 55.0}} and calib.load_hs(td, "2027/28") == {})
     ob = {"time": ["t1", "t2"], "precipitation": [0.4, None]}
     check("measured precipitation hours",
           forcing.measured_precip_hours(ob) == {"t1"})

@@ -311,7 +311,8 @@ def _carry_files(state_dir):
     if not state_dir:
         return []
     return [f for f in (_P(state_dir) / precip_mod.HIST_FILE, _P(state_dir) / drift.HIST_FILE)
-            if f.exists()] + _carry_station_files(state_dir)
+            if f.exists()] + _carry_station_files(state_dir) + [
+        f for f in (_P(state_dir) / "calib_hs.json",) if f.exists()]
 
 
 def _main_matrix(args, grid, win, _t, _t0, _time):
@@ -414,7 +415,7 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
     obs_blocks, obs_summ = {}, {"used": False}
     from variant_a import obs as obs_mod
     from variant_a import calib as calib_mod
-    pscale, calib_summ, calib_rows = {}, {"used": False}, []
+    pscale, calib_summ, calib_rows, calib_files = {}, {"used": False}, [], []
     now = datetime.utcnow().replace(minute=0, second=0, microsecond=0)
     f_end = adv_to if args.advance_only else win[1]
     # only when the forcing reaches into the days the measurements cover
@@ -440,7 +441,7 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
                 scale, calib_summ, calib_rows = calib_mod.build(
                     wps, cal_pts, {**obs_blocks, **cal_blocks}, keep_obs.get("stations"),
                     args.state_dir, config.season_label(win[0]), now,
-                    archive_dir=args.archive_dir)
+                    archive_dir=args.archive_dir, files=calib_files)
                 if calib_summ.get("used"):
                     # every point: f_measured on the CombiPrecip hours; the
                     # forecast factor where the replay days give one, else
@@ -454,6 +455,10 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
             except Exception as e:                      # noqa: BLE001
                 print(f"calibration unavailable, IMIS factors kept: {type(e).__name__}: {e}")
             _t["calib"] = _time.time() - _ts
+    if not calib_files and args.state_dir:          # carry the old one on
+        from pathlib import Path as _Pc
+        if (_Pc(args.state_dir) / calib_mod.HS_FILE).exists():
+            calib_files.append(_Pc(args.state_dir) / calib_mod.HS_FILE)
 
     _ts = _time.time()
     used = forcing.build_forcing_matrix(wps, runs, args.date,
@@ -692,6 +697,7 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
         if slf_hist_path is not None:
             hist_files.append(slf_hist_path)
         hist_files.extend(st_files)
+        hist_files.extend(calib_files)
         meta = state_mod.save(args.state_out or args.state_dir, win[0], sno_src,
                               _state_meta(st, new_factors, origin, win[0], {
                                   "imis": summary,

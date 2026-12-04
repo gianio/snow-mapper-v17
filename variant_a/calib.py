@@ -87,13 +87,42 @@ def points():
     return out
 
 
-def measured_daily(pts, obs_stations, state_dir, season):
+HS_FILE = "calib_hs.json"   # daily IMIS snow height, carried in the state
+HS_KEEP_DAYS = 20
+MIN_REPLAY_DAYS = 5          # a station's replay needs at least this many days
+
+
+def load_hs(state_dir, season):
+    """{code: {date: HS cm}} carried from earlier cycles (same season)."""
+    import json
+    f = Path(state_dir) / HS_FILE if state_dir else None
+    if not f or not f.exists():
+        return {}
+    try:
+        d = json.loads(f.read_text())
+    except Exception:
+        return {}
+    return d.get("stations", {}) if d.get("season") == season else {}
+
+
+def save_hs(hs, season, now: datetime, path: Path | None = None):
+    import json
+    cut = (now - timedelta(days=HS_KEEP_DAYS)).strftime("%Y-%m-%d")
+    keep = {c: {k: round(v, 1) for k, v in sorted(d.items()) if k >= cut} for c, d in hs.items()}
+    path = path or (config.WORK_DIR / "calib_state" / HS_FILE)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"season": season, "stations": {c: d for c, d in keep.items() if d}}))
+    return path
+
+
+def measured_daily(pts, obs_stations, state_dir, season, hs_store=None):
     """{point id: {date: HS cm}} -- daily mean snow height. IMIS: the API's
-    7 days, older days from the drift history of the carried state;
-    SwissMetNet: its own hourly series (the whole replay)."""
+    7 days, older days from our own carried daily history (`hs_store`, updated
+    in place) and the drift history; SwissMetNet: its own hourly series."""
     from . import drift
     hist = drift.load(state_dir, season) if state_dir else {"stations": {}}
     hst = (hist or {}).get("stations", {})
+    hs_store = {} if hs_store is None else hs_store
     by_code = {s.code: s for s in obs_stations or []}
     out = {}
     for p in pts:
@@ -101,16 +130,19 @@ def measured_daily(pts, obs_stations, state_dir, season):
         if p["net"] == "IMIS":
             for day, v in (hst.get(p["code"], {}).get("days") or {}).items():
                 d[day] = float(v[0])
+            d.update(hs_store.get(p["code"]) or {})
             hourly = _imis_hs(p["code"])
         else:
             s = by_code.get(p["code"])
             hourly = (s.s.get("hs") or {}) if s is not None else {}
         days = {}
         for k, v in hourly.items():
-            days.setdefault(k[:10], []).append(v)
-        for day, vs in days.items():
-            if len(vs) >= 12:
-                d[day] = float(np.mean(vs))
+            if v is not None:
+                days.setdefault(k[:10], []).append(v)
+        fresh = {day: float(np.mean(vs)) for day, vs in days.items() if len(vs) >= 12}
+        d.update(fresh)
+        if p["net"] == "IMIS" and fresh:
+            hs_store.setdefault(p["code"], {}).update(fresh)
         if d:
             out[p["id"]] = d
     return out
@@ -150,15 +182,24 @@ def replay(pts, blocks, meas, t0: datetime, t1: datetime, work: Path | None = No
     for sub in ("meteo", "sno", "ini", "runs"):
         (work / sub).mkdir(parents=True, exist_ok=True)
     day0 = t0.strftime("%Y-%m-%d")
+    last_start = (t1 - timedelta(days=MIN_REPLAY_DAYS)).strftime("%Y-%m-%d")
     jobs = []
     for p in pts:
         b, m = blocks.get(p["id"]), meas.get(p["id"])
-        if not b or not m or day0 not in m:
+        if not b or not m:
+            continue
+        # from the first measured day in the replay (IMIS without history:
+        # the API's 7 days)
+        sd = min((k for k in m if k >= day0), default=None)
+        if sd is None or sd > last_start:
             continue
         ok = sum(1 for v in b.get("temperature_2m", []) if v is not None)
         if ok < 0.8 * len(b.get("time") or [1]):
             continue
-        b = dict(b)
+        i0 = next((i for i, t in enumerate(b["time"]) if t[:10] >= sd), None)
+        if i0 is None:
+            continue
+        b = {k: (v[i0:] if isinstance(v, list) else v) for k, v in b.items()}
         b["precipitation"] = [0.0 if v is None else v for v in b["precipitation"]]
         forcing.hourly_to_smet(p["id"], p["lat"], p["lon"], p["ref_elev"], b,
                                work / "meteo" / f"{p['id']}.smet")
@@ -167,12 +208,12 @@ def replay(pts, blocks, meas, t0: datetime, t1: datetime, work: Path | None = No
             code, lat, lon, elevation = p["id"], p["lat"], p["lon"], p["ref_elev"]
         # SNOWPACK starts one step before the profile date: start an hour in
         tf = datetime.strptime(b["time"][0], "%Y-%m-%dT%H:%M")
-        station_runs.write_cold_sno(_S, tf + timedelta(hours=1), m[day0] / 100.0,
+        station_runs.write_cold_sno(_S, tf + timedelta(hours=1), m[sd] / 100.0,
                                     work / "sno" / f"{p['id']}.sno")
         rp = {"id": p["id"], "lat": p["lat"], "lon": p["lon"], "elev": p["ref_elev"],
               "slope": 0.0, "aspect": 0.0}
         snowpack_runner.write_ini(rp, work / "ini", work / "sno", work / "meteo", work / "runs",
-                                  0.0, 1, day=t0)
+                                  0.0, 1, day=tf)
         jobs.append((p["id"], work, t1.strftime("%Y-%m-%dT%H:%M")))
     out, fails = {}, []
     with ProcessPoolExecutor(max_workers=workers or (os.cpu_count() or 4)) as ex:
@@ -293,12 +334,16 @@ def forecast_factor(cpc_hours, fc_hours, f_cpc):
 
 # ---------------------------------------------------------------- cycle
 def build(wps, pts, blocks, obs_stations, state_dir, season, now: datetime,
-          archive_dir=None):
-    """Returns ({wp id: (f_measured, f_forecast)}, summary, station rows)."""
+          archive_dir=None, files=None):
+    """Returns ({wp id: (f_measured, f_forecast)}, summary, station rows).
+    The carried daily IMIS snow height file is appended to `files`."""
     if not ENABLED:
         return {}, {"used": False}, []
     t0 = (now - timedelta(days=REPLAY_DAYS)).replace(hour=0, minute=0, second=0, microsecond=0)
-    meas = measured_daily(pts, obs_stations, state_dir, season)
+    hs_store = load_hs(state_dir, season)
+    meas = measured_daily(pts, obs_stations, state_dir, season, hs_store)
+    if files is not None:
+        files.append(save_hs(hs_store, season, now))
     rep = replay(pts, blocks, meas, t0, now)
     rows = station_ratios(pts, meas, rep)
     fit = [r for r in rows if not r["holdout"]]
