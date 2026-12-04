@@ -1627,6 +1627,171 @@ def test_orphan_points():
     check("no stations -> nothing happens", not out2["used"])
 
 
+def test_measured_forcing():
+    """Measured hours (obs.py): SwissMetNet CSV parsing, interpolation to the
+    weather point's height, CombiPrecip cells and file names, and the
+    overlay into the forcing -- measured hours win, and their band
+    temperature follows the measured value, not the ICON cell."""
+    print("measured weather for the past hours")
+    from variant_a import obs
+    csv = ("station_abbr;reference_timestamp;tre200h0;ure200h0;fkl010h0;dkl010h0;rre150h0;gre000h0\n"
+           "DAV;03.12.2026 11:00;-2.0;80;3.0;270;0.4;300\n"
+           "DAV;03.12.2026 12:00;-1.0;;2.0;90;0;\n")
+    s = obs.parse_smn_csv(csv)
+    check("SMN hourly parsed, end-of-hour key", s["ta"] == {"2026-12-03T11:00": -2.0, "2026-12-03T12:00": -1.0}
+          and s["rh"] == {"2026-12-03T11:00": 80.0} and s["sw"]["2026-12-03T11:00"] == 300.0, str(s))
+    tail = "DAV;02.1"                                   # a tail cut inside a line
+    s2 = obs.parse_smn_csv(tail + "\n" + csv.splitlines()[1], header=csv.splitlines()[0])
+    check("a cut first line of a tail is skipped", s2["ta"] == {"2026-12-03T11:00": -2.0}, str(s2))
+    # interpolation: a station 500 m lower, close by -> lapse to the point
+    w = {"id": "w", "lat": 46.80, "lon": 9.80, "ref_elev": 2000.0}
+    a = obs.Obs("A", 46.81, 9.80, 1500.0, "SMN"); a.s = {"ta": {"k": 0.0}, "dw": {"k": 350.0}, "rh": {"k": 90.0}}
+    b = obs.Obs("B", 46.80, 9.82, 2010.0, "IMIS"); b.s = {"ta": {"k": -4.0}, "dw": {"k": 10.0}, "rh": {"k": 70.0}}
+    far = obs.Obs("C", 46.80, 9.81, 3500.0, "IMIS"); far.s = {"ta": {"k": -20.0}}
+    nb = obs._neighbours(w, [a, b, far])
+    t = obs.interp_hour(nb, "ta", "k")
+    check("temperature lapsed to the point, the 1500 m-higher station left out",
+          -4.0 <= t <= -3.2, f"{t:.2f}")
+    d = obs.interp_hour(nb, "dw", "k")
+    check("wind direction averaged as a vector (350/10 -> ~0)", d < 15 or d > 345, f"{d:.0f}")
+    check("no station -> None", obs.interp_hour(nb, "vw", "k") is None)
+    # CombiPrecip: cell of a known point, file names taken from the STAC item
+    c = obs.cpc_cells([{"id": "dav", "lat": 46.8130, "lon": 9.8436}])["dav"]
+    check("Davos in the CPC grid (LV95 2783522/1187462)", c == (292, 528), str(c))
+    import variant_a.obs as om
+    real_get = om.requests.get
+
+    class R:
+        def __init__(self, j): self._j = j
+        def json(self): return self._j
+    om.requests.get = lambda url, timeout=0: R({"assets": {
+        "cpc2633712000_00060.001.h5": {"href": "u12"}, "cpc2633713009_00060.001.h5": {"href": "u13"},
+        "cpc2633713050_00060.001.h5": {"href": "x"}, "rzc263371300vl.001.h5": {"href": "y"}}})
+    try:
+        idx = obs.cpc_index([datetime(2026, 12, 3)])
+    finally:
+        om.requests.get = real_get
+    check("hourly CPC names with either last digit, half-hours ignored",
+          idx == {"2026-12-03T12:00": "u12", "2026-12-03T13:00": "u13"}, str(idx))
+    # overlay
+    h = forcing._skeleton("2026-12-03", "2026-12-03")
+    for v in forcing._VARS:
+        h[v] = [5.0] * len(h["time"])
+    ob = {"time": ["2026-12-03T10:00", "2026-12-03T11:00"], "precipitation": [1.5, None],
+          "temperature_2m": [-3.0, -2.0], "relative_humidity_2m": [None, None],
+          "wind_speed_10m": [None, 4.0], "wind_direction_10m": [None, None],
+          "shortwave_radiation": [None, None]}
+    m, n, tm = obs.overlay(h, ob)
+    i10 = h["time"].index("2026-12-03T10:00")
+    check("measured values replace, gaps keep the forecast",
+          m["precipitation"][i10] == 1.5 and m["precipitation"][i10 + 1] == 5.0
+          and m["temperature_2m"][i10] == -3.0 and m["wind_speed_10m"][i10] == 5.0
+          and m["wind_speed_10m"][i10 + 1] == 4.0, str(n))
+    check("hours with measured temperature reported", tm == {"2026-12-03T10:00", "2026-12-03T11:00"}, str(tm))
+    # through build_forcing_matrix: a band cell temperature must not override
+    win = (datetime(2026, 12, 3), datetime(2026, 12, 3, 23))
+    wps = [{"id": "w000", "lat": 46.8, "lon": 9.8, "ref_elev": 2000.0}]
+    runs = [{"id": "w000_2000_F", "wp": "w000", "lat": 46.8, "lon": 9.8, "elev": 2000.0}]
+    real_fw = forcing.fetch_weather
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            def span(s_, en):
+                sk = forcing._skeleton(s_, en)
+                return {"time": sk["time"], **{v: [5.0] * len(sk["time"]) for v in forcing._VARS}}
+            forcing.fetch_weather = lambda lat, lon, e, s_, en, models=None: (span(s_, en), "m", [])
+            band = {"w000": {2000: {"2026-12-03T10:00": (9.0, 0.0), "2026-12-03T12:00": (9.0, 0.0)}}}
+            used = forcing.build_forcing_matrix(wps, runs, "2026-12-03", win, Path(td), workers=1,
+                                                lead_days=0, spinup_days=1, band_temps=band,
+                                                obs={"w000": ob})
+            txt = (Path(td) / "w000_2000_F.smet").read_text()
+            row = lambda ts: next(l for l in txt.splitlines() if l.startswith(ts)).split()
+            check("measured hour: station temperature, not the ICON cell",
+                  abs(float(row("2026-12-03T10:00")[1]) - (273.15 - 3.0)) < 0.01, str(row("2026-12-03T10:00")))
+            check("forecast hour: the ICON cell as before",
+                  abs(float(row("2026-12-03T12:00")[1]) - (273.15 + 9.0)) < 0.01, str(row("2026-12-03T12:00")))
+            check("measured precipitation in the SMET", abs(float(row("2026-12-03T10:00")[5]) - 1.5) < 1e-6)
+            check("the model label says obs", used.get("w000", "").startswith("obs+"), str(used))
+    finally:
+        forcing.fetch_weather = real_fw
+
+
+def test_station_runs():
+    """SNOWPACK at the IMIS stations (station_runs.py): input, cold start,
+    the HS compression (mass kept), the carried state and the comparison."""
+    print("station runs")
+    from variant_a import station_runs as R
+    rows = [(datetime(2026, 12, 1, 0, 30) + timedelta(minutes=30 * i),
+             {"TA": 265.0, "HS": None if 2 <= i <= 5 else (0.40 if i < 2 else 0.36)}) for i in range(8)]
+    f = R.fill_hs(rows)
+    check("HS gaps filled linearly, nothing left empty",
+          all(v["HS"] is not None for _, v in f) and abs(f[3][1]["HS"] - (0.40 + 0.04 * -2 / 5)) < 1e-6,
+          str([round(v["HS"], 3) for _, v in f]))
+
+    class S:
+        code, lat, lon, elevation, label = "TST2", 46.8, 9.8, 2500.0, "Test"
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "TST2.sno"
+        R.write_cold_sno(S, datetime(2026, 12, 1, 0, 30), 0.60, p, ta_k=263.0)
+        txt = p.read_text()
+        data = txt.split("[DATA]")[1].split()
+        check("cold start: three layers summing to the measured HS",
+              "nSnowLayerData   = 3" in txt and abs(sum(float(x) for x in data[1::19]) - 0.60) < 1e-3)
+        mass0 = sum(float(r.split()[1]) * float(r.split()[3]) for r in txt.split("[DATA]")[1].strip().splitlines())
+        new, cut = R.nudge_sno(txt, 0.48)
+        lay = [r.split() for r in new.split("[DATA]")[1].strip().splitlines()]
+        mass1 = sum(float(r[1]) * float(r[3]) for r in lay)
+        check("compressed to the measured height", abs(sum(float(r[1]) for r in lay) - 0.48) < 1e-3 and cut == 12.0,
+              f"{cut}")
+        check("ice mass kept by the compression", abs(mass1 - mass0) < 1e-3, f"{mass0:.4f} {mass1:.4f}")
+        check("volume fractions still sum to 1",
+              all(abs(float(r[3]) + float(r[4]) + float(r[5]) + float(r[6]) - 1.0) < 1e-3 for r in lay))
+        check("HS_Last follows", "HS_Last      = 0.4800" in new)
+        same, cut0 = R.nudge_sno(txt, 0.59)
+        check("within 2 cm: left alone", cut0 == 0.0 and same == txt)
+        check("a model BELOW the measurement is left to the enforcement", R.nudge_sno(txt, 0.9)[1] == 0.0)
+        sp = R.save_state(Path(td) / "st" / R.STATE_FILE, {"TST2": (datetime(2026, 12, 3, 6), new)})
+        back = R.load_state(sp.parent)
+        check("station state round trip", back["TST2"][0] == datetime(2026, 12, 3, 6) and back["TST2"][1] == new)
+        R.write_ini("TST2", Path(td))  if (Path(td) / "ini").mkdir() is None else None
+        ini = (Path(td) / "ini" / "TST2.ini").read_text()
+        check("ini: measured snow height drives, reflected shortwave",
+              "ENFORCE_MEASURED_SNOW_HEIGHTS = TRUE" in ini and "SW_MODE = REFLECTED" in ini)
+    # comparison: one held-out and one corrected station
+    from variant_a.gridding import METS
+    import variant_a.imis as imis
+
+    class St:
+        def __init__(self, code, elev):
+            self.code, self.label, self.lat, self.lon, self.elevation = code, code, 46.8, 9.8, elev
+    codes = [f"S{i:03d}" for i in range(40)]
+    ho = next(c for c in codes if imis.is_holdout(c))
+    nh = next(c for c in codes if not imis.is_holdout(c))
+    wps = [{"id": "w0", "lat": 46.8, "lon": 9.8, "bands": [2000.0, 2400.0, 2800.0]}]
+    runs = [{"id": f"r{z}", "wp": "w0", "elev": z, "slope": 0} for z in (2000.0, 2400.0, 2800.0)]
+    t = datetime(2026, 12, 3, 12)
+    layer_ts = [t - timedelta(hours=2), t]
+
+    def vec(hs, powder, crust):
+        v = np.zeros(len(METS), np.float32)
+        v[METS.index("total_hs_cm")] = hs; v[METS.index("powder_depth_cm")] = powder
+        v[METS.index("crust_thick_cm")] = crust; v[METS.index("surface_density")] = 120 if powder else 300
+        return v
+    results = {r["id"]: (np.stack([vec(50, 20, 0), vec(50, 20, 0)]),) for r in runs}
+    ref = lambda hs, pw, cr: {k: float(x) for k, x in zip(METS, vec(hs, pw, cr))}
+    st_res = {ho: {"station": St(ho, 2400.0), "time": t, "m": ref(40, 0, 3), "hs_meas": 41.0},
+              nh: {"station": St(nh, 2400.0), "time": t, "m": ref(50, 18, 0), "hs_meas": 50.0}}
+    rows, summ = R.compare(st_res, wps, runs, results, layer_ts, METS)
+    check("both stations compared", len(rows) == 2, str(summ))
+    rh = next(r for r in rows if r["code"] == ho)
+    check("held-out station flagged, grid powder where the reference has a crust",
+          rh["holdout"] and rh["class_ref"] == "crust" and rh["class_grid"] == "powder", str(rh))
+    check("summary: HS bias, crust hit, held-out block",
+          summ["all"]["hs_bias_cm"] == 5.0 and summ["all"]["crust_hit"] == 0.0
+          and summ["holdout"]["n"] == 1 and summ["all"]["powder_hit"] == 1.0, str(summ))
+    h = R.load_hist(None, "2026/27")
+    check("history adds once per station and hour", R.update_hist(h, rows) == 2 and R.update_hist(h, rows) == 0)
+
+
 if __name__ == "__main__":
     for t in (test_forcing_starts_before_profile_date, test_covers_rejects_a_stale_smet,
               test_ini, test_timestamp_window, test_prof_start_derivation,
@@ -1640,7 +1805,8 @@ if __name__ == "__main__":
               test_state_roundtrip, test_wind_indices, test_terrain_shading,
               test_imis_correction, test_season_state, test_advance_only, test_drift, test_gates, test_classifier_fixes, test_pack_roundtrip,
               test_rate_limit_backoff, test_precip_pattern, test_ski6_and_wind_classes,
-              test_temperature_by_height, test_own_weather_first, test_orphan_points):
+              test_temperature_by_height, test_own_weather_first, test_orphan_points,
+              test_measured_forcing, test_station_runs):
         t()
     print("\nVARIANT A PIPELINE " + ("OK" if not FAILS else f"FAILED: {FAILS}"))
     sys.exit(1 if FAILS else 0)

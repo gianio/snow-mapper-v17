@@ -88,7 +88,46 @@ SERIES_FIELDS = {
     "vw": "VW_30MIN_MEAN",      # Wind Mittel [m/s]
     "vwmax": "VW_30MIN_MAX",    # Boe [m/s] (nicht jede Station)
     "dw": "DW_30MIN_MEAN",      # Windrichtung [Grad]
+    "rh": "RH_30MIN_MEAN",      # relative Feuchte [%]
+    "rswr": "RSWR_30MIN_MEAN",  # reflektierte Kurzwelle [W/m2]
 }
+
+
+def fetch_rows(code: str, period_days: int, timeout: float = 40.0,
+               cache_dir: Path | None = None) -> list:
+    """The raw 30-minute rows of a station (measure_date = end of the half
+    hour, UTC), cached for the current hour so that every user in one cycle
+    (validation, measured forcing, station runs) shares one download."""
+    cache_dir = cache_dir or (DATA_DIR / "slf_cache")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    # API erlaubt nur period_in_days in {1,3,7}; auf naechstgroesseren Wert klemmen.
+    period_days = 1 if period_days <= 1 else 3 if period_days <= 3 else 7
+    # Stunde im Dateinamen: ein Cache von gestern wuerde sonst ewig die alte
+    # Reihe liefern (lokal; in CI ist das Verzeichnis ohnehin frisch).
+    stamp = datetime.utcnow().strftime("%Y%m%d%H")
+    import json
+    for p in (7, 3, 1):
+        if p < period_days:
+            break
+        cache = cache_dir / f"{code}_{p}d_{stamp}_raw.json"
+        if cache.exists():
+            try:
+                return json.loads(cache.read_text())
+            except Exception:
+                pass
+    url = f"{_BASE}/public/api/imis/station/{code}/measurements?period_in_days={period_days}"
+    try:
+        rows = requests.get(url, timeout=timeout).json()
+    except Exception:
+        return []
+    if not isinstance(rows, list):
+        return []
+    rows = sorted((r for r in rows if isinstance(r, dict)), key=lambda r: r.get("measure_date", ""))
+    try:
+        (cache_dir / f"{code}_{period_days}d_{stamp}_raw.json").write_text(json.dumps(rows))
+    except Exception:
+        pass
+    return rows
 
 
 def fetch_series(code: str, period_days: int, timeout: float = 40.0,
@@ -98,29 +137,9 @@ def fetch_series(code: str, period_days: int, timeout: float = 40.0,
     Felder siehe SERIES_FIELDS. Aggregiert die 30-Minuten-Werte auf Stunden
     (letzter Wert je Stunde). Die API liefert hoechstens 7 Tage zurueck.
     """
-    cache_dir = cache_dir or (DATA_DIR / "slf_cache")
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    # API erlaubt nur period_in_days in {1,3,7}; auf naechstgroesseren Wert klemmen.
-    period_days = 1 if period_days <= 1 else 3 if period_days <= 3 else 7
-    # Stunde im Dateinamen: ein Cache von gestern wuerde sonst ewig die alte
-    # Reihe liefern (lokal; in CI ist das Verzeichnis ohnehin frisch).
-    stamp = datetime.utcnow().strftime("%Y%m%d%H")
-    cache = cache_dir / f"{code}_{period_days}d_{stamp}.json"
-    import json
-    if cache.exists():
-        try:
-            return json.loads(cache.read_text())
-        except Exception:
-            pass
-    url = f"{_BASE}/public/api/imis/station/{code}/measurements?period_in_days={period_days}"
-    try:
-        rows = requests.get(url, timeout=timeout).json()
-    except Exception:
-        return {}
-    if not isinstance(rows, list):
-        return {}
+    rows = fetch_rows(code, period_days, timeout, cache_dir)
     out: Dict[str, Dict[str, float]] = {k: {} for k in SERIES_FIELDS}
-    for r in sorted(rows, key=lambda r: r.get("measure_date", "")):
+    for r in rows:
         d = r.get("measure_date", "")
         if len(d) < 13:
             continue
@@ -128,12 +147,7 @@ def fetch_series(code: str, period_days: int, timeout: float = 40.0,
             v = _num(r.get(field_name))
             if v is not None:
                 out[key][d[:13]] = v  # letzter 30-min-Wert der Stunde gewinnt
-    out = {k: v for k, v in out.items() if v}
-    try:
-        cache.write_text(json.dumps(out))
-    except Exception:
-        pass
-    return out
+    return {k: v for k, v in out.items() if v}
 
 
 def fetch_hs_series(code: str, period_days: int, timeout: float = 40.0,

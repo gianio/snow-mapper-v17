@@ -27,3 +27,7 @@ pmtiles>=3.5
 # --- SLF snow profiles as a snow-type check (variant_a/slf_profiles.py) ---
 # The profiles are published as PDF only; text and vectors are read with pdfminer.
 pdfminer.six>=20221105
+
+# --- Measured weather for the past hours (variant_a/obs.py) ---
+# CombiPrecip (radar + rain gauges) comes as ODIM HDF5 from MeteoSwiss OGD.
+h5py>=3.9

@@ -294,6 +294,16 @@ def _state_meta(st, factors, origin, t, extra=None):
     return out
 
 
+def _carry_station_files(state_dir):
+    """The station runs' state and history, unchanged (station_runs.py)."""
+    from pathlib import Path as _P
+    from variant_a import station_runs
+    if not state_dir:
+        return []
+    return [f for f in (_P(state_dir) / station_runs.STATE_FILE, _P(state_dir) / station_runs.HIST_FILE)
+            if f.exists()]
+
+
 def _carry_files(state_dir):
     """Side files of the old state that travel on unchanged (advance-only)."""
     from pathlib import Path as _P
@@ -301,7 +311,7 @@ def _carry_files(state_dir):
     if not state_dir:
         return []
     return [f for f in (_P(state_dir) / precip_mod.HIST_FILE, _P(state_dir) / drift.HIST_FILE)
-            if f.exists()]
+            if f.exists()] + _carry_station_files(state_dir)
 
 
 def _main_matrix(args, grid, win, _t, _t0, _time):
@@ -398,12 +408,32 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
     from variant_a import elevtemp
     band_t, band_summ = elevtemp.build(grid, wps, args.ogd_dir) if args.ogd_dir else (None, {"used": False})
 
+    # Live: what was MEASURED in the hours already past (CombiPrecip,
+    # SwissMetNet, IMIS) replaces the archived forecast there; the forecast
+    # continues from that measured state (obs.py).
+    obs_blocks, obs_summ = {}, {"used": False}
+    from variant_a import obs as obs_mod
+    now = datetime.utcnow().replace(minute=0, second=0, microsecond=0)
+    f_end = adv_to if args.advance_only else win[1]
+    # only when the forcing reaches into the days the measurements cover
+    # (a season replay of old dates has none)
+    if args.live and obs_mod.ENABLED and f_end >= now - timedelta(days=obs_mod.CPC_DAYS):
+        _ts = _time.time()
+        try:
+            obs_blocks, obs_summ = obs_mod.build(wps, now - timedelta(days=obs_mod.CPC_DAYS), now,
+                                                 cache_dir=config.WORK_DIR / "obs")
+            print(f"OBS: {obs_summ}")
+        except Exception as e:                          # noqa: BLE001
+            print(f"OBS unavailable, forecast hours kept: {type(e).__name__}: {e}")
+        _t["obs"] = _time.time() - _ts
+
     _ts = _time.time()
     used = forcing.build_forcing_matrix(wps, runs, args.date,
                                         (adv_to, adv_to) if args.advance_only else win,
                                         since=since,
                                         precip_factor=factors, ogd_dir=args.ogd_dir,
-                                        archive_dir=args.archive_dir, band_temps=band_t)
+                                        archive_dir=args.archive_dir, band_temps=band_t,
+                                        obs=obs_blocks)
     _t["forcing"] = _time.time() - _ts
     wps = [w for w in wps if w["id"] in used]
     keep = {w["id"] for w in wps}
@@ -535,6 +565,23 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
             print(f"SLF profiles unavailable: {type(e).__name__}: {e}")
         _t["slf_profiles"] = _time.time() - _ts
 
+    # SNOWPACK at the IMIS snow stations, forced by what they measure and
+    # by the measured snow height (as SLF runs it): the reference for
+    # layering, crusts and surface the grid is checked against
+    # (station_runs.py). Each station carries its own snowpack.
+    st_rows, st_summary, st_files = [], {"rows": 0}, []
+    if args.live and recent:
+        _ts = _time.time()
+        try:
+            from variant_a import station_runs
+            st_rows, st_summary, st_files = station_runs.cycle(
+                args.state_dir, wps, runs, results, layer_ts, METS, config.season_label(win[0]))
+            print(f"STATION RUNS: {st_summary}")
+        except Exception as e:                          # noqa: BLE001
+            print(f"station runs unavailable: {type(e).__name__}: {e}")
+            st_files = _carry_station_files(args.state_dir)
+        _t["station_runs"] = _time.time() - _ts
+
     # 1 km precipitation pattern (ICON-CH1 via OGD): new snow per cell
     # scaled by how much more/less fell there than at its weather points.
     from variant_a import precip as precip_mod
@@ -552,10 +599,12 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
         "validation": {"imis": summary, "stations": rows[:300],
                        "community": comm_summary, "community_rows": comm_rows[:500],
                        "slf_profiles": slf_summary,
+                       "station_runs": st_summary, "station_run_rows": st_rows[:300],
                        "slf_profile_rows": [{k: v for k, v in r.items() if k not in ("m", "ser")}
                                             for r in slf_rows[:300]]},
         "precip_pattern": p_summ,
         "temperature_at_height": band_summ,
+        "measured_forcing": obs_summ,
         "assimilation": assim_summ,
     }
     if drift_res is not None:
@@ -613,6 +662,7 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
             hist_files.append(drift_hist_path)
         if slf_hist_path is not None:
             hist_files.append(slf_hist_path)
+        hist_files.extend(st_files)
         meta = state_mod.save(args.state_out or args.state_dir, win[0], sno_src,
                               _state_meta(st, new_factors, origin, win[0], {
                                   "imis": summary,
