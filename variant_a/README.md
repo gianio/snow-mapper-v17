@@ -67,6 +67,12 @@ obs.py       live: the hours already past are MEASURED, not forecast -- CombiPre
              (radar + gauges, 1 km, OGD) precipitation, SwissMetNet + IMIS temperature,
              humidity, wind, SwissMetNet radiation, interpolated to each weather
              point's height; the forecast continues from there (OBS_FORCING=0: off)
+calib.py     live: precipitation calibrated on the last snowfalls, every cycle at once --
+             13-day SNOWPACK replay at the IMIS + SwissMetNet snow stations with the
+             measured weather; snowfall measured vs replayed gives the CombiPrecip
+             factor (none / network-wide / regional, chosen by leave-one-out), the
+             corrected CombiPrecip vs the archived forecast the forecast factor
+             (replaces the IMIS factor where it has one; CALIB=0: off)
 imis.py      measured snow height: validation + slow precipitation correction
 station_runs.py  SNOWPACK at the ~127 IMIS snow stations, forced by their own
              measurements with ENFORCE_MEASURED_SNOW_HEIGHTS (as SLF runs it), each

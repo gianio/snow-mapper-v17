@@ -593,10 +593,26 @@ def _lapsed(hourly, dz, precip_factor=1.0, z_ref=None, band_t=None):
     return out
 
 
+def measured_precip_hours(ob):
+    """Hours of an obs block with a measured (CombiPrecip) precipitation."""
+    if not ob:
+        return set()
+    p = ob.get("precipitation") or []
+    return {t for t, v in zip(ob.get("time") or [], p) if v is not None}
+
+
+def apply_pscale(h, meas_hours, f_meas, f_fc):
+    """Precipitation times f_meas in the measured hours, f_fc elsewhere."""
+    out = dict(h)
+    out["precipitation"] = [None if v is None else v * (f_meas if t in meas_hours else f_fc)
+                            for t, v in zip(h["time"], h.get("precipitation") or [])]
+    return out
+
+
 def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = None,
                          spinup_days=None, lead_days=None, workers=None, since=None,
                          precip_factor=None, ogd_dir=None, band_temps=None,
-                         archive_dir=None, obs=None):
+                         archive_dir=None, obs=None, pscale=None):
     """One fetch per weather point, one lapse-rated .smet per run.
 
     `since`: earliest instant any run starts integrating (live mode: the
@@ -611,6 +627,10 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
     radiation laid over everything else for the hours already past. In those
     hours the band temperature follows the measured value (along the model's
     profile), not the ICON-CH1 cell.
+
+    `pscale`: {weather_point_id: (f_measured, f_forecast)} from calib.py:
+    the measured (CombiPrecip) hours times f_measured, the others times
+    f_forecast -- in place of the IMIS factor for those points.
 
     Returns {weather_point_id: model_used} so the export can say what drove it.
     """
@@ -630,7 +650,8 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
     _OM["closed"], _OM["deadline"] = None, time.time() + FORCING_OM_BUDGET_S
     from variant_a import obs as obs_mod
     obs = obs or {}
-    meas_t, obs_n = {}, {}
+    pscale = pscale or {}
+    meas_t, meas_p, obs_n = {}, {}, {}
 
     def one(w):
         cache = meteo_dir / f"{w['id']}.json"
@@ -639,6 +660,7 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
                 c = json.loads(cache.read_text())
                 if c.get("start") <= start and c.get("end") >= end and c.get("hourly"):
                     meas_t[w["id"]] = set(c.get("meas_t") or [])
+                    meas_p[w["id"]] = set(c.get("meas_p") or [])
                     return w["id"], c["hourly"], c["model"], []
             except Exception:
                 pass
@@ -698,12 +720,14 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
                 for k, v in n_obs.items():
                     obs_n[k] = obs_n.get(k, 0) + v
         meas_t[w["id"]] = tm
+        meas_p[w["id"]] = measured_precip_hours(ob)
         if _coverage(h) < config.FORCING_MIN_COVERAGE:
             notes.append(f"coverage {_coverage(h)*100:.0f}% with archive, OGD and Open-Meteo")
             h = None
         if h:
             cache.write_text(json.dumps({"start": start, "end": end, "model": m,
-                                         "hourly": h, "meas_t": sorted(tm)}))
+                                         "hourly": h, "meas_t": sorted(tm),
+                                         "meas_p": sorted(meas_p[w["id"]])}))
         return w["id"], h, m, notes
 
     used, failed = {}, []
@@ -720,13 +744,16 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
     def write(wid, h, m):
         used[wid] = m
         bt_wp = band_temps.get(wid) or {}
+        pf = precip_factor.get(wid, 1.0)
+        if wid in pscale:
+            h, pf = apply_pscale(h, meas_p.get(wid) or set(), *pscale[wid]), 1.0
         for r in by_wp.get(wid, []):
             bt = bt_wp.get(int(r["elev"]))
             mt = meas_t.get(wid)
             if bt and mt:
                 # measured hours: the station temperature, not the ICON cell
                 bt = {t: v for t, v in bt.items() if t not in mt}
-            hh = _lapsed(h, r["elev"] - ref[wid], precip_factor.get(wid, 1.0),
+            hh = _lapsed(h, r["elev"] - ref[wid], pf,
                          z_ref=ref[wid], band_t=bt)
             stats["hours"] += sum(1 for v in hh["temperature_2m"] if v is not None)
             stats["profile"] += hh.get("_profile_hours", 0)
