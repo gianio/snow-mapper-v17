@@ -311,7 +311,8 @@ def _carry_files(state_dir):
     if not state_dir:
         return []
     return [f for f in (_P(state_dir) / precip_mod.HIST_FILE, _P(state_dir) / drift.HIST_FILE)
-            if f.exists()] + _carry_station_files(state_dir)
+            if f.exists()] + _carry_station_files(state_dir) + [
+        f for f in (_P(state_dir) / "calib_hs.json",) if f.exists()]
 
 
 def _main_matrix(args, grid, win, _t, _t0, _time):
@@ -413,19 +414,51 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
     # continues from that measured state (obs.py).
     obs_blocks, obs_summ = {}, {"used": False}
     from variant_a import obs as obs_mod
+    from variant_a import calib as calib_mod
+    pscale, calib_summ, calib_rows, calib_files = {}, {"used": False}, [], []
     now = datetime.utcnow().replace(minute=0, second=0, microsecond=0)
     f_end = adv_to if args.advance_only else win[1]
     # only when the forcing reaches into the days the measurements cover
     # (a season replay of old dates has none)
     if args.live and obs_mod.ENABLED and f_end >= now - timedelta(days=obs_mod.CPC_DAYS):
         _ts = _time.time()
+        cal_pts = calib_mod.points() if calib_mod.ENABLED else []
+        keep_obs = {}
         try:
-            obs_blocks, obs_summ = obs_mod.build(wps, now - timedelta(days=obs_mod.CPC_DAYS), now,
-                                                 cache_dir=config.WORK_DIR / "obs")
+            obs_blocks, obs_summ = obs_mod.build(wps + cal_pts, now - timedelta(days=obs_mod.CPC_DAYS),
+                                                 now, cache_dir=config.WORK_DIR / "obs", keep=keep_obs)
+            cal_blocks = {p["id"]: obs_blocks.pop(p["id"]) for p in cal_pts if p["id"] in obs_blocks}
             print(f"OBS: {obs_summ}")
         except Exception as e:                          # noqa: BLE001
             print(f"OBS unavailable, forecast hours kept: {type(e).__name__}: {e}")
+            cal_blocks = {}
         _t["obs"] = _time.time() - _ts
+        # Precipitation calibrated on the last snowfalls (calib.py): replay
+        # at the snow stations, CombiPrecip and forecast factors at once.
+        if cal_blocks:
+            _ts = _time.time()
+            try:
+                scale, calib_summ, calib_rows = calib_mod.build(
+                    wps, cal_pts, {**obs_blocks, **cal_blocks}, keep_obs.get("stations"),
+                    args.state_dir, config.season_label(win[0]), now,
+                    archive_dir=args.archive_dir, files=calib_files)
+                if calib_summ.get("used"):
+                    # every point: f_measured on the CombiPrecip hours; the
+                    # forecast factor where the replay days give one, else
+                    # the IMIS factor as before
+                    for w in wps:
+                        fm, ff = scale.get(w["id"], (1.0, 1.0))
+                        if abs(ff - 1.0) < 0.005:
+                            ff = factors.get(w["id"], 1.0)
+                        pscale[w["id"]] = (fm, ff)
+                print(f"CALIB: {calib_summ}")
+            except Exception as e:                      # noqa: BLE001
+                print(f"calibration unavailable, IMIS factors kept: {type(e).__name__}: {e}")
+            _t["calib"] = _time.time() - _ts
+    if not calib_files and args.state_dir:          # carry the old one on
+        from pathlib import Path as _Pc
+        if (_Pc(args.state_dir) / calib_mod.HS_FILE).exists():
+            calib_files.append(_Pc(args.state_dir) / calib_mod.HS_FILE)
 
     _ts = _time.time()
     used = forcing.build_forcing_matrix(wps, runs, args.date,
@@ -433,7 +466,7 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
                                         since=since,
                                         precip_factor=factors, ogd_dir=args.ogd_dir,
                                         archive_dir=args.archive_dir, band_temps=band_t,
-                                        obs=obs_blocks)
+                                        obs=obs_blocks, pscale=pscale)
     _t["forcing"] = _time.time() - _ts
     wps = [w for w in wps if w["id"] in used]
     keep = {w["id"] for w in wps}
@@ -605,6 +638,7 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
         "precip_pattern": p_summ,
         "temperature_at_height": band_summ,
         "measured_forcing": obs_summ,
+        "precip_calibration": {**calib_summ, "stations": calib_rows[:300]},
         "assimilation": assim_summ,
     }
     if drift_res is not None:
@@ -663,6 +697,7 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
         if slf_hist_path is not None:
             hist_files.append(slf_hist_path)
         hist_files.extend(st_files)
+        hist_files.extend(calib_files)
         meta = state_mod.save(args.state_out or args.state_dir, win[0], sno_src,
                               _state_meta(st, new_factors, origin, win[0], {
                                   "imis": summary,

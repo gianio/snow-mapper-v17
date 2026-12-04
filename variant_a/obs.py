@@ -51,7 +51,7 @@ SMN_META = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/ogd-smn_meta_stati
 SMN_CSV = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/{a}/ogd-smn_{a}_h_{kind}.csv"
 SMN_TAIL_BYTES = 120_000      # ~20 days of hourly rows; the file holds the whole year
 SMN_COLS = {"ta": "tre200h0", "rh": "ure200h0", "vw": "fkl010h0", "dw": "dkl010h0",
-            "sw": "gre000h0", "pr": "rre150h0"}
+            "sw": "gre000h0", "pr": "rre150h0", "hs": "htoauths"}
 
 LAPSE = -0.0065               # K/m, station -> weather point
 R_KM = 40.0                   # stations farther away do not count
@@ -350,7 +350,8 @@ def interp_hour(nb, q, k):
     return v
 
 
-def build(wps, t0: datetime, t1: datetime | None = None, cache_dir: Path | None = None):
+def build(wps, t0: datetime, t1: datetime | None = None, cache_dir: Path | None = None,
+          keep: dict | None = None):
     """{wp_id: {"time": [...], forcing var: [...]}} for the measured hours
     t0 < hour <= t1 (default: now). Variables without a measurement are None
     in that hour. Also returns a summary dict for the log/manifest."""
@@ -362,6 +363,8 @@ def build(wps, t0: datetime, t1: datetime | None = None, cache_dir: Path | None 
     pts = [{"id": w["id"], "lat": w["lat"], "lon": w["lon"]} for w in wps]
     cpc = cpc_series(pts, t0 + timedelta(hours=1), t1, cache_dir=cache_dir)
     stations = fetch_smn(t0) + fetch_imis(t0)
+    if keep is not None:                 # the calibration reuses the series (calib.py)
+        keep["stations"] = stations
     out = {}
     n_cpc = n_ta = 0
     for w in wps:

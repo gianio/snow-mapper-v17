@@ -1792,6 +1792,60 @@ def test_station_runs():
     check("history adds once per station and hour", R.update_hist(h, rows) == 2 and R.update_hist(h, rows) == 0)
 
 
+def test_precip_calibration():
+    """calib.py: growth, station ratios, LOO choice, factors, per-hour pscale."""
+    print("\n== precipitation calibrated on the last snowfalls ==")
+    from variant_a import calib, forcing, imis
+    check("growth sums the rises only",
+          calib.growth({"d1": 10, "d2": 30, "d3": 25, "d4": 40}) == 35.0)
+    pts = [{"id": "st_A", "code": "AAA1", "net": "IMIS", "lat": 46.8, "lon": 9.8, "ref_elev": 2000}]
+    days = [f"2026-11-{d:02d}" for d in range(20, 26)]
+    meas = {"st_A": dict(zip(days, [0, 0, 30, 45, 44, 44]))}
+    rep = {"st_A": dict(zip(days, [0, 0, 20, 30, 29, 29]))}
+    rows = calib.station_ratios(pts, meas, rep)
+    check(f"ratio (45+5)/(30+5) with damping: {rows}",
+          len(rows) == 1 and abs(rows[0]["ratio"] - 50 / 35) < 0.01)
+    small = calib.station_ratios(pts, {"st_A": dict(zip(days, [0, 0, 3, 4, 4, 4]))},
+                                 {"st_A": dict(zip(days, [0, 0, 2, 3, 3, 3]))})
+    check("no ratio from a few cm of snow",
+          small == [])
+    # a consistent 30 % deficit across the network: global factor chosen
+    codes = [f"S{i:03d}" for i in range(40)]
+    R = [{"code": c, "lat": 46.0 + (i % 8) * 0.15, "lon": 6.5 + (i // 8) * 0.6, "elev": 1500 + 30 * i,
+          "ratio": 1.3 * (1.04 if i % 2 else 0.96), "holdout": imis.is_holdout(c)}
+         for i, c in enumerate(codes)]
+    mode, base, sk, err = calib.choose(R)
+    check(f"systematic deficit -> network factor: {mode} {base:.3f} {err}",
+          mode != "none" and 1.15 < base < 1.3)
+    # pure noise around 1: no correction
+    noise = [dict(r, ratio=(1.6 if i % 2 else 0.62)) for i, r in enumerate(R)]
+    mode2, base2, _, _ = calib.choose(noise)
+    check(f"noise -> no correction: {mode2} {base2:.3f}",
+          mode2 == "none" or abs(base2 - 1) < 0.05)
+    check("global mode: the network factor",
+          calib.factor_at(46.5, 8.0, 2000, R, 1.2, None) == 1.2)
+    f, so, sf = calib.forecast_factor({"t1": 5.0, "t2": 5.0}, {"t1": 4.0, "t2": 3.0}, 1.2)
+    check(f"forecast factor shrunk towards 1: {f:.3f}",
+          1.0 < f < 12 / 7 and so == 12.0 and sf == 7.0)
+    check("no forecast factor from drizzle",
+          calib.forecast_factor({"t1": 1.0}, {"t1": 0.5}, 1.0)[0] == 1.0)
+    h = {"time": ["t1", "t2", "t3"], "precipitation": [1.0, 2.0, None]}
+    out = forcing.apply_pscale(h, {"t1"}, 1.5, 0.8)
+    check(f"pscale per hour, measured x f_meas, forecast x f_fc: {out['precipitation']}",
+          out["precipitation"] == [1.5, 1.6, None] and h["precipitation"][0] == 1.0)
+    import tempfile
+    from datetime import datetime as _dt
+    with tempfile.TemporaryDirectory() as td:
+        f = calib.save_hs({"AAA1": {"2026-11-01": 10.0, "2026-11-30": 55.0}}, "2026/27",
+                          _dt(2026, 12, 4), Path(td) / calib.HS_FILE)
+        back = calib.load_hs(td, "2026/27")
+        check("carried IMIS snow height: old days dropped, season kept",
+              back == {"AAA1": {"2026-11-30": 55.0}} and calib.load_hs(td, "2027/28") == {})
+    ob = {"time": ["t1", "t2"], "precipitation": [0.4, None]}
+    check("measured precipitation hours",
+          forcing.measured_precip_hours(ob) == {"t1"})
+
+
 if __name__ == "__main__":
     for t in (test_forcing_starts_before_profile_date, test_covers_rejects_a_stale_smet,
               test_ini, test_timestamp_window, test_prof_start_derivation,
@@ -1806,7 +1860,7 @@ if __name__ == "__main__":
               test_imis_correction, test_season_state, test_advance_only, test_drift, test_gates, test_classifier_fixes, test_pack_roundtrip,
               test_rate_limit_backoff, test_precip_pattern, test_ski6_and_wind_classes,
               test_temperature_by_height, test_own_weather_first, test_orphan_points,
-              test_measured_forcing, test_station_runs):
+              test_measured_forcing, test_station_runs, test_precip_calibration):
         t()
     print("\nVARIANT A PIPELINE " + ("OK" if not FAILS else f"FAILED: {FAILS}"))
     sys.exit(1 if FAILS else 0)
