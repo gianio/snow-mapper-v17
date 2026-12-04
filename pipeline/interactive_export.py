@@ -10819,7 +10819,7 @@ function tvZoom(factor,anchorFrac){
 // the days -- when people ski -- get the space. The model still runs every
 // hour of the night (night snowfall, refreezing crusts, settling); only the
 // slider is drawn tighter there.
-const TL_NIGHT_W=0.35;let _tlC=null;
+const TL_NIGHT_W=0.2;let _tlC=null;
 function tlNightMs(ms){const st=sunTimes(Math.floor(ms/864e5)*864e5);if(!st)return false;return ms<st.rise||ms>st.set;}
 function tlCum(){if(_tlC&&_tlC.T===T)return _tlC.c;
   const c=new Float64Array(T+2),ms0=tMs(0);

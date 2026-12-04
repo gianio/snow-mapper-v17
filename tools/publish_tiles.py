@@ -119,19 +119,26 @@ def main():
         return 0
     man_f = exp / "manifest.json"
     man = json.loads(man_f.read_text())
-    import make_overview_pmtiles, tempfile
-    # built outside the export: the demo export is committed to git, the
-    # archives only go to the bucket
-    ov = Path(tempfile.mkdtemp(prefix="overview_"))
-    t0 = time.time()
-    n = make_overview_pmtiles.build(exp, ov)
-    print(f"tiles: {n} overview archives in {time.time() - t0:.0f} s", flush=True)
     dest = f"s3://{env['BUCKET']}/runs/{run}"
     # pre-rendered sharp tiles (tiles/worker/prerender.mjs), if any
     cache = Path(os.environ["TILES_CACHE_DIR"]) if os.environ.get("TILES_CACHE_DIR") else None
     sharp = {}
     if cache and (cache / "sharp.json").exists():
         sharp = json.loads((cache / "sharp.json").read_text())
+    # The overview archives (zoom 5-9) are only for an app without the
+    # pre-rendered pyramid: the tiles now go down to zoom 5 themselves, so
+    # building them (~14 min, ~660 R2 writes) is skipped then.
+    ov = None
+    if not sharp or os.environ.get("TILES_OVERVIEW", "").strip().lower() in ("1", "true", "yes"):
+        import make_overview_pmtiles, tempfile
+        # built outside the export: the demo export is committed to git, the
+        # archives only go to the bucket
+        ov = Path(tempfile.mkdtemp(prefix="overview_"))
+        t0 = time.time()
+        n = make_overview_pmtiles.build(exp, ov)
+        print(f"tiles: {n} overview archives in {time.time() - t0:.0f} s", flush=True)
+    else:
+        print("tiles: overview archives skipped (pre-rendered tiles reach zoom 5)", flush=True)
     for sub, src in (("pack", exp / "pack"), ("terrain", exp / "terrain"), ("overview", ov),
                      ("cache", cache if sharp else None)):
         if src is None:
