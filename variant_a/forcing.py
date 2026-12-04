@@ -596,7 +596,7 @@ def _lapsed(hourly, dz, precip_factor=1.0, z_ref=None, band_t=None):
 def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = None,
                          spinup_days=None, lead_days=None, workers=None, since=None,
                          precip_factor=None, ogd_dir=None, band_temps=None,
-                         archive_dir=None):
+                         archive_dir=None, obs=None):
     """One fetch per weather point, one lapse-rated .smet per run.
 
     `since`: earliest instant any run starts integrating (live mode: the
@@ -606,6 +606,11 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
     replace the Open-Meteo ones of the past days, height-corrected like OGD.
     `band_temps`: {weather_point_id: {band_elev: {time: (T, dz)}}} -- ICON-CH1
     2 m temperature from cells at the band's own height (elevtemp.py, live).
+    `obs`: {weather_point_id: hourly block} of measured hours (obs.py, live):
+    CombiPrecip precipitation and station temperature, humidity, wind and
+    radiation laid over everything else for the hours already past. In those
+    hours the band temperature follows the measured value (along the model's
+    profile), not the ICON-CH1 cell.
 
     Returns {weather_point_id: model_used} so the export can say what drove it.
     """
@@ -623,6 +628,9 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
           f"models {', '.join(config.FORCING_MODELS)} then archive")
 
     _OM["closed"], _OM["deadline"] = None, time.time() + FORCING_OM_BUDGET_S
+    from variant_a import obs as obs_mod
+    obs = obs or {}
+    meas_t, obs_n = {}, {}
 
     def one(w):
         cache = meteo_dir / f"{w['id']}.json"
@@ -630,6 +638,7 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
             try:
                 c = json.loads(cache.read_text())
                 if c.get("start") <= start and c.get("end") >= end and c.get("hourly"):
+                    meas_t[w["id"]] = set(c.get("meas_t") or [])
                     return w["id"], c["hourly"], c["model"], []
             except Exception:
                 pass
@@ -679,12 +688,22 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
             if n_ogd:
                 notes.append(f"OGD {od.get('model')} {n_ogd} h, dT {dT:+.1f} K")
                 m = f"{od.get('model')}+{m}" if m else str(od.get("model"))
+        ob = obs.get(w["id"])
+        tm = set()
+        if ob:
+            h, n_obs, tm = obs_mod.overlay(h, ob)
+            if n_obs:
+                notes.append("measured " + ", ".join(f"{k.split('_')[0]} {v} h" for k, v in n_obs.items()))
+                m = f"obs+{m}" if m else "obs"
+                for k, v in n_obs.items():
+                    obs_n[k] = obs_n.get(k, 0) + v
+        meas_t[w["id"]] = tm
         if _coverage(h) < config.FORCING_MIN_COVERAGE:
             notes.append(f"coverage {_coverage(h)*100:.0f}% with archive, OGD and Open-Meteo")
             h = None
         if h:
             cache.write_text(json.dumps({"start": start, "end": end, "model": m,
-                                         "hourly": h}))
+                                         "hourly": h, "meas_t": sorted(tm)}))
         return w["id"], h, m, notes
 
     used, failed = {}, []
@@ -703,6 +722,10 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
         bt_wp = band_temps.get(wid) or {}
         for r in by_wp.get(wid, []):
             bt = bt_wp.get(int(r["elev"]))
+            mt = meas_t.get(wid)
+            if bt and mt:
+                # measured hours: the station temperature, not the ICON cell
+                bt = {t: v for t, v in bt.items() if t not in mt}
             hh = _lapsed(h, r["elev"] - ref[wid], precip_factor.get(wid, 1.0),
                          z_ref=ref[wid], band_t=bt)
             stats["hours"] += sum(1 for v in hh["temperature_2m"] if v is not None)
@@ -736,6 +759,9 @@ def build_forcing_matrix(wps, runs, target_date, win, meteo_dir: Path | None = N
         failed = again
     from collections import Counter
     print(f"  forcing models used: {dict(Counter(used.values()))}")
+    if obs_n:
+        print("  measured weather (obs.py), point-hours: "
+              + ", ".join(f"{k} {v}" for k, v in sorted(obs_n.items())))
     if stats["hours"]:
         print(f"  temperature by height: {stats['profile'] / stats['hours']:.0%} of run-hours from the "
               f"model's own profile ({stats['cell'] / stats['hours']:.0%} from ICON-CH1 cells at the "

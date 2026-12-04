@@ -63,7 +63,15 @@ state.py     live: the snowpack of every run carried between cycles (GitHub arti
 matrix.py    advance the state to the window start, run the window, digest each .pro
 wind.py      drift (lee) / scour (windward) index per run from the point's wind
 terrain.py   horizon shade per cell for the window's dates; forest fraction (WorldCover)
+obs.py       live: the hours already past are MEASURED, not forecast -- CombiPrecip
+             (radar + gauges, 1 km, OGD) precipitation, SwissMetNet + IMIS temperature,
+             humidity, wind, SwissMetNet radiation, interpolated to each weather
+             point's height; the forecast continues from there (OBS_FORCING=0: off)
 imis.py      measured snow height: validation + slow precipitation correction
+station_runs.py  SNOWPACK at the ~127 IMIS snow stations, forced by their own
+             measurements with ENFORCE_MEASURED_SNOW_HEIGHTS (as SLF runs it), each
+             with its own carried snowpack -- the reference for layering, crusts and
+             surface the grid is compared against (held-out stations reported apart)
 gates.py     publish gates -- a failing cycle is not published, the last good one stays
 export.py    250 m PNG frames (zoomed out) + per-frame metric packs the app renders at
              terrain resolution (Terrarium tiles, ~30 m), shade/mask + forest rasters
