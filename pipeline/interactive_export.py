@@ -7717,32 +7717,23 @@ body.z-deep .va-hi canvas,body.z-deep .va-srv img,body.z-deep .va-srv canvas,bod
 .wc-pop .wc-media{cursor:zoom-in}
 .wc-pop .wc-zoom{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:13px;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;pointer-events:none}
 .wc-pop .wc-zoom svg{width:14px;height:14px}
-.wc-full{position:fixed;inset:0;z-index:20050;background:rgba(8,10,14,.92);display:flex;flex-direction:column;
-  padding:calc(env(safe-area-inset-top,0px) + 8px) 0 env(safe-area-inset-bottom,0px)}
-.wcf-hd{display:flex;align-items:center;gap:10px;padding:6px 12px 10px;color:#fff}
+.wc-full{position:fixed;inset:0;z-index:20050;background:#000;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) env(safe-area-inset-right,0px) calc(env(safe-area-inset-bottom,0px) + 10px) env(safe-area-inset-left,0px)}
+.wcf-hd{display:flex;align-items:center;gap:10px;padding:6px 12px 8px;color:#fff}
 .wcf-hd b{font:600 16px/1.2 var(--font);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wcf-hd small{font:400 12px/1.2 var(--font);opacity:.7;display:none}
-@media (min-width:600px){.wcf-hd small{display:block}}
 .wcf-hd button{flex:none;width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:24px;line-height:1;cursor:pointer}
-.wcf-media{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;overflow:hidden}
-.wcf-media iframe{width:100%;height:100%;border:0;background:#000}
-.wcf-media img{max-width:100%;max-height:100%;object-fit:contain}
-.wcf-hd .wcf-rot{width:auto;padding:0 12px;font:600 13px/1 var(--font);display:inline-flex;align-items:center;gap:6px}
-.wcf-hd .wcf-rot svg{width:16px;height:16px}
-/* upright phone: the picture as wide as the screen, in the middle; the
-   player's slider right under it -- not stretched over the whole height */
-@media (orientation:portrait){
-  .wc-full{background:#000}
-  .wcf-media iframe{height:calc(100vw * 9 / 16 + 64px);max-height:100%}}
-/* a phone held sideways: the whole length (the app itself stays upright, so
-   the player is turned by 90 degrees; the browser turns it by itself) */
-.wc-full.rot .wcf-media iframe,.wc-full.rot .wcf-media img{position:absolute;left:50%;top:50%;
-  width:var(--wcf-h,100vh)!important;height:var(--wcf-w,100vw)!important;max-width:none;max-height:none;
-  transform:translate(-50%,-50%) rotate(var(--wcf-a,90deg));object-fit:contain}
-@media (orientation:landscape) and (max-height:560px){
-  .wc-full{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:#000}
-  .wcf-hd{position:absolute;top:6px;right:6px;z-index:2;padding:0}
-  .wcf-hd b,.wcf-hd small,.wcf-hd .wcf-rot{display:none}}
+.wcf-seg{display:flex;gap:4px;margin:0 12px 10px;padding:3px;border-radius:999px;background:rgba(255,255,255,.1);align-self:flex-start}
+.wcf-seg button{border:0;background:none;color:rgba(255,255,255,.8);font:600 13px/1 var(--font);padding:8px 12px;border-radius:999px;cursor:pointer}
+.wcf-seg button.on{background:#fff;color:#111}
+.wcf-media{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+/* one picture, as wide as the screen, zoomable */
+.wcf-zoom{touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none}
+.wcf-zoom.zoomed{cursor:grab}
+.wcf-zoom img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:50% 50%;will-change:transform;pointer-events:none;-webkit-user-drag:none}
+/* the players: a window of their own (16:9 plus their slider), not stretched */
+.wcf-player{align-items:flex-start}
+.wcf-player iframe{width:100%;aspect-ratio:16/10;max-height:100%;border:0;background:#000;border-radius:12px}
+.wcf-hint{color:rgba(255,255,255,.6);font:500 12px/1.3 var(--font);text-align:center;padding:8px 16px 0}
 /* the layer icon as large as the side buttons; its scale folds out below */
 #miniLegend,#mapFabs #miniLegend,body.desk #mapFabs #miniLegend{width:36px!important;height:36px!important;max-width:36px!important}
 #miniLegend #mlName{height:36px!important}#miniLegend #mlName svg{width:18px!important;height:18px!important}
@@ -8209,15 +8200,6 @@ body:has(#wcSheet) #bottomPanel,body:has(#wcSheet) #tabBar{opacity:0;pointer-eve
 .cd-hsh{padding:4px 12px 10px;color:var(--fg2,#555)}.cd-hsh em,.cd-hsh i{font:500 11px/1 var(--font)}
 .cd-note{font-size:12px;color:var(--fg2,#555);margin:8px 2px 14px}
 :root[data-theme="dark"] .cd-hs{background:rgba(255,255,255,.06)}
-/* webcam full screen on a phone: picture in the middle on black, turn hint */
-.wc-full{background:#000!important}
-.wcf-turn{align-self:center;margin:12px auto calc(16px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:10px;
-  padding:10px 16px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#fff;font:600 14px/1.2 var(--font);cursor:pointer}
-.wcf-turn svg{width:22px;height:22px;flex:none;animation:wcfTurn 2.4s ease-in-out infinite}
-@keyframes wcfTurn{0%,30%{transform:rotate(0)}55%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
-.wc-full.rot .wcf-turn{display:none}
-@media (orientation:landscape){.wcf-turn{display:none}}
-@media (prefers-reduced-motion:reduce){.wcf-turn svg{animation:none}}
 /* the page itself never zooms (double tap, pinch outside the map, focusing
    a small text field on iOS); the map keeps its own pinch zoom */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -14527,7 +14509,7 @@ function wcIsNight(){try{const d=zLocal(Date.now()),h=d.getUTCHours()+d.getUTCMi
   half=dayLenH(doy)/2;return h<12.5-half+0.3||h>12.5+half-0.3;}catch(e){return false;}}
 function wcPopMedia(c,mode){
   if(mode==='auto')mode=wcIsNight()&&c.dimg?'daylight':'img';
-  if((mode==='day'&&c.player)||(mode==='month'&&c.month))return '<iframe class="wc-frame" src="'+escapeHtml(mode==='month'?c.month:c.player)+'" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+(mode==='month'?' – 30 Tage':' – 24 h')+'"></iframe>';
+  if((mode==='day'&&c.player)||(mode==='month'&&c.month))return '<iframe class="wc-frame" src="'+escapeHtml(mode==='month'?c.month:c.player)+'" loading="lazy" allow="autoplay" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+(mode==='month'?' – 30 Tage':' – 24 h')+'"></iframe>';
   const s=mode==='daylight'?(c.dimg||c.img):(c.img||c.dimg);
   return s?'<img src="'+escapeHtml(s)+'" alt="">':'<div class="wc-img"></div>';}
 const _wcPop={};
@@ -14548,43 +14530,59 @@ async function wcPeek(id,mk,title){if(!document.body.classList.contains('desk')|
   if(!mk.getTooltip())mk.bindTooltip(html(null),{direction:'top',offset:[0,-16],className:'wc-tipw',opacity:1});
   mk.openTooltip();const src=await wcThumb(id);
   if(mk.getTooltip()&&!mk.isPopupOpen()){mk.setTooltipContent(html(src));}}
-// A tap on the preview: the camera full screen with Windy's 24 h player and
-// its time slider (the latest picture where there is no player); × or Esc closes
-function wcFull(id){const c=_wcPop[id];if(!c)return;wcFullClose();
+// A tap on the preview: ONE picture over the whole screen, upright -- no
+// turning the phone: pinch (or wheel / double tap) to zoom into it and drag
+// to look around. The 24 h / 30 day players come in a window of their own
+// size underneath the same header; never the player's own full-screen mode
+// (on a phone it stacked the frames over each other, see 5.12.).
+function wcFullModes(c){return [['img','Jetzt',!!(c.big||c.img)],['daylight','Tag',!!(c.dbig||c.dimg)],['day','24 h',!!c.player],['month','30 Tage',!!c.month]].filter(m=>m[2]);}
+function wcFull(id,mode){const c=_wcPop[id];if(!c)return;wcFullClose();
+  const ms=wcFullModes(c);if(!ms.length)return;
+  if(!mode||!ms.some(m=>m[0]===mode))mode=(wcIsNight()&&(c.dbig||c.dimg))?'daylight':ms[0][0];
   const el=document.createElement('div');el.id='wcFull';el.className='wc-full';el.setAttribute('role','dialog');el.setAttribute('aria-label',c.t);
-  // no fullscreen for the player itself: its own full-screen mode showed the
-  // picture twice on a phone; this view is the full screen
-  const media=c.player?'<iframe src="'+escapeHtml(c.player)+'" allow="autoplay" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+' – 24 h"></iframe>'
-    :'<img src="'+escapeHtml(c.img||c.dimg||'')+'" alt="">';
-  el.innerHTML='<div class="wcf-hd"><b>'+escapeHtml(c.t)+'</b><small>'+(c.player?'Letzte 24 Stunden · Zeitregler im Player':'Aktuelles Bild')+'</small>'
-    +(isMobile?'<button type="button" class="wcf-rot" onclick="wcFullRot()" aria-label="Quer anzeigen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 3h8M12 3v2"/></svg>Quer</button>':'')
-    +'<button type="button" onclick="wcFullClose()" aria-label="Schliessen">×</button></div><div class="wcf-media">'+media+'</div>'
-    // upright phone: the picture in the middle on black, and a hint to turn
-    +(isMobile?'<button type="button" class="wcf-turn" onclick="wcFullRot()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 0 1 4-5M21 15a9 9 0 0 1-4 5"/><path d="M3 4v5h5M21 20v-5h-5"/></svg><span>Handy um 90° drehen für das ganze Bild</span></button>':'');
-  el.onclick=e=>{if(e.target===el)wcFullClose();};document.body.appendChild(el);document.body.classList.add('wcf-open');try{haptic(4);}catch(e){}
-  wcFullTilt();}
-// sideways on a phone: the app stays upright, so the player is turned here --
-// by the button, or by the phone's own tilt where the motion sensor answers
-let _wcfTilt=null,_wcfMan=null;
-function wcFullApply(a){const el=document.getElementById('wcFull');if(!el)return;
-  const m=el.querySelector('.wcf-media');if(!m)return;
-  if(!a){el.classList.remove('rot');return;}
-  el.style.setProperty('--wcf-a',a+'deg');el.style.setProperty('--wcf-w',m.clientWidth+'px');el.style.setProperty('--wcf-h',m.clientHeight+'px');
-  el.classList.add('rot');}
-function wcFullRot(){const el=document.getElementById('wcFull');if(!el)return;
-  _wcfMan=el.classList.contains('rot')?0:90;wcFullApply(_wcfMan);}
-function wcFullTilt(){_wcfMan=null;
-  if(!isMobile||matchMedia('(orientation:landscape)').matches)return;
-  const on=()=>{if(_wcfTilt)return;_wcfTilt=e=>{if(_wcfMan!=null||e.gamma==null)return;
-      // gamma: left/right tilt; held sideways it passes about +-60 degrees
-      const g=e.gamma,b=Math.abs(e.beta||0),side=Math.abs(g)>55&&b<50;
-      wcFullApply(side?(g>0?90:-90):0);};
-    addEventListener('deviceorientation',_wcfTilt);};
-  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')
-      DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')on();}).catch(()=>{});
-    else on();}catch(e){}}
-function wcFullClose(){const el=document.getElementById('wcFull');if(el)el.remove();document.body.classList.remove('wcf-open');
-  if(_wcfTilt){removeEventListener('deviceorientation',_wcfTilt);_wcfTilt=null;}}
+  el.dataset.id=id;
+  el.innerHTML='<div class="wcf-hd"><b>'+escapeHtml(c.t)+'</b><button type="button" onclick="wcFullClose()" aria-label="Schliessen">×</button></div>'
+    +'<div class="wcf-seg" role="group" aria-label="Ansicht">'+ms.map(m=>'<button type="button" data-m="'+m[0]+'" onclick="wcFullMode(\''+escapeHtml(String(id))+'\',\''+m[0]+'\')">'+m[1]+'</button>').join('')+'</div>'
+    +'<div class="wcf-media"></div><small class="wcf-hint"></small>';
+  document.body.appendChild(el);document.body.classList.add('wcf-open');try{haptic(4);}catch(e){}
+  wcFullMode(id,mode,true);}
+function wcFullMode(id,mode,quiet){const el=document.getElementById('wcFull'),c=_wcPop[id];if(!el||!c)return;
+  el.querySelectorAll('.wcf-seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  const box=el.querySelector('.wcf-media'),hint=el.querySelector('.wcf-hint');
+  if(mode==='day'||mode==='month'){
+    box.className='wcf-media wcf-player';
+    box.innerHTML='<iframe src="'+escapeHtml(mode==='month'?c.month:c.player)+'" allow="autoplay" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+'"></iframe>';
+    hint.textContent=mode==='month'?'Letzte 30 Tage · Zeitregler im Player':'Letzte 24 Stunden · Zeitregler im Player';}
+  else{const src=mode==='daylight'?(c.dbig||c.dimg||c.big||c.img):(c.big||c.img||c.dbig||c.dimg);
+    box.className='wcf-media wcf-zoom';
+    box.innerHTML='<img src="'+escapeHtml(src||'')+'" alt="" draggable="false">';
+    hint.textContent=(mode==='daylight'?'Letztes Bild bei Tageslicht':'Aktuelles Bild')+' · mit zwei Fingern zoomen, ziehen zum Verschieben, Doppeltipp = Zoom';
+    wcZoomInit(box);}
+  if(!quiet)try{haptic(3);}catch(e){}}
+// pinch / pan / double tap / wheel on one picture (the page's own pinch zoom
+// is blocked app-wide, so this is done by hand with pointer events)
+function wcZoomInit(box){const img=box.querySelector('img');if(!img)return;
+  let k=1,tx=0,ty=0,pts=new Map(),start=null,lastTap=0;
+  const clamp=()=>{const w=box.clientWidth,h=box.clientHeight,iw=img.offsetWidth*k,ih=img.offsetHeight*k;
+      const mx=Math.max(0,(iw-w)/2),my=Math.max(0,(ih-h)/2);tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-my,Math.min(my,ty));};
+  const draw=()=>{clamp();img.style.transform='translate('+tx+'px,'+ty+'px) scale('+k+')';box.classList.toggle('zoomed',k>1.01);};
+  // zoom about a point (px,py relative to the box centre)
+  const zoomAt=(nk,px,py)=>{nk=Math.max(1,Math.min(8,nk));const f=nk/k;tx=px-(px-tx)*f;ty=py-(py-ty)*f;k=nk;draw();};
+  const rel=e=>{const r=box.getBoundingClientRect();return [e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2];};
+  box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,rel(e));
+    if(pts.size===2){const [a,b]=[...pts.values()];start={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,k,tx,ty,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
+    else if(pts.size===1){start={p:rel(e),tx,ty};
+      const now=Date.now();if(now-lastTap<300){const p=rel(e);k>1.01?(k=1,tx=0,ty=0,draw()):zoomAt(3,p[0],p[1]);lastTap=0;}else lastTap=now;}};
+  box.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,rel(e));
+    if(pts.size>=2&&start&&start.d){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+      const nk=Math.max(1,Math.min(8,start.k*d/start.d)),f=nk/start.k;
+      k=nk;tx=c[0]-(start.c[0]-start.tx)*f;ty=c[1]-(start.c[1]-start.ty)*f;draw();}
+    else if(pts.size===1&&start&&start.p&&k>1.01){const p=rel(e);tx=start.tx+p[0]-start.p[0];ty=start.ty+p[1]-start.p[1];draw();}};
+  const up=e=>{pts.delete(e.pointerId);if(pts.size===1){const p=[...pts.values()][0];start={p,tx,ty};}else if(!pts.size)start=null;};
+  box.onpointerup=up;box.onpointercancel=up;
+  box.onwheel=e=>{e.preventDefault();const p=rel(e);zoomAt(k*Math.exp(-e.deltaY*0.0022),p[0],p[1]);};
+  img.onload=draw;draw();}
+function wcFullClose(){const el=document.getElementById('wcFull');if(el)el.remove();document.body.classList.remove('wcf-open');}
 addEventListener('keydown',e=>{if(e.key==='Escape')wcFullClose();});
 // ── phone: the webcam preview as a bottom sheet ──
 function wcSheetOpen(id,mk,title){wcSheetClose(true);
@@ -14609,7 +14607,8 @@ async function wcPreview(id,mk){
     const loc=w.location||{},upd=w.lastUpdatedOn?new Date(w.lastUpdatedOn):null;
     const when=upd?new Intl.DateTimeFormat(LOCALE(),{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).format(upd):'';
     const link=(w.urls&&(w.urls.detail||w.urls.provider))||('https://www.windy.com/webcams/'+id);
-    const c=_wcPop[id]={t:w.title||'Webcam',img:imc.preview||imc.thumbnail||null,dimg:imd.preview||imd.thumbnail||null,player:typeof day==='string'?day:null,month:typeof month==='string'?month:null};
+    const c=_wcPop[id]={t:w.title||'Webcam',img:imc.preview||imc.thumbnail||null,dimg:imd.preview||imd.thumbnail||null,
+      big:imc.full||imc.preview||imc.thumbnail||null,dbig:imd.full||imd.preview||imd.thumbnail||null,player:typeof day==='string'?day:null,month:typeof month==='string'?month:null};
     const def=wcDef(),eid=escapeHtml(String(id));
     mk.setPopupContent('<div class="wc-pop"><div class="wc-media" id="wcm-'+eid+'" role="button" tabindex="0" aria-label="Webcam gross – letzte 24 Stunden" onclick="wcFull(\''+eid+'\')">'+wcPopMedia(c,def)+'<span class="wc-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span></div>'
       // M3 segmented button: what to show; the choice becomes the default
@@ -14668,7 +14667,7 @@ async function wcDetails(ids){if(!ids.length)return [];
 // kind: true/'day' = 24 h timelapse, 'live' = live stream (where the camera
 // has one, else its player says so), anything else = the latest picture
 function wcMedia(c,kind){const src=kind==='live'?(c.live||c.player):(kind===true||kind==='day')?c.player:null;
-  return src?'<iframe src="'+escapeHtml(src)+'" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+'"></iframe>'
+  return src?'<iframe src="'+escapeHtml(src)+'" loading="lazy" allow="autoplay" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+'"></iframe>'
     :(c.img?'<img src="'+escapeHtml(c.img)+'" alt="" loading="lazy">':'<div class="wcv-noimg">kein Bild</div>');}
 function wcCap(c){return '<div class="wcv-cap"><span>'+escapeHtml(c.t)+'</span>'+(c.alt!=null?'<em>'+c.alt+' m</em>':'')+'</div>';}
 // without favourites the screen starts with the cameras around you
