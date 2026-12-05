@@ -61,6 +61,15 @@ js = (ROOT / "pipeline" / "interactive_export.py").read_text()
 check("the app engine reads them instead of fixed numbers",
       "dfl('SK_DENSE_MAX',180)" in js and "dfl('SK_SCOUR_PW',15)" in js and "dfl('SK_CRUST_PW',10)" in js)
 
+import re as _re  # noqa: E402
+from variant_a import export as X  # noqa: E402
+jb = _re.search(r"E\.DENS_B=\[([^\]]*)\]", js)
+check("density steps: pipeline frames and app engine use the same limits",
+      jb is not None and [float(v) for v in jb.group(1).split(",")] == [float(v) for v in X.DENS_STEPS])
+img = X._rgba_density(np.array([[150.0, 250.0, 320.0, 0.0]]), np.ones((1, 4), bool))
+check("density frame in steps: pulvrig blue, gesetzt green-yellow, hart orange, no snow clear",
+      img[0, 0, 2] > img[0, 0, 0] and img[0, 2, 0] > 200 and img[0, 3, 3] == 0, str(img[0].tolist()))
+
 # ── calibration recovers a known threshold ──────────────────────────────
 # truth: powder where the loose top is >= 5 cm AND the surface below 140 kg/m3
 rng = np.random.default_rng(4)

@@ -11734,6 +11734,9 @@ function vaPalApply(m){
       if(e._o[0]!==nw[0]||e._o[1]!==nw[1]||e._o[2]!==nw[2])L._recolor=true;
       e[1]=[nw[0],nw[1],nw[2]];src.push([e._o,+id]);}
     L._src=src;}
+  // density frames before the steps: a green-to-red ramp of the surface
+  // density -- recoloured on load into the density map's steps (vaRecolorUrl)
+  {const D=m.layers.density;if(D&&!D.steps)D._recolor=true,D._ramp=D.range||[100,450];}
   // "Nur Pulver": the same six classes with everything but powder cleared,
   // so the map answers one question at a glance.
   const S6=m.layers.ski6;
@@ -11749,6 +11752,12 @@ const vaRecolorC=new Map();let vaRcCv=null;
 async function vaRecolorUrl(u,key){
   const L=vaMan&&vaMan.layers[key],hm=key===vaKey?vaHideMask():0;if(!L||(!L._recolor&&!hm))return u;
   const ck=key+'|'+hm+'|'+u;if(vaRecolorC.has(ck))return vaRecolorC.get(ck);
+  if(L._ramp){const img=await vaImgBytes(u.split("#")[0]),d=img.rgba,r=L._ramp,B=[100,140,180,220,260,300,350,400];
+    for(let o=0;o<d.length;o+=4){if(d[o+3]<4)continue;
+      // invert the ramp: red rises to 255 over the lower half, green falls over the upper
+      const x=d[o]<250?d[o]/510:1-d[o+1]/510,v=r[0]+x*(r[1]-r[0]);let j=0;while(j<B.length&&v>=B[j])j++;
+      const id=j+1,c=((hm>>id)&1)?VA_OFF:VA_DENS_C[id];d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=c.length>3?c[3]:200;}
+    return vaRcPut(img,d,ck);}
   const img=await vaImgBytes(u.split("#")[0]),d=img.rgba,pal=(L._src||[]).map(([o,id])=>[o,!id?[0,0,0,0]:((hm>>id)&1)?VA_OFF:(VA_PALETTE[key]||VA_VPAL[key])[id]]);
   const lut=new Map(),OLD6=key==='ski6'&&!((hm>>11)&1)?VA_PALETTE.ski6[11]:null;
   // forest-faded pixels are a shade off the table: nearest original colour
@@ -11760,11 +11769,14 @@ async function vaRecolorUrl(u,key){
       // staggered dots the device tiles draw (every third pixel, offset rows)
       if(n===OLD6){const i=o>>2,px=i%img.w,py=(i/img.w)|0;
         if(py%3===0&&(px+(py%6?0:1))%3===0){d[o]=n[0]*.7;d[o+1]=n[1]*.7;d[o+2]=n[2]*.7;}}}}
+  return vaRcPut(img,d,ck);
+}
+async function vaRcPut(img,d,ck){
   if(!vaRcCv)vaRcCv=document.createElement('canvas');
   const cv=vaRcCv;cv.width=img.w;cv.height=img.h;
   cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.buffer,d.byteOffset,d.length),img.w,img.h),0,0);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));cv.width=1;cv.height=1;
-  if(!blob)return u;
+  if(!blob)return ck.slice(ck.indexOf('|',ck.indexOf('|')+1)+1);
   const bu=URL.createObjectURL(blob);vaRecolorC.set(ck,bu);
   if(vaRecolorC.size>8){const it=vaRecolorC.entries().next().value;vaRecolorC.delete(it[0]);try{URL.revokeObjectURL(it[1]);}catch(e){}}
   return bu;
@@ -12170,8 +12182,10 @@ function vaHiEngine(){
     if(layer==='density'){
       // the band chosen at the side (0-20 / 20-40 / 40-60 cm below the
       // surface); an older pack without the bands: the surface density
+      // only where there is snow to speak of (classify.DENS_HS_MIN): no
+      // density wash over bare valleys
       var d=E.densAt(m);
-      if(!(d>0)){out[0]=out[1]=out[2]=out[3]=0;return;}
+      if(!(d>0)||!(m[E.mi.total_hs_cm]>=5)){out[0]=out[1]=out[2]=out[3]=0;return;}
       var j=0;while(j<E.DENS_B.length&&d>=E.DENS_B[j])j++;
       E.cls=j+1;var dc=E.DENS_C[j+1];out[0]=dc[0];out[1]=dc[1];out[2]=dc[2];out[3]=dc[3];return;
     }
@@ -12205,7 +12219,7 @@ function vaHiEngine(){
     out[0]=c[0];out[1]=c[1];out[2]=c[2];out[3]=c[3];
   };
   E.metsFor=function(layer){
-    var x=E.mi,names=layer==='density'?['surface_density'].concat(x[E.DENS_K[E.densBand|0]]!=null?[E.DENS_K[E.densBand|0]]:[])
+    var x=E.mi,names=layer==='density'?['surface_density','total_hs_cm'].concat(x[E.DENS_K[E.densBand|0]]!=null?[E.DENS_K[E.densBand|0]]:[])
       :(layer==='ski6'||layer==='powder')?['total_hs_cm','powder_depth_cm','crust_thick_cm','surface_density','surface_lw','soft_top_cm','mf_base_cm','refrozen'].concat(x.powder_facet!=null?['powder_facet']:[]).concat(x.wind_scour!=null?['wind_scour']:[])
       :layer==='wind'?['total_hs_cm','drift_load','wind_scour']
       :layer==='simple'
