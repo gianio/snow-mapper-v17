@@ -190,13 +190,19 @@ snow_type:
   rf_map:
     # Kartenklasse aus der Oberflaechen-Korrektur (surface_rf, rf_*): 1 = an,
     # 0 = nur die Regeln oben. Pulverstufe, Sulz und gesetzt bleiben aus den
-    # Regeln (classify.ski6_rf). Beleg: snow-research-2, hindcast/kartenklasse.py.
-    RF_MAP: 0.0
-    # Entscheidungsgewichte je Klasse auf den kalibrierten Wahrscheinlichkeiten
-    RF_W_POWDER: 1.0
-    RF_W_CRUST: 1.0
-    RF_W_WET: 1.0
-    RF_W_HARD: 1.0
-    RF_W_FACETED: 1.0
-    RF_W_THIN: 1.0
+    # Regeln (classify.ski6_rf). Beleg: snow-research-2, hindcast/kartenklasse.py,
+    # ML-Pilot 47571708424: 3713 SLF-Profile, 4 Winter, jeder einmal Test.
+    # Gegen die Regeln allein: Treffer 0.434 -> 0.488 (+5.4 [+3.7, +7.2] Punkte),
+    # balanciert ohne "none" 0.386 -> 0.488 (+10.1 [+8.0, +12.2]); kantig 40 -> 45 %,
+    # hart 4 -> 13 %, nass 36 -> 52 %, aber Kruste 58 -> 35 % (Kaelte-Krusten 38 -> 19 %).
+    RF_MAP: 1.0
+    # Entscheidungsgewichte je Klasse auf den kalibrierten Wahrscheinlichkeiten:
+    # geometrisches Mittel der je Testwinter nur aus den Trainingswintern
+    # bestimmten Faktoren (Treffer dort hoechstens 3 Punkte unter ungewichtet)
+    RF_W_POWDER: 0.59
+    RF_W_CRUST: 0.64
+    RF_W_WET: 1.54
+    RF_W_HARD: 0.64
+    RF_W_FACETED: 1.29
+    RF_W_THIN: 1.67
     RF_W_NONE: 1.0
