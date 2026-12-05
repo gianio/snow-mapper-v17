@@ -150,6 +150,27 @@ HISTORICAL_FORECAST_URL = "https://historical-forecast-api.open-meteo.com/v1/for
 FORCING_FAR_MODEL = "icon_seamless"
 FORCING_MIN_COVERAGE = 0.95        # share of hours a model must actually fill
 
+# Incoming longwave (forcing._ilwr): computed hour by hour from the model's total
+# cloud cover (Dilley clear sky + Unsworth cloud, as the ini's generators) instead
+# of MeteoIO's cloud guessed from shortwave, which has none at night. The cloud
+# effect is damped by ILWR_CLOUD_K; slopes also see warm terrain (TERRAIN_LW).
+# Checked against 2'069 SLF observer profiles, winters 2024/25 + 2025/26
+# (snow-research-2, part C): snow surface too cold by 5.9 degC with the old
+# forcing, 4.1 degC with k 0.8 + terrain; MAE -1.5 degC, 10 cm -0.6 degC, surface
+# class hit rate +5 points. Station check (37 SwissMetNet stations >= 1500 m):
+# k 0.7..0.9 brackets zero bias / lowest error. Hours without cloud cover (the
+# MeteoSwiss archive does not keep it) stay nodata: MeteoIO generates them as before.
+ILWR_FROM_CLOUD = os.environ.get("ILWR_FROM_CLOUD", "1") != "0"
+ILWR_CLOUD_K = float(os.environ.get("ILWR_CLOUD_K", "0.8"))
+TERRAIN_LW = os.environ.get("TERRAIN_LW", "1") != "0"
+# Forecast precipitation times this where nothing better is known: the warmer,
+# more realistic surface above settles and melts more, and the same profiles
+# then showed the model forecast short of snow (HS -16 cm at x1.0, -9 at x1.1,
+# -2 at x1.2). Live, calib.py's per-point factors replace it (they already
+# compare the forecast with the corrected CombiPrecip), and measured hours are
+# never scaled by it. PRECIP_BASE_FACTOR=1 switches it off.
+PRECIP_BASE_FACTOR = float(os.environ.get("PRECIP_BASE_FACTOR", "1.2"))
+
 # The popup profile shows the top of the pack at fine resolution rather
 # than the whole column coarsely; see profiles.resample.
 PROFILE_TOP_CM = 60
