@@ -121,6 +121,8 @@ PACK_METS = [  # (metric, byte = clip(round(value * mul), 0, 255))
     ("sh_surface", 255.0), ("weak_layer_depth_cm", 4.0), ("drift_load", 255.0),
     ("wind_scour", 255.0), ("soft_top_cm", 10.0), ("mf_base_cm", 4.0), ("refrozen", 255.0),
     ("powder_facet", 255.0), ("sun_crust", 255.0),
+    # density map: mean density of the top 0-20 / 20-40 / 40-60 cm, 4 kg/m3 steps
+    ("dens_0_20", 0.25), ("dens_20_40", 0.25), ("dens_40_60", 0.25),
     # surface correction: probability per class, 1 byte each (0.4 % steps)
     ("rf_powder", 255.0), ("rf_crust", 255.0), ("rf_wet", 255.0), ("rf_hard", 255.0),
     ("rf_faceted", 255.0), ("rf_thin", 255.0), ("rf_none", 255.0),
@@ -193,7 +195,7 @@ def export_pack(out_dir: Path, runs, results, layer_ts, wps, grid, shade, mets, 
             "S_CRUST_TRACE", "S_THIN_CRUST", "S_CARRY", "S_WET_LWC",
             "SK_POWDER_MIN", "SK_THIN_POWDER_HS", "SK_P1", "SK_P2", "SK_P3", "SK_P4", "SK_WET_LWC", "WD_STRONG",
             "SOFT_LWC", "SULZ_LWC_MAX", "SULZ_SOFT_MIN", "SULZ_SOFT_MAX", "SULZ_BASE_MIN",
-            "SK_FACET_SHARE", "SK_DENSE_MAX", "SK_SCOUR_PW", "SK_CRUST_PW", "MF_CRUST_DENSITY_MIN",
+            "SK_FACET_SHARE", "SK_DENSE_MAX", "SK_HARD_DENS", "SK_SCOUR_PW", "SK_CRUST_PW", "MF_CRUST_DENSITY_MIN",
             "CRUST_DENSITY_MIN", "TOP_MELT_CM", "SUN_MELT_LW", "SUN_BURY_CM", "SUN_DAYS")},
         "grid": {"crs": "EPSG:21781", "xll": grid.xll, "yll": grid.yll, "cs": grid.cs,
                  "nr": grid.nr, "nc": grid.nc},

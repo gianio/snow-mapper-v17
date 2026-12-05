@@ -68,6 +68,15 @@ check('wind (Triebschnee) agrees with the pipeline', wd / N >= 0.985, (100 * wd 
   const px2 = E.render({ z, x, y, size: 256, layer: 'density', tkey: 'k', tz: z, tx: x, ty: y, tbytes: tb });
   let p2 = 0; for (let i = 3; i < px2.length; i += 4) if (px2[i]) p2++;
   check('density layer renders too', p2 > 1000, p2 + ' px');
+  // depth bands: "density@2" is the 40-60 cm band, the band resets afterwards
+  const px3 = E.render({ z, x, y, size: 256, layer: 'density@2', tkey: 'k', tz: z, tx: x, ty: y, tbytes: tb });
+  check('density band key is read and the tile has the right size', px3.length === px2.length && E.densBand === 2, 'band ' + E.densBand);
+  E.render({ z, x, y, size: 16, layer: 'density', tkey: 'k', tz: z, tx: x, ty: y, tbytes: tb });
+  check('plain "density" is the top band again', E.densBand === 0);
+  // density steps: 150 pulvrig (class 3), 250 gesetzt (5), 320 hart (7)
+  const mm = new Float64Array(E.nm), col = [0, 0, 0, 0], cls = [];
+  [150, 250, 320].forEach(d => { mm.fill(0); mm[E.mi.surface_density] = d; if (E.mi.dens_0_20 != null) mm[E.mi.dens_0_20] = d; E.color('density', mm, col); cls.push(E.cls); });
+  check('density classes split at 180 / 300 kg/m3', cls[0] <= 3 && cls[1] >= 4 && cls[1] <= 6 && cls[2] >= 7, cls.join(','));
 }
 // precipitation pattern: same scaling as variant_a/precip.apply()
 {

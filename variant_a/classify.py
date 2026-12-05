@@ -345,6 +345,11 @@ def assess_ski_quality(ts):
         "top_lw":          0.0,   # most liquid water [%] in the top TOP_MELT_CM: the
                                   # sun warms the snow a few cm deep (shortwave
                                   # penetrates), so a slope melts under a dry top
+        # mean density [kg/m3] of the snow 0-20, 20-40 and 40-60 cm below the
+        # surface (thickness-weighted; 0 where the pack does not reach)
+        "dens_0_20":       0.0,
+        "dens_20_40":      0.0,
+        "dens_40_60":      0.0,
         "powder_facet":    0.0,   # share (0-1) of the loose top made of facets,
                                   # depth hoar or surface hoar (FC/DH/SH): old
                                   # loose snow, not fresh powder
@@ -390,6 +395,8 @@ def assess_ski_quality(ts):
     result["surface_grain"]    = surf_grain
     result["sh_surface"]       = 1.0 if surf_grain == 6 else 0.0
     result["weak_layer_depth_cm"] = _buried_weak_depth(heights, thicks, grain, total_hs)
+    for key, a, b in DENS_BANDS:
+        result[key] = depth_band_density(heights, thicks, density, total_hs, a, b)
     result["soft_top_cm"], result["mf_base_cm"] = _corn_layers(thicks, lw, grain, density, hardness)
     d, tl = 0.0, 0.0
     for i in range(n - 1, -1, -1):
@@ -1001,11 +1008,11 @@ def classify_simple(hs, powder, crust, sdens, slw, sh=None, drift=None, scour=No
 # exports; class 5 was "> 20 cm" there and is "20-30 cm" now. The thin cover
 # took the next one after that (10).
 SKI6_LABELS = ["none", "hard", "crust", "powder_0_10", "powder_10_20", "powder_20_30", "corn", "wet",
-               "powder_30_40", "powder_gt_40", "thin_cover", "loose_faceted"]
+               "powder_30_40", "powder_gt_40", "thin_cover", "loose_faceted", "settled"]
 SKI6_DE = ["kein / wenig Schnee", "durchgehend hart", "Kruste", "Pulver 0–10 cm",
            "Pulver 10–20 cm", "Pulver 20–30 cm", "Sulz (aufgefirnt)", "nass / faul",
            "Pulver 30–40 cm", "Pulver > 40 cm", "dünne Schneedecke (< 20 cm)",
-           "Lockerer Altschnee (kantig)"]
+           "Lockerer Altschnee (kantig)", "gesetzt / kompakt"]
 # Powder in the SLF snow-depth colours of the Neuschnee / Schneehöhe layers
 # (White Risk snow-map colours: mint .. green .. blue, the class's band); the surfaces you would
 # rather avoid are the warm/neutral ones: cool grey for hard, muted coral
@@ -1022,9 +1029,28 @@ SKI6_RGBA = {0: (0, 0, 0, 0),
              # thin cover: the frames colour it by depth with a dot grid
              # (export._thin_hatch); this is the plain fallback
              8: (80, 148, 177, 240), 9: (48, 110, 171, 240), 10: (214, 211, 204, 235),
-             11: (164, 148, 214, 225)}
+             11: (164, 148, 214, 225),
+             # settled / compact: no powder, no crust, not hard yet -- a light
+             # cool blue-grey between powder and the slate of "hart"
+             12: (186, 200, 218, 215)}
 SK_POWDER_MIN = 5.0      # cm -- less loose snow than this skis like what is under it (was 2)
 SK_DENSE_MAX = 180.0     # kg/m3 -- a denser surface is settled or wind-packed, not powder
+DENS_BANDS = (("dens_0_20", 0.0, 20.0), ("dens_20_40", 20.0, 40.0), ("dens_40_60", 40.0, 60.0))
+
+
+def depth_band_density(heights, thicks, density, total_hs, a, b):
+    """Thickness-weighted mean density of the snow between a and b cm below
+    the surface; 0 when the pack does not reach a."""
+    h = np.asarray(heights, float); t = np.asarray(thicks, float); d = np.asarray(density, float)
+    top = total_hs - h                    # depth of each layer's upper face
+    bot = top + t                         # ... and of its lower face
+    w = np.clip(np.minimum(bot, b) - np.maximum(top, a), 0.0, None)
+    sw = float(w.sum())
+    return float((w * d).sum() / sw) if sw > 0.5 else 0.0
+
+
+SK_HARD_DENS = 300.0     # kg/m3 -- no powder, no crust: below this "gesetzt / kompakt"
+                         # (12, still grippy), from here on (or wind-scoured) hard (1)
 SK_SCOUR_PW = 15.0       # cm -- wind-scoured slopes with less loose snow are pressed
 SK_CRUST_PW = 10.0       # cm -- less on a carrying crust is "Pulver auf Harsch" = Kruste
 SK_THIN_POWDER_HS = 3.0  # cm -- early season: a cover thinner than THIN_COVER_HS
@@ -1055,6 +1081,12 @@ def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=
     cr = np.asarray(crust, float); sd = np.asarray(sdens, float); lw = np.asarray(slw, float)
     lab = np.ones(hs.shape, np.uint8)                       # hart
     lab[(cr >= CRUST_FINE) | (sd >= ICE_DENSITY_MIN)] = 2   # Kruste / Eis
+    # neither powder nor crust: settled / compact while the surface is not
+    # dense yet and the wind has not scoured it, else hard
+    st = (lab == 1) & (sd < SK_HARD_DENS)
+    if scour is not None:
+        st &= ~(np.asarray(scour, float) >= WIND_MIN)
+    lab[st] = 12
     p = pw >= SK_POWDER_MIN
     # stricter powder (28.11.): dense surface, wind-scoured, thin on a crust
     p &= ~(sd >= SK_DENSE_MAX) & ~((pw < SK_CRUST_PW) & (cr >= CRUST_FINE))
@@ -1184,7 +1216,7 @@ if __name__ == "__main__":
 # to the app (pack.thresholds).
 SNOW_TYPE_KEYS = (
     "TOP_MELT_CM", "SUN_MELT_LW", "SUN_BURY_CM", "SUN_DAYS",
-    "SK_POWDER_MIN", "SK_DENSE_MAX", "SK_SCOUR_PW", "SK_CRUST_PW", "SK_THIN_POWDER_HS",
+    "SK_POWDER_MIN", "SK_DENSE_MAX", "SK_HARD_DENS", "SK_SCOUR_PW", "SK_CRUST_PW", "SK_THIN_POWDER_HS",
     "SK_P1", "SK_P2", "SK_P3", "SK_P4", "SK_FACET_SHARE", "THIN_COVER_HS", "WIND_MIN",
     "CRUST_FINE", "CRUST_BREAKING", "MF_CRUST_DENSITY_MIN", "CRUST_DENSITY_MIN", "ICE_DENSITY_MIN",
     "SK_WET_LWC", "SOFT_LWC", "SULZ_SOFT_MIN", "SULZ_SOFT_MAX", "SULZ_LWC_MAX", "SULZ_BASE_MIN",

@@ -1322,8 +1322,9 @@ def test_ski6_and_wind_classes():
              ((100, 1.0, 1.0, 300, 0), 2, "1 cm dust on crust is still Kruste"),
              ((100, 6, 1.0, 120, 0), 2, "6 cm on a crust -> Pulver auf Harsch = Kruste"),
              ((100, 14, 1.0, 120, 0), 4, "14 cm on a crust -> Pulver 10-20"),
-             ((100, 20, 0, 200, 0), 1, "20 cm but a 200 kg/m3 surface -> not powder"),
-             ((100, 4, 0, 100, 0), 1, "4 cm loose -> not powder (min 5 cm)"),
+             ((100, 20, 0, 200, 0), 12, "20 cm but a 200 kg/m3 surface -> not powder: gesetzt"),
+             ((100, 4, 0, 100, 0), 12, "4 cm loose -> not powder (min 5 cm): gesetzt"),
+             ((100, 0, 0, 299, 0), 12, "no powder, no crust, < 300 kg/m3 -> gesetzt / kompakt"),
              ((100, 15, 0, 120, 0), 4, "15 cm -> Pulver 10-20"),
              ((100, 25, 0, 120, 0), 5, "25 cm -> Pulver 20-30"),
              ((100, 35, 0, 120, 0), 8, "35 cm -> Pulver 30-40"),
@@ -1369,7 +1370,7 @@ def test_ski6_and_wind_classes():
     check("mostly fresh grains -> still powder", F(100, 15, 0.2) == 4)
     check("faceted on a thin cover -> duenne Schneedecke", F(12, 8, 0.9) == 10)
     check("wet wins over faceted", F(100, 15, 0.9, lw=2.0) == 7)
-    check("ski6: one colour / label / name per class", len(C.SKI6_LABELS) == len(C.SKI6_DE) == len(C.SKI6_RGBA) == 12)
+    check("ski6: one colour / label / name per class", len(C.SKI6_LABELS) == len(C.SKI6_DE) == len(C.SKI6_RGBA) == 13)
     # sun crust: melt in the top few cm since the last snowfall -> Kruste
     from datetime import datetime as _dt, timedelta as _td
     _t = [_dt(2026, 11, 24) + _td(hours=2 * i) for i in range(30)]

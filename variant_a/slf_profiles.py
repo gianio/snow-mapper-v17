@@ -410,7 +410,7 @@ def observed(p: Profile):
 # ── 4. model side ────────────────────────────────────────────────────────
 
 SKI6_CAT = {0: "none", 1: "hard", 2: "crust", 3: "powder", 4: "powder", 5: "powder", 6: "wet",
-            7: "wet", 8: "powder", 9: "powder", 10: "thin", 11: "faceted"}
+            7: "wet", 8: "powder", 9: "powder", 10: "thin", 11: "faceted", 12: "hard"}
 
 
 def model_class(m: dict):

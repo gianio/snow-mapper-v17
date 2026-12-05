@@ -163,6 +163,7 @@ snow_type:
   powder:
     SK_POWDER_MIN: 5.0    # cm lockerer Schnee, ab dem es Pulver ist
     SK_DENSE_MAX: 180.0   # kg/m3 Oberflaeche: dichter = gesetzt / gepresst
+    SK_HARD_DENS: 300.0   # kg/m3 Oberflaeche: darunter gesetzt/kompakt (12), darueber hart (1)
     SK_SCOUR_PW: 15.0     # cm: weniger auf windverblasenem Hang = gepresst
     SK_CRUST_PW: 10.0     # cm: weniger auf tragender Kruste = Kruste
     SK_THIN_POWDER_HS: 3.0  # cm Schneehoehe, ab der duenne Decke gezeichnet wird
