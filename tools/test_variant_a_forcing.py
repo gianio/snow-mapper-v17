@@ -1847,6 +1847,27 @@ def test_precip_calibration():
           forcing.measured_precip_hours(ob) == {"t1"})
 
 
+def test_imis_archive():
+    print("IMIS season archive")
+    from variant_a import imis_archive as A
+    t0 = datetime(2026, 12, 1, 0, 0)
+    rows = [(t0 + timedelta(minutes=30 * k), {"TA": 263.15, "RH": 0.8, "VW": 3.0, "DW": 270.0,
+             "RSWR": 0.0, "TSS": 258.15 + k, "HS": 1.2}) for k in range(6)]
+    St = types.SimpleNamespace(code="WFJ2", label="Weissfluhjoch", lat=46.8, lon=9.8, elevation=2540)
+    with tempfile.TemporaryDirectory() as td:
+        a = A.load(td, "2026/27")
+        n = A.update(a, {"WFJ2": rows}, [St])
+        check("full hours only", n == 3, n)
+        h = a["stations"]["WFJ2"]["h"]
+        check("units: degC, %, cm", h["2026-12-01T01:00"] == [-10.0, 80.0, 3.0, 270, 0.0, -13.0, 120.0],
+              h["2026-12-01T01:00"])
+        A.save(Path(td) / A.FILE, a)
+        b = A.load(td, "2026/27")
+        check("again: nothing new", A.update(b, {"WFJ2": rows}) == 0)
+        check("kept across cycles", len(b["stations"]["WFJ2"]["h"]) == 3)
+        check("new season starts empty", A.load(td, "2027/28")["stations"] == {})
+
+
 def test_ilwr_from_cloud():
     print("longwave from cloud cover")
     import math
@@ -1899,7 +1920,7 @@ if __name__ == "__main__":
               test_rate_limit_backoff, test_precip_pattern, test_ski6_and_wind_classes,
               test_temperature_by_height, test_own_weather_first, test_orphan_points,
               test_measured_forcing, test_station_runs, test_precip_calibration,
-              test_ilwr_from_cloud):
+              test_imis_archive, test_ilwr_from_cloud):
         t()
     print("\nVARIANT A PIPELINE " + ("OK" if not FAILS else f"FAILED: {FAILS}"))
     sys.exit(1 if FAILS else 0)
