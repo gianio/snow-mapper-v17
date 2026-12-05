@@ -2,8 +2,9 @@
 
 Trainiert in gianio/snow-research-2 (hindcast/surface_rf_train.py) auf 3713 SLF-Beobachterprofilen
 der Winter 2022/23-2025/26, gerechnet mit genau dieser Kette (SNOWPACK auf virtuellen Hängen,
-classify.assess_ski_quality). Jeder Winter einmal als Test: App-Label 45 % / balanciert 0.29,
-mit dieser Korrektur 49 % / 0.36; hart erkannt 0 -> 13 %, Harsch 25 -> 43 %, nass 30 -> 43 %.
+classify.assess_ski_quality) und dem Antrieb dieser App (ILWR aus Bewölkung k=0.8 mit Gelände-
+Gegenstrahlung, Niederschlag x1.2). Jeder Winter einmal als Test: App-Label 47 % / balanciert 0.31,
+mit dieser Korrektur 51 % / 0.38; hart erkannt 0 -> 14 %, Harsch 30 -> 44 %, nass 36 -> 44 %.
 Keine Abhängigkeiten (kein numpy, kein scikit-learn); das Modell ist variant_a/data/surface_rf.json.gz.
 Neu trainieren: jedes Frühjahr in snow-research-2, dann Datei hier ersetzen.
 
