@@ -1049,6 +1049,7 @@ def depth_band_density(heights, thicks, density, total_hs, a, b):
     return float((w * d).sum() / sw) if sw > 0.5 else 0.0
 
 
+DENS_HS_MIN = 5.0        # cm -- the density map leaves thinner covers out
 SK_HARD_DENS = 300.0     # kg/m3 -- no powder, no crust: below this "gesetzt / kompakt"
                          # (12, still grippy), from here on (or wind-scoured) hard (1)
 SK_SCOUR_PW = 15.0       # cm -- wind-scoured slopes with less loose snow are pressed

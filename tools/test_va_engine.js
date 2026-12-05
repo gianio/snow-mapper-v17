@@ -75,7 +75,9 @@ check('wind (Triebschnee) agrees with the pipeline', wd / N >= 0.985, (100 * wd 
   check('plain "density" is the top band again', E.densBand === 0);
   // density steps: 150 pulvrig (class 3), 250 gesetzt (5), 320 hart (7)
   const mm = new Float64Array(E.nm), col = [0, 0, 0, 0], cls = [];
-  [150, 250, 320].forEach(d => { mm.fill(0); mm[E.mi.surface_density] = d; if (E.mi.dens_0_20 != null) mm[E.mi.dens_0_20] = d; E.color('density', mm, col); cls.push(E.cls); });
+  [150, 250, 320].forEach(d => { mm.fill(0); mm[E.mi.total_hs_cm] = 80; mm[E.mi.surface_density] = d; if (E.mi.dens_0_20 != null) mm[E.mi.dens_0_20] = d; E.color('density', mm, col); cls.push(E.cls); });
+  mm.fill(0); mm[E.mi.surface_density] = 150; mm[E.mi.total_hs_cm] = 3; E.color('density', mm, col);
+  check('no density on a cover under 5 cm', col[3] === 0);
   check('density classes split at 180 / 300 kg/m3', cls[0] <= 3 && cls[1] >= 4 && cls[1] <= 6 && cls[2] >= 7, cls.join(','));
 }
 // precipitation pattern: same scaling as variant_a/precip.apply()

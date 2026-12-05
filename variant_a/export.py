@@ -227,15 +227,19 @@ def export_pack(out_dir: Path, runs, results, layer_ts, wps, grid, shade, mets, 
     return index
 
 
+# density map in steps, the same table as the app engine (DENS_B / DENS_C):
+# pulvrig < 180, gesetzt 180-300, hart > 300 kg/m3
+DENS_STEPS = (100, 140, 180, 220, 260, 300, 350, 400)
+DENS_RGBA = ((0, 0, 0, 0), (198, 226, 255, 220), (134, 190, 240, 220), (70, 140, 215, 220),
+             (150, 205, 120, 220), (205, 220, 90, 220), (235, 195, 70, 220), (235, 140, 55, 220),
+             (215, 80, 45, 220), (160, 30, 40, 220))
+
+
 def _rgba_density(field, valid):
     field = np.nan_to_num(field, nan=0.0)
-    x = np.clip((field - DENS_MIN) / (DENS_MAX - DENS_MIN), 0, 1)
-    im = np.zeros((*field.shape, 4), np.uint8)
-    im[..., 0] = np.clip(255 * np.minimum(1, 2 * x), 0, 255)
-    im[..., 1] = np.clip(255 * np.minimum(1, 2 * (1 - x)), 0, 255)
-    im[..., 2] = np.clip(120 * (1 - x), 0, 255)
-    im[..., 3] = np.where(valid & (field > 0), 190, 0)
-    return im
+    cls = np.searchsorted(np.asarray(DENS_STEPS, float), field, side="right") + 1
+    cls[~(valid & (field > 0))] = 0
+    return np.asarray(DENS_RGBA, np.uint8)[cls]
 
 
 def _to_wgs84(rgba, grid: NationalGrid, nearest: bool):
@@ -415,7 +419,7 @@ def export_all(grid: NationalGrid, grids_by_ts, profile_payload, out_dir: Path |
             "simple": {"file": "layers/simple_{tag}.png",
                        "legend": _legend(classify.SIMPLE_LABELS, classify.SIMPLE_RGBA,
                                          classify.SIMPLE_DE)},
-            "density": {"file": "layers/density_{tag}.png",
+            "density": {"file": "layers/density_{tag}.png", "steps": list(DENS_STEPS),
                         "range": [DENS_MIN, DENS_MAX], "unit": "kg/m3"},
         },
         "profiles": "profiles/profiles.json",
@@ -582,7 +586,7 @@ def export_matrix(grid: NationalGrid, frames, wps, runs, results, prof_ts,
             # dry powder depth in the SLF snow-depth classes ("Nur Pulver")
             "powder": {"file": "layers/powder_{tag}.png",
                        "legend": _legend(classify.POWDER_LABELS, classify.POWDER_RGBA, classify.POWDER_DE)},
-            "density": {"file": "layers/density_{tag}.png",
+            "density": {"file": "layers/density_{tag}.png", "steps": list(DENS_STEPS),
                         "range": [DENS_MIN, DENS_MAX], "unit": "kg/m3"},
         },
         "profiles": "profiles/index.json",

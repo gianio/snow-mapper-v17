@@ -576,7 +576,11 @@ def grid_frames(grid: NationalGrid, runs, results, layer_ts, W, cell_index, prec
         simple[~valid] = 0
         ski6[~valid] = 0
         windc[~valid] = 0
-        density = np.where(valid, m["surface_density"], np.nan)
+        # density map frame: the top 20 cm (surface density in older states),
+        # only where there is snow to speak of -- not a wash over bare valleys
+        dtop = m.get("dens_0_20")
+        dtop = np.where(dtop > 0, dtop, m["surface_density"]) if dtop is not None else m["surface_density"]
+        density = np.where(valid & (m["total_hs_cm"] >= classify.DENS_HS_MIN), dtop, np.nan)
         hsv = m["total_hs_cm"][valid]
         yield dt, {"ski18": ski18, "simple": simple, "ski6": ski6, "wind": windc, "powder": powderc,
                    "density": density,
