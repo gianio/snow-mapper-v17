@@ -300,7 +300,9 @@ def _carry_station_files(state_dir):
     from variant_a import station_runs
     if not state_dir:
         return []
-    return [f for f in (_P(state_dir) / station_runs.STATE_FILE, _P(state_dir) / station_runs.HIST_FILE)
+    from variant_a import imis_archive
+    return [f for f in (_P(state_dir) / station_runs.STATE_FILE, _P(state_dir) / station_runs.HIST_FILE,
+                        _P(state_dir) / imis_archive.FILE)
             if f.exists()]
 
 

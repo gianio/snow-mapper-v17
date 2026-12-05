@@ -41,6 +41,8 @@ from . import config
 STATE_FILE = "station_state.tar.gz"
 HIST_FILE = "station_hist.json"
 HIST_MAX = 6000                 # rows kept per season
+LAST_SERIES: dict = {}          # what run() fetched, for the season archive (imis_archive.py)
+LAST_STATIONS: list = []
 TYPES = ("SNOW_FLAT",)          # the stations with a snow-height field
 API_DAYS = 7
 MAX_STATE_AGE = timedelta(days=6, hours=12)   # older: the API cannot bridge it
@@ -354,6 +356,8 @@ def run(state_dir=None, now: datetime | None = None, work: Path | None = None, w
         sts = [s for s in sts if s.code in only]
     with ThreadPoolExecutor(max_workers=8) as ex:
         data = dict(zip([s.code for s in sts], ex.map(lambda s: series(s.code), sts)))
+    LAST_SERIES.clear(); LAST_SERIES.update(data)
+    LAST_STATIONS[:] = sts
     jobs, meta, n_cold, n_carried = [], {}, 0, 0
     for s in sts:
         rows = data.get(s.code) or []
@@ -514,4 +518,16 @@ def cycle(state_dir, wps, runs, results, layer_ts, mets, season, now=None):
     summ["history_added"] = update_hist(h, rows)
     summ["history_rows"] = len(h["rows"])
     files.append(save_hist(work / HIST_FILE, h))
+    from . import imis_archive
+    if imis_archive.ENABLED:
+        try:
+            a = imis_archive.load(state_dir, season)
+            summ["archive_added"] = imis_archive.update(a, LAST_SERIES, LAST_STATIONS)
+            summ["archive_stations"] = len(a["stations"])
+            files.append(imis_archive.save(work / imis_archive.FILE, a))
+        except Exception as e:                          # noqa: BLE001
+            print(f"  imis archive: {type(e).__name__}: {e}")
+            old = Path(state_dir) / imis_archive.FILE if state_dir else None
+            if old is not None and old.exists():
+                files.append(old)
     return rows, summ, files
