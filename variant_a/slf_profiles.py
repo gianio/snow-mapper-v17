@@ -413,8 +413,9 @@ SKI6_CAT = {0: "none", 1: "hard", 2: "crust", 3: "powder", 4: "powder", 5: "powd
             7: "wet", 8: "powder", 9: "powder", 10: "thin", 11: "faceted", 12: "hard"}
 
 
-def model_class(m: dict):
-    """SKI6 class of one run's metrics, as the app draws it."""
+def model_class(m: dict, rules_only=False):
+    """SKI6 class of one run's metrics, as the app draws it (with classify.RF_MAP on:
+    from the surface correction rf_*, see classify.ski6_rf). rules_only: the rules alone."""
     from . import classify as C
     g = lambda k: (np.array([m[k]]) if k in m else None)
     kw = {}
@@ -426,6 +427,9 @@ def model_class(m: dict):
         kw["scour"] = g("wind_scour")
     if "sun_crust" in m:
         kw["sun"] = g("sun_crust")
+    rf = {k: g(k) for k in m if k.startswith("rf_")}
+    if rf and not rules_only:
+        kw["rf"] = rf
     return int(C.classify_ski6(g("total_hs_cm"), g("powder_depth_cm"), g("crust_thick_cm"),
                                g("surface_density"), g("surface_lw"), **kw)[0])
 
@@ -456,6 +460,13 @@ def compare(profiles, wps, runs, results, layer_ts, mets):
         m = {k: float(vec[i]) for i, k in enumerate(mets)}
         k6 = model_class(m)
         mcat = SKI6_CAT.get(k6, "hard")
+        # side by side (Vorschlag 10): the rules alone, and the surface
+        # correction's own class (argmax of rf_*, unweighted) -- whatever the
+        # map currently draws (classify.RF_MAP)
+        k6r = model_class(m, rules_only=True)
+        rcat = SKI6_CAT.get(k6r, "hard")
+        rf = {k[3:]: round(m[k], 3) for k in m if k.startswith("rf_")}
+        fcat = max(rf, key=rf.get) if rf and sum(rf.values()) > 0 else None
         # what calibration needs to re-classify with other thresholds: the
         # run's metrics now, and the last SER_DAYS of top-melt / depth (the
         # sun-crust series)
@@ -473,7 +484,9 @@ def compare(profiles, wps, runs, results, layer_ts, mets):
                      "obs": cat, "obs_pw": pw, "obs_hs": p.hs,
                      "mod": mcat, "mod_k": k6, "mod_pw": round(m.get("powder_depth_cm", 0.0), 1),
                      "mod_hs": round(m.get("total_hs_cm", 0.0), 1),
-                     "wp": w["id"], "run": run["id"], "hit": cat == mcat, "m": mm, "ser": ser})
+                     "wp": w["id"], "run": run["id"], "hit": cat == mcat, "m": mm, "ser": ser,
+                     "mod_rules": rcat, "hit_rules": cat == rcat,
+                     "mod_rf": fcat, "hit_rf": (cat == fcat) if fcat else None, "rf": rf or None})
     return rows, summarize(rows)
 
 
@@ -533,6 +546,7 @@ def summarize(rows):
     pow_ok = sum(1 for r in rows if (r["obs"] == "powder") == (r["mod"] == "powder"))
     return {"profiles": len(rows), "hit": round(sum(r["hit"] for r in rows) / len(rows), 3),
             "powder_yes_no": round(pow_ok / len(rows), 3), "per_obs": per,
+            "variants": variants(rows),
             "confusion": {o: {m: v for m, v in d.items() if v} for o, d in conf.items() if any(d.values())},
             "hs": ({"n": len(hs), "bias_cm": round(float(np.mean(hs)), 1),
                     "mae_cm": round(float(np.mean(np.abs(hs))), 1)} if hs else {"n": 0}),
@@ -540,6 +554,25 @@ def summarize(rows):
                          "mae_cm": round(float(np.mean(np.abs(hsf))), 1)} if hsf else {"n": 0}),
             "powder_cm": ({"n": len(pw), "bias_cm": round(float(np.mean(pw)), 1),
                            "mae_cm": round(float(np.mean(np.abs(pw))), 1)} if pw else {"n": 0})}
+
+
+def variants(rows):
+    """Map class, rules alone and the RF's own class on the same profiles
+    (those where the RF ran): hits, balanced hits (mean over the observed
+    classes) and powder yes / no. Rows from before the RF fields carry none."""
+    rr = [r for r in rows if r.get("mod_rf") and r.get("mod_rules")]
+    if not rr:
+        return {"n": 0}
+
+    def score(key):
+        per = {}
+        for r in rr:
+            per.setdefault(r["obs"], []).append(r[key] == r["obs"])
+        return {"hit": round(sum(r[key] == r["obs"] for r in rr) / len(rr), 3),
+                "balanced": round(float(np.mean([np.mean(v) for v in per.values()])), 3),
+                "powder_yes_no": round(sum((r["obs"] == "powder") == (r[key] == "powder") for r in rr) / len(rr), 3)}
+
+    return {"n": len(rr), "map": score("mod"), "rules": score("mod_rules"), "rf": score("mod_rf")}
 
 
 # ── one cycle ────────────────────────────────────────────────────────────

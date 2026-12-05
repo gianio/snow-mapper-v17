@@ -535,7 +535,7 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
     # Community reports: compared every live cycle; the precipitation step
     # they suggest is only applied with COMMUNITY_APPLY=1 and when the
     # held-out reports confirm it helps (community.py).
-    comm_rows, comm_summary = [], {"observations": 0}
+    comm_rows, comm_summary, comm_hist_path = [], {"observations": 0}, None
     if (args.live or args.community) and recent:
         _ts = _time.time()
         try:
@@ -543,6 +543,13 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
             new_factors, comm_rows, comm_summary = community.cycle(
                 wps, runs, results, layer_ts, METS, new_factors)
             print(f"COMMUNITY: {comm_summary}")
+            if args.live:
+                # labelled reports of the season: training labels (Vorschlag 4)
+                ch = community.load_hist(args.state_dir, config.season_label(win[0]))
+                comm_summary["history_added"] = community.update_hist(ch, comm_rows)
+                comm_summary["history"] = len(ch["rows"])
+                comm_summary["season_labels"] = community.label_scores(list(ch["rows"].values()))
+                comm_hist_path = community.save_hist(config.WORK_DIR / "comm_hist" / community.HIST_FILE, ch)
         except Exception as e:
             print(f"community reports unavailable: {type(e).__name__}: {e}")
         _t["community"] = _time.time() - _ts
@@ -596,6 +603,8 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
                 slf_profiles.update_hist(sh, slf_rows)
                 slf_hist_path = slf_profiles.save_hist(config.WORK_DIR / "slf_hist" / slf_profiles.HIST_FILE, sh)
                 slf_summary["history"] = len(sh["rows"])
+                # running score over the season so far: map / rules / RF class
+                slf_summary["season_variants"] = slf_profiles.variants(list(sh["rows"].values()))
         except Exception as e:
             print(f"SLF profiles unavailable: {type(e).__name__}: {e}")
         _t["slf_profiles"] = _time.time() - _ts
@@ -632,10 +641,11 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
         "live": bool(args.live),
         "terrain": {"shade": shade is not None, "forest": bool(forest.any())},
         "validation": {"imis": summary, "stations": rows[:300],
-                       "community": comm_summary, "community_rows": comm_rows[:500],
+                       "community": comm_summary,
+                       "community_rows": [{k: v for k, v in r.items() if k != "rf"} for r in comm_rows[:500]],
                        "slf_profiles": slf_summary,
                        "station_runs": st_summary, "station_run_rows": st_rows[:300],
-                       "slf_profile_rows": [{k: v for k, v in r.items() if k not in ("m", "ser")}
+                       "slf_profile_rows": [{k: v for k, v in r.items() if k not in ("m", "ser", "rf")}
                                             for r in slf_rows[:300]]},
         "precip_pattern": p_summ,
         "temperature_at_height": band_summ,
@@ -698,6 +708,8 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
             hist_files.append(drift_hist_path)
         if slf_hist_path is not None:
             hist_files.append(slf_hist_path)
+        if comm_hist_path is not None:
+            hist_files.append(comm_hist_path)
         hist_files.extend(st_files)
         hist_files.extend(calib_files)
         meta = state_mod.save(args.state_out or args.state_dir, win[0], sno_src,

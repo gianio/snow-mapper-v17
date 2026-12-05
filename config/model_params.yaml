@@ -187,3 +187,16 @@ snow_type:
     SULZ_SOFT_MAX: 5.0    # cm: tiefer = faul
     SULZ_LWC_MAX: 3.0     # %: feucht/nass-Grenze (ICSSG)
     SULZ_BASE_MIN: 10.0   # cm tragende, gefrorene Unterlage
+  rf_map:
+    # Kartenklasse aus der Oberflaechen-Korrektur (surface_rf, rf_*): 1 = an,
+    # 0 = nur die Regeln oben. Pulverstufe, Sulz und gesetzt bleiben aus den
+    # Regeln (classify.ski6_rf). Beleg: snow-research-2, hindcast/kartenklasse.py.
+    RF_MAP: 0.0
+    # Entscheidungsgewichte je Klasse auf den kalibrierten Wahrscheinlichkeiten
+    RF_W_POWDER: 1.0
+    RF_W_CRUST: 1.0
+    RF_W_WET: 1.0
+    RF_W_HARD: 1.0
+    RF_W_FACETED: 1.0
+    RF_W_THIN: 1.0
+    RF_W_NONE: 1.0

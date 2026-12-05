@@ -568,7 +568,8 @@ def grid_frames(grid: NationalGrid, runs, results, layer_ts, W, cell_index, prec
         ski6 = classify.classify_ski6(m["total_hs_cm"], m["powder_depth_cm"], m["crust_thick_cm"],
                                       m["surface_density"], m["surface_lw"],
                                       m.get("soft_top_cm"), m.get("mf_base_cm"), m.get("refrozen"),
-                                      m.get("powder_facet"), m.get("wind_scour"), sun=m.get("sun_crust"))
+                                      m.get("powder_facet"), m.get("wind_scour"), sun=m.get("sun_crust"),
+                                      rf={k: v for k, v in m.items() if k.startswith("rf_")} or None)
         windc = classify.classify_wind(m["total_hs_cm"], m["drift_load"], m["wind_scour"])
         powderc = classify.classify_powder(m["total_hs_cm"], m["powder_depth_cm"], m["surface_lw"])
         powderc[~valid] = 0
