@@ -39,9 +39,19 @@ with tempfile.TemporaryDirectory() as d:
     check("a config value overrides the default, the rest stays default",
           got["SK_DENSE_MAX"] == 150 and got["SK_P1"] == C.SNOW_TYPE_DEFAULTS["SK_P1"])
     lab = C.classify_ski6(np.array([100.]), np.array([20.]), np.array([0.]), np.array([160.]), np.array([0.]))[0]
-    check("... and the classification follows it (160 kg/m3 > 150: no powder)", lab == 1, str(lab))
+    check("... and the classification follows it (160 kg/m3 > 150: no powder, gesetzt)", lab == 12, str(lab))
 C.apply_snow_type()
 check("back to the repo config", C.SK_DENSE_MAX == float(flat["SK_DENSE_MAX"]))
+
+# ── density map: thickness-weighted mean of the depth bands ───────────────
+# a 60 cm pack: 0-20 cm at 100, 20-40 at 200, 40-60 at 300 kg/m3 (heights =
+# top of each layer above the ground, as in the .pro)
+bd = [C.depth_band_density([60., 40., 20.], [20., 20., 20.], [100., 200., 300.], 60.0, a, b) for _, a, b in C.DENS_BANDS]
+check("depth bands 0-20 / 20-40 / 40-60 cm read their own layers", [round(v) for v in bd] == [100, 200, 300], str(bd))
+check("a band below the pack is empty (0)",
+      C.depth_band_density([15.], [15.], [150.], 15.0, 20, 40) == 0.0)
+lab = C.classify_ski6(np.array([100.]), np.array([0.]), np.array([0.]), np.array([320.]), np.array([0.]))[0]
+check("no powder, no crust, above SK_HARD_DENS: hard (1), not gesetzt", lab == 1, str(lab))
 
 # ── the app gets the same numbers ───────────────────────────────────────
 src = (ROOT / "variant_a" / "export.py").read_text()
