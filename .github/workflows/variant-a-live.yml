@@ -396,6 +396,6 @@ jobs:
       publish: true
       source: live
       prerender_days: "5"
-      views: ski6
+      views: "ski6,density:1,dens20:1,dens40:1"
       same_run: true
     secrets: inherit

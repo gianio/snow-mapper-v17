@@ -60,8 +60,8 @@ on:
         description: "Only with prerender_days 0: frames this many hours around now (0 = none)"
         default: "24"
       views:
-        description: "Views to pre-render (comma separated: ski6,powder,wind,density,ski18)"
-        default: "ski6"
+        description: "Views to pre-render (comma separated: ski6,powder,wind,density,dens20,dens40,ski18; view:N = only the first N days)"
+        default: "ski6,density:1,dens20:1,dens40:1"
       on_demand:
         description: "Let the Worker render missing tiles itself (only with Workers Paid)"
         type: boolean
@@ -78,7 +78,7 @@ on:
       source: {type: string, default: live}
       prerender_days: {type: string, default: "5"}
       prerender_hours: {type: string, default: "24"}
-      views: {type: string, default: "ski6"}
+      views: {type: string, default: "ski6,density:1,dens20:1,dens40:1"}
       on_demand: {type: boolean, default: false}
       prerender_shift: {type: string, default: "0"}
       same_run: {type: boolean, default: false}
@@ -188,7 +188,8 @@ jobs:
     # site deploy follows it only on success, and would hold the forecast)
     continue-on-error: ${{ inputs.same_run == true }}
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 150
+    # ski6 for 5 days plus the three density bands for today: ~110 min
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -234,7 +235,7 @@ jobs:
           mkdir -p dist
           python run_interactive.py --split --offline --date 2026-04-01 --res 4000 --out-dir dist
           python tools/make_va_engine.py dist/app.js tiles/worker/src/va_engine.js
-          node tiles/worker/prerender.mjs "$EXPORT" tilecache --views "${{ inputs.views || 'ski6' }}" \
+          node tiles/worker/prerender.mjs "$EXPORT" tilecache --views "${{ inputs.views || 'ski6,density:1,dens20:1,dens40:1' }}" \
                --days "${{ inputs.prerender_days || '5' }}" --hours "${{ inputs.prerender_hours || '24' }}" --shift "${{ inputs.prerender_shift || (github.event_name == 'schedule' && '10' || '0') }}" --procs "$(nproc)"
           du -sh tilecache
           echo "TILES_CACHE_DIR=$PWD/tilecache" >> "$GITHUB_ENV"
@@ -279,7 +280,7 @@ jobs:
         run: |
           {
             echo "### Cloudflare tiles (${{ inputs.source || 'live' }})"
-            echo "- run: \`$RUN\`, pre-render: ${{ inputs.prerender_days || '5' }} days by day / ${{ inputs.prerender_hours || '24' }} h (${{ inputs.views || 'ski6' }}), on demand: ${{ inputs.on_demand }}"
+            echo "- run: \`$RUN\`, pre-render: ${{ inputs.prerender_days || '5' }} days by day / ${{ inputs.prerender_hours || '24' }} h (${{ inputs.views || 'ski6,density:1,dens20:1,dens40:1' }}), on demand: ${{ inputs.on_demand }}"
             [ -f tilecache/sharp.json ] && echo "- frames pre-rendered: $(python -c "import json;print(sum(len(v) for v in json.load(open('tilecache/sharp.json')).values()))")"
             echo "- the site is redeployed automatically (Build and deploy follows this run)"
           } >> "$GITHUB_STEP_SUMMARY"

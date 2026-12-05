@@ -4285,6 +4285,8 @@ try{if(window.visualViewport)visualViewport.addEventListener('resize',fit);}catc
  #densBand button{border:0;background:transparent;color:var(--ink-700,#475569);font:700 10.5px/1 inherit;font-family:inherit;
    padding:7px 0;border-radius:10px;cursor:pointer;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
  #densBand button.on{background:var(--accent,#2563eb);color:#fff}
+ #densBand button:disabled{opacity:.35;cursor:not-allowed}
+ #densBand .db-n{font-size:8.5px;line-height:1.25;color:var(--ink-500,#64748b);text-align:center;hyphens:auto}
  #densBand .db-t,#densBand .db-u{font-size:9px;font-weight:600;color:var(--ink-500,#64748b);text-align:center;line-height:1.3}
  /* The two ways to report swing out on an arc centred on the plus, so they
     read as coming out of it rather than as a queue beside it. */
@@ -7336,6 +7338,23 @@ body.desk #toastWrap{bottom:24px!important;left:auto!important;right:24px!import
 .fp-hd b{font:700 26px/1.2 var(--font);color:var(--md-on-surface)}
 .fp-x{width:44px;height:44px;border-radius:50%;border:1px solid var(--md-outline-var);background:var(--card);color:var(--md-on-surface);display:grid;place-items:center;cursor:pointer}
 .fp-x svg{width:20px;height:20px}
+.fp-hda{display:flex;gap:8px}
+.fp-plus{background:var(--md-primary);color:var(--md-on-primary);border-color:transparent}
+.fp-plus.on svg{transform:rotate(45deg)}.fp-plus svg{transition:transform .2s}
+.fp-addbox{padding:6px 20px 4px}
+.fp-addin{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border-radius:var(--md-shape-full);background:var(--md-surface-c);color:var(--md-on-surface)}
+.fp-addin svg{width:18px;height:18px;flex:none;opacity:.7}
+.fp-addin input{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:500 16px/1 var(--font);outline:none}
+.fp-addres{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:46vh;overflow-y:auto}
+.fp-addnote{padding:10px 4px;font:500 13px/1.4 var(--font);color:var(--md-on-surface-var,#64748b)}
+.fp-addit{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--md-outline-var);border-radius:14px;background:var(--card);color:var(--md-on-surface);cursor:pointer;font-family:var(--font)}
+.fp-addit:disabled{opacity:.55;cursor:default}
+.fp-addk{flex:none;min-width:48px;text-align:center;font:700 10.5px/1 var(--font);padding:5px 6px;border-radius:8px;background:var(--md-surface-c);text-transform:uppercase;letter-spacing:.3px}
+.fp-addt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fp-addt b{font:600 14.5px/1.25 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-addt small{font:500 12px/1.25 var(--font);opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-addp{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--md-primary);color:var(--md-on-primary);font:700 18px/1 var(--font)}
+.fp-addit.on .fp-addp{width:auto;padding:0 8px;border-radius:10px;font-size:11px;background:var(--md-surface-c);color:var(--md-on-surface)}
 .fp-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 20px 4px}
 .fp-chips::-webkit-scrollbar{display:none}
 .fp-chips button{flex:none;height:40px;padding:0 18px;border-radius:var(--md-shape-full);border:0;background:var(--md-surface-c);color:var(--md-on-surface);font:600 14px/1 var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -8497,6 +8516,7 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
     <button type="button" onclick="vaDensSet(1)" aria-label="Dichte 20 bis 40 cm">20–40</button>
     <button type="button" onclick="vaDensSet(2)" aria-label="Dichte 40 bis 60 cm">40–60</button>
     <span class="db-u">cm</span>
+    <span class="db-n" style="display:none">Tiefe ab nächstem Modell&shy;lauf</span>
   </div>
 <div id="miniLegend" role="button" tabindex="0" aria-label="Legende – Details" onclick="legInfoToggle(event)">
   <div id="mlName"></div>
@@ -12562,7 +12582,7 @@ async function _vaPkLoad(){
     let fo=null;if(pk.forest){try{fo=vaGray(await vaImgBytes(VA_BASE+'/'+pk.forest.file));}catch(e){}}
     let pr=null;if(pk.precip){try{pr=vaGray(await vaImgBytes(VA_BASE+'/'+pk.precip.file));}catch(e){}}
     const eng=vaHiEngine();eng.init(pk,sh,fo,pr);
-    vaEng=eng;vaPk=pk;vaHiWorkerInit(pk,sh,fo,pr);
+    vaEng=eng;vaPk=pk;eng.densBand=vaDensBand;vaHiWorkerInit(pk,sh,fo,pr);try{vaDensUi();}catch(e){}
   }catch(e){vaPk=null;}
   return vaPk;
 }
@@ -12851,7 +12871,10 @@ function vaTiles(){const t=vaMan&&vaMan.tiles;
   return (VA_USE_TILE_SERVICE&&t&&t.base&&t.run&&!vaTilesDead&&vaKey==='ski6'&&(t.zmin||10)<=5
     &&((t.sharp||{}).ski6||[]).length)?t:null;}
 // Classes switched off on the legend are greyed in the tiles themselves.
-function vaTileView(){const t=vaTiles();if(vaKey==='density'&&vaDensBand)return null;return t&&(t.views||[]).indexOf(vaKey)>=0?vaKey:null;}
+// the service's name for the view on screen: the density bands are views
+// of their own (dens20 / dens40); an older service without them: the device
+function vaViewName(){return vaKey==='density'?['density','dens20','dens40'][vaDensBand|0]:vaKey;}
+function vaTileView(){const t=vaTiles(),v=vaViewName();return t&&(t.views||[]).indexOf(v)>=0?v:null;}
 // Classes switched off on the legend, as a bit mask over the class ids.
 function vaHideMask(){if(layer!=='snowpack'||!vaMan)return 0;const rows=legRows('snowpack');if(!rows)return 0;
   const vis=legVisSet('snowpack');let m=0;rows.forEach(r=>{if(!vis.has(r.k)&&r.k>0&&r.k<31)m|=1<<r.k;});return m;}
@@ -12859,13 +12882,14 @@ function vaRenderLayer(){const m=vaHideMask(),k=vaKey+(vaKey==='density'&&vaDens
 // ── density map: which depth band (side switch, vertical) ─────────────────
 const VA_DENS_T=['0–20 cm','20–40 cm','40–60 cm'];
 let vaDensBand=0;try{vaDensBand=Math.max(0,Math.min(2,+(localStorage.getItem('vaDensBand')||0)||0));}catch(e){}
-function vaDensHasBands(){return !!(vaEng&&vaEng.mi&&vaEng.mi.dens_0_20!=null);}
+// does the model run carry the depth bands? null = pack not loaded yet
+function vaDensHasBands(){return vaPk?(vaPk.mets||[]).indexOf('dens_0_20')>=0:null;}
 function vaDensSet(i){
   vaDensBand=Math.max(0,Math.min(2,i|0));try{localStorage.setItem('vaDensBand',String(vaDensBand));}catch(e){}
   if(vaEng)vaEng.densBand=vaDensBand;
   vaDensUi();
   if(!vaAvailable())return;
-  if(vaTilesSync())vaSyncOpacity();
+  try{vaRefresh();}catch(e){}
   vaHiRepaint();try{ovRender();}catch(e){}try{miniLegendRender();}catch(e){}
   try{if(typeof ptChipRefresh==='function')ptChipRefresh();}catch(e){}
 }
@@ -12873,7 +12897,18 @@ function vaDensUi(){
   const on=typeof layer!=='undefined'&&layer==='snowpack'&&typeof vaKey!=='undefined'&&vaKey==='density'&&vaAvailable();
   document.body.classList.toggle('dens-on',!!on);
   const el=document.getElementById('densBand');if(!el)return;
-  el.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===vaDensBand);b.setAttribute('aria-pressed',i===vaDensBand?'true':'false');});
+  // a run from before the depth bands has only the surface density: the
+  // deeper bands would show the very same picture, so they are switched
+  // off (and say why) instead of silently doing nothing
+  const hb=vaDensHasBands();
+  if(on&&hb===null){try{vaPkLoad().then(()=>{if(vaDensHasBands()!==null)vaDensUi();});}catch(e){}}
+  if(hb===false&&vaDensBand){vaDensBand=0;if(vaEng)vaEng.densBand=0;
+    if(on){try{if(vaTilesSync())vaSyncOpacity();vaHiRepaint();ovRender();miniLegendRender();}catch(e){}}}
+  el.classList.toggle('db-none',hb===false);
+  el.querySelectorAll('button').forEach((b,i)=>{const off=hb===false&&i>0;b.disabled=off;
+    b.title=off?'Dichte in der Tiefe ab dem nächsten Modelllauf':'';
+    b.classList.toggle('on',i===vaDensBand);b.setAttribute('aria-pressed',i===vaDensBand?'true':'false');});
+  const nt=el.querySelector('.db-n');if(nt)nt.style.display=hb===false?'':'none';
 }
 function vaFilterChanged(){
   if(!vaAvailable())return;
@@ -12919,8 +12954,11 @@ let vaSrvLut=null;
 // the legend's five tones), Altpulver's tagged bands and their sparkle dots,
 // and the darker class-edge shade of each. A pixel matched none of them
 // before (deep powder, Altpulver) and the point chip said «kein / wenig».
+// the density map's steps (same table as vaHiEngine's DENS_C, classes 1-9)
+const VA_DENS_C=[[0,0,0,0],[198,226,255],[134,190,240],[70,140,215],[150,205,120],[205,220,90],[235,195,70],[235,140,55],[215,80,45],[160,30,40]];
 function vaSrvColours(){const out=[],leg=(vaMan.layers.ski6||{}).legend||{},dk=(c,f)=>[c[0]*f|0,c[1]*f|0,c[2]*f|0];
   const add=(c,k)=>{out.push([c,k]);out.push([dk(c,.74),k]);};
+  if(vaKey==='density'){for(let k=1;k<VA_DENS_C.length;k++)add(VA_DENS_C[k],k);return out;}
   for(const c in leg){const v=leg[c]&&leg[c][1];if(v)add(v,+c);}
   const pk=vaEng&&vaEng.pk||{},B=pk.powder_bounds||[1,5,10,15,20,30,40,50,75,100],
     PT=(pk.rgba&&pk.rgba.powder&&pk.rgba.powder.length>10)?pk.rgba.powder
@@ -12929,7 +12967,7 @@ function vaSrvColours(){const out=[],leg=(vaMan.layers.ski6||{}).legend||{},dk=(
     add(c,k);const t=[c[0],c[1],c[2]^1];add(t,11);out.push([dk(t,.7),11]);}
   return out;}
 function vaSrvClassOf(r,g,b){
-  if(!vaSrvLut){vaSrvLut={m:new Map(),cols:vaSrvColours()};}
+  if(!vaSrvLut||vaSrvLut.d!==(vaKey==='density')){vaSrvLut={m:new Map(),cols:vaSrvColours(),d:vaKey==='density'};}
   const key=(r<<16)|(g<<8)|b;let k=vaSrvLut.m.get(key);if(k!==undefined)return k;
   let best=0,bd=1e9;
   for(const [v,c] of vaSrvLut.cols){const d=Math.abs(v[0]-r)+Math.abs(v[1]-g)+Math.abs(v[2]-b);if(d<bd){bd=d;best=c;}}
@@ -13002,14 +13040,14 @@ function vaTilesActive(){return !!(vaTiles()&&vaTileView());}
 function vaSrvActive(){
   if(!vaTilesActive())return false;
   const t=vaTiles();if(t.on_demand)return true;
-  const tags=(t.sharp||{})[vaKey];return !!(tags&&tags.indexOf(vaMan.tags[vaTagIndex()])>=0);
+  const tags=(t.sharp||{})[vaViewName()];return !!(tags&&tags.indexOf(vaMan.tags[vaTagIndex()])>=0);
 }
 function vaTilesSync(){
   // A view the tile service does not have (e.g. "Nur Pulver"): drop the
   // service's layers of the previous view, or its overview stays on screen
   // under the zoomed-out map while the device renders the new view zoomed in.
   if(!vaTilesActive()){vaSrv.clear();vaOvT.clear();vaNightNote(false);return false;}
-  const key=vaKey+'|'+vaMan.tags[vaTagIndex()];
+  const key=vaViewName()+'|'+vaMan.tags[vaTagIndex()];
   // the one layer at every zoom: no overview archive, no device tiles
   vaOvT.clear();
   if(vaSrvActive())vaSrv.sync(key);else vaSrv.clear();
@@ -13041,14 +13079,14 @@ function vaSrvPrefetch(){
     const t=vaTiles(),cur=vaSrv.cur;if(!t||!cur||!cur._tiles)return;
     const al=vaAllowedIdx(),c=b-1;if(!al)return;
     const nx=al.find(i=>i>c),pv=[...al].reverse().find(i=>i<c);
-    const pre=(t.sharp||{})[vaKey]||[];
+    const pre=(t.sharp||{})[vaViewName()]||[];
     [nx,pv].filter(i=>i!=null).forEach(i=>{
       const sv=b;b=i+1;const tag=vaMan.tags[vaTagIndex()];b=sv;
       // without on-demand rendering only frames the service actually has
       if(!t.on_demand&&pre.indexOf(tag)<0)return;
       for(const k in cur._tiles){const co=cur._tiles[k].coords;
         const im=new Image();im.crossOrigin='anonymous';
-        im.src=t.base+'/v1/'+encodeURIComponent(t.run)+'/'+vaKey+'/'+tag+'/'+co.z+'/'+co.x+'/'+co.y+'.png';}
+        im.src=t.base+'/v1/'+encodeURIComponent(t.run)+'/'+vaViewName()+'/'+tag+'/'+co.z+'/'+co.x+'/'+co.y+'.png';}
     });
   },500);
 }
@@ -18244,8 +18282,9 @@ function legSpec(l){
     if(vaKey==='density'&&vaEng&&vaEng.DENS_B){const B=vaEng.DENS_B,C=vaEng.DENS_C,rows=[];
       for(let i=B.length;i>=0;i--){const lo=i?B[i-1]:0,s2=i===B.length?'>'+lo:i===0?'<'+B[0]:lo+'–'+B[i];
         rows.push({k:i+1,c:'rgb('+C[i+1].slice(0,3).join(',')+')',s:s2,n:s2+' kg/m³ · '+(B[i]<=180||(!B[i]&&lo<180)?'pulvrig':lo>=300?'hart':'gesetzt')});}
-      return {t:name+' '+VA_DENS_T[vaDensBand],u:'kg/m³',va:true,rows,
-        long:'Mittlere Dichte '+VA_DENS_T[vaDensBand]+' unter der Oberfläche: unter 180 kg/m³ pulvrig, 180–300 gesetzt, über 300 hart'};}
+      const bt=vaDensHasBands()===false?'Oberfläche':VA_DENS_T[vaDensBand];
+      return {t:name+' '+bt,u:'kg/m³',va:true,rows,
+        long:'Mittlere Dichte '+(vaDensHasBands()===false?'der obersten Schicht':bt+' unter der Oberfläche')+': unter 180 kg/m³ pulvrig, 180–300 gesetzt, über 300 hart'};}
     if(vaKey==='density'){const r=L.range||[100,450];
       return {t:name,u:'kg/m³',va:true,grad:'linear-gradient(0deg,#2b56c8,#49b0c8,#cfd43a,#e07a2a,#c02020)',
         ticks:[r[1],Math.round((r[0]+r[1])/2),r[0]],long:'Dichte der obersten Schneeschicht'};}
@@ -23682,6 +23721,55 @@ function fpOpen(){if(!sb||!sbUser){authShow();toast('Zum Merken anmelden','info'
   let el=document.getElementById('favPage');
   if(!el){el=document.createElement('div');el.id='favPage';el.setAttribute('role','dialog');el.setAttribute('aria-label','Favoriten');document.body.appendChild(el);}
   el.hidden=false;document.body.classList.add('fp-open');fpRender();try{haptic(3);}catch(e){}}
+// «+»: add a place, a summit, an SLF region or a tour from a search, without
+// going to the map first -- the same sources as the map's search field
+let _fpAdd=false,_fpAddQ='',_fpAddItems=[],_fpAddT=null,_fpAddSeq=0;
+function fpAddToggle(){_fpAdd=!_fpAdd;_fpAddQ='';_fpAddItems=[];try{haptic(3);}catch(e){}
+  fpRender().then(()=>{if(_fpAdd){const i=document.getElementById('fpAddIn');if(i)try{i.focus();}catch(e){}}});}
+const _fpN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').trim();
+function fpRegCentre(r){let sx=0,sy=0,n=0;(r.rings[0]||[]).forEach(([x,y])=>{sx+=x;sy+=y;n++;});
+  return n?[sy/n,sx/n]:[(r.b[0]+r.b[2])/2,(r.b[1]+r.b[3])/2];}
+function fpAddLocal(q){const n=_fpN(q);if(n.length<2)return [];const ws=n.split(/\s+/),out=[];
+  try{for(const r of SLF_REG){const h=_fpN(r.name);if(ws.every(w=>h.indexOf(w)>=0)){const c=fpRegCentre(r);
+    out.push({k:'reg',name:'Region '+r.name,sub:'SLF-Warnregion · '+(SLF_AREAS[r.area]||''),lat:c[0],lon:c[1],ref:c[0].toFixed(3)+','+c[1].toFixed(3)});}
+    if(out.length>=4)break;}}catch(e){}
+  try{let nt=0;for(const t of tourList()){const h=_fpN((t.name||'')+' '+(t.pname||''));if(!ws.every(w=>h.indexOf(w)>=0))continue;
+    const c=t.coords&&t.coords[0];const pk=t.peak&&t.peak[2]!=null?t.peak:null;
+    out.push({k:'tour',name:t.pname||t.name||'Skitour',sub:'Skitour'+(pk?' · Gipfel '+Math.round(pk[2])+' m':''),
+      lat:pk?pk[1]:(c?c[1]:0),lon:pk?pk[0]:(c?c[0]:0),elev:pk?pk[2]:null,ref:t.id});if(++nt>=4)break;}}catch(e){}
+  return out;}
+function fpAddInput(q){_fpAddQ=q;clearTimeout(_fpAddT);const seq=++_fpAddSeq;
+  _fpAddItems=fpAddLocal(q);fpAddShow();
+  if(q.trim().length<2)return;
+  _fpAddT=setTimeout(()=>{fetch('https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&searchText='+encodeURIComponent(q.trim())+'&limit=8&sr=4326')
+    .then(r=>r.json()).then(d=>{if(seq!==_fpAddSeq)return;
+      const geo=(d.results||[]).map(x=>{const a=x.attrs||{},lat=a.lat||a.y,lon=a.lon||a.x;
+        return {k:'area',name:String(a.label||'').replace(/<[^>]+>/g,''),sub:String(a.detail||'').replace(/<[^>]+>/g,''),lat,lon,ref:(+lat).toFixed(3)+','+(+lon).toFixed(3)};})
+        .filter(x=>x.lat&&x.lon);
+      _fpAddItems=fpAddLocal(q).concat(geo);fpAddShow();})
+    .catch(()=>{if(seq===_fpAddSeq&&!_fpAddItems.length)fpAddShow('Suche nicht erreichbar – Verbindung prüfen');});},250);}
+function fpAddShow(note){const el=document.getElementById('fpAddRes');if(!el)return;
+  if(note){el.innerHTML='<div class="fp-addnote">'+escapeHtml(note)+'</div>';return;}
+  if(_fpAddQ.trim().length<2){el.innerHTML='<div class="fp-addnote">Mindestens 2 Buchstaben – z.&nbsp;B. «Davos», «Piz Kesch», «Unterengadin»</div>';return;}
+  if(!_fpAddItems.length){el.innerHTML='<div class="fp-addnote">Suche …</div>';return;}
+  const KL={reg:'Region',tour:'Tour',area:'Ort'};
+  el.innerHTML=_fpAddItems.map((it,i)=>{const kind=it.k==='tour'?'tour':'area',on=!!favOf(kind,String(it.ref));
+    return '<button type="button" class="fp-addit'+(on?' on':'')+'" onclick="fpAddPick('+i+')"'+(on?' disabled':'')+'>'
+      +'<span class="fp-addk">'+KL[it.k]+'</span><span class="fp-addt"><b>'+escapeHtml(it.name)+'</b><small>'+escapeHtml(it.sub||'')+'</small></span>'
+      +'<span class="fp-addp">'+(on?'gemerkt':'+')+'</span></button>';}).join('');}
+async function fpAddPick(i){const it=_fpAddItems[i];if(!it)return;
+  if(!sb||!sbUser){authShow();return;}
+  await favLoad();const kind=it.k==='tour'?'tour':'area';
+  if(favOf(kind,String(it.ref))){toast('Schon in den Favoriten','info');return;}
+  let elev=it.elev;if(elev==null){try{const z=fineElev(it.lat,it.lon);if(z!=null)elev=z;}catch(e){}}
+  if(elev==null){try{const p=ptCell(it.lat,it.lon);if(p>=0)elev=melevv(p);}catch(e){}}
+  const{data,error}=await sb.from('favorites').insert({kind,ref:String(it.ref),name:String(it.name||'Ort').slice(0,120),lat:+it.lat,lon:+it.lon,
+    elev:elev==null||isNaN(elev)?null:Math.round(elev)}).select().single();
+  if(error){toast('Hinzufügen fehlgeschlagen: '+(/50 Favoriten/.test(error.message)?'höchstens 50 Favoriten':error.message),'err');return;}
+  favs.push(data);try{haptic(6);}catch(e){}favNudge();
+  _fpAdd=false;_fpAddQ='';_fpAddItems=[];
+  try{favSetRender();favFabSync();}catch(e){}
+  fpRender();}
 function fpClose(){const el=document.getElementById('favPage');if(el)el.hidden=true;document.body.classList.remove('fp-open');}
 // the hours of each local day still in the forecast, today first
 // the last 3 days (model look-back) and the days still to come; rel = days from today
@@ -23735,15 +23823,20 @@ async function fpRender(){const el=document.getElementById('favPage');if(!el||el
   const chip=(k,l,n)=>'<button type="button" class="'+(_fpKind===k?'on':'')+'" onclick="_fpKind=\''+k+'\';fpRender()">'+l+(n!=null?'<em>'+n+'</em>':'')+'</button>';
   const cnt=k=>(favs||[]).filter(f=>k==='alert'?f.notify:f.kind===k).length;
   const W0=days.length*FP_COL;
-  let h='<div class="fp-hd"><b>Favoriten</b><button type="button" class="fp-x" onclick="fpClose()" aria-label="Schliessen">'
-    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
+  let h='<div class="fp-hd"><b>Favoriten</b><span class="fp-hda"><button type="button" class="fp-x fp-plus'+(_fpAdd?' on':'')+'" onclick="fpAddToggle()" aria-label="Ort oder Region hinzufügen" aria-expanded="'+_fpAdd+'" title="Ort, Region oder Tour hinzufügen">'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>'
+    +'<button type="button" class="fp-x" onclick="fpClose()" aria-label="Schliessen">'
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>'
+    +(_fpAdd?'<div class="fp-addbox"><div class="fp-addin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.8-4.8"/></svg>'
+      +'<input id="fpAddIn" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ort, Gipfel, Region oder Tour suchen" value="'+escapeHtml(_fpAddQ)+'" oninput="fpAddInput(this.value)"></div>'
+      +'<div id="fpAddRes" class="fp-addres"></div></div>':'')
     +'<div class="fp-chips">'+chip('all','Alle')+chip('area','Orte',cnt('area'))+chip('tour','Touren',cnt('tour'))+chip('alert','Alarm an',cnt('alert'))+'</div>'
     +(!push&&(favs||[]).length?'<button type="button" class="fp-push" onclick="favPushOn()">'+FAV_BELL+'<span>Powder-Alarm per Push einschalten</span></button>':'')
     +'<div class="fp-mode" role="tablist">'+[['ns','Neuschnee'],['q','Skiqualität']].map(m=>'<button type="button" role="tab" aria-selected="'+(_fpMode===m[0])+'" class="'+(_fpMode===m[0]?'on':'')+'" onclick="fpSetMode(\''+m[0]+'\')">'+m[1]+'</button>').join('')+'</div>'
     +'<div class="fp-days fp-sc"><div style="width:'+W0+'px">'+days.map(d=>{const wd=d.rel===0?'Heute':d.rel===1?'Morgen':d.rel===-1?'Gestern':WD()[d.wd];
       return '<span class="'+(d.rel<0?'past':d.rel===0?'now0':'')+'"><small>'+escapeHtml(wd)+'</small><b>'+d.dn+'</b></span>';}).join('')+'</div></div>'
     +'<div class="fp-list">';
-  if(!list.length)h+='<div class="fav-empty">'+((favs||[]).length?'Keine Favoriten in dieser Auswahl.':'Noch keine Favoriten. Tippe im Punkt-Popup («Region merken») oder bei einer Tour auf den Stern.')+'</div>';
+  if(!list.length)h+='<div class="fav-empty">'+((favs||[]).length?'Keine Favoriten in dieser Auswahl.':'Noch keine Favoriten. Tippe oben auf «+» und such einen Ort, eine Region oder Tour – oder im Punkt-Popup auf «Region merken».')+'</div>';
   // three bars a day (night, day, evening): height = new snow in those 8 h,
   // one scale for every card so they compare, colour = the snow then
   const rows=list.map(f=>{const r=fpHourly(f);r.blk=days.map(d=>[0,8,16].map(o=>{let v=0;for(let t=d.t0+o;t<Math.min(d.t1,d.t0+o+8);t++)v+=r.h[t];return v;}));return r;});
@@ -23775,7 +23868,7 @@ async function fpRender(){const el=document.getElementById('favPage');if(!el||el
         +'<small>Skiqualität am Morgen im Gebiet um den Favoriten (~4 km): oben die Hangrichtungen mit Pulver (N · O · S · W), der Balken zeigt, zwischen welchen Höhen er liegt (Achse = tiefster bis höchster Punkt des Gebiets), unten die Höhen in m · links der gestrichelten Linie: die letzten 3 Tage</small>'
       :'<span class="fp-scale">'+[1,5,10,20,30,50].map(v=>'<u style="background:'+fpSnowCol(v)+'"></u>').join('')+'</span><span>1 · 5 · 10 · 20 · 30 · 50+ cm</span>'
         +'<small>Zahl = Neuschnee pro Tag · Balken = Neuschnee in der Nacht, am Tag, am Abend (Höhe und Farbe = Menge, wie auf der Karte) · links der gestrichelten Linie: die letzten 3 Tage (Modell-Rückblick)</small>')+'</div>';
-  el.innerHTML=h;
+  el.innerHTML=h;if(_fpAdd)fpAddShow();
   // every row scrolls with the others
   const sc=[...el.querySelectorAll('.fp-sc')];
   // open at today; the past days are a swipe to the left
