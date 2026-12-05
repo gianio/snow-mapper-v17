@@ -7925,6 +7925,8 @@ body.desk .leaflet-control-scale,body.desk .leaflet-control-attribution{bottom:c
 .pt-v svg{width:18px;height:18px;color:var(--md-primary)}
 .pt-v b{font:700 16px/1 var(--font);font-variant-numeric:tabular-nums}
 .pt-v small{font:500 12px/1 var(--font);color:var(--md-on-surface-var)}
+.pt-v .pt-p{font:600 11px/1 var(--font);font-style:normal;font-variant-numeric:tabular-nums;padding:3px 6px;border-radius:999px;
+  background:var(--md-surface-variant,#E1E2E8);color:var(--md-on-surface-var,#44474E)}
 .pt-more{width:34px;height:34px;border-radius:50%!important;display:grid;place-items:center;background:var(--md-primary)!important;color:var(--md-on-primary,#fff)!important}
 .pt-more svg{width:20px;height:20px}
 .pt-x{width:26px;height:34px;font:400 20px/1 var(--font);color:var(--md-on-surface-var)!important}
@@ -11685,7 +11687,7 @@ function vaProfAvailable(){
 const VA_PALETTE={
   // powder in the SLF snow-depth colours (the map draws it in those bands
   // zoomed in; the coarse frames, tours and pens follow)
-  ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[164,148,214,225]},
+  ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[173,238,182,240]},
   wind:{1:[148,158,172,190],2:[186,170,236,205],3:[112,72,200,230]}};
 // Nur Pulver on an export without its own powder layer: the three ski6 powder
 // classes, coloured like the nearest SLF snow-depth bands.
@@ -11730,12 +11732,16 @@ async function vaRecolorUrl(u,key){
   const L=vaMan&&vaMan.layers[key],hm=key===vaKey?vaHideMask():0;if(!L||(!L._recolor&&!hm))return u;
   const ck=key+'|'+hm+'|'+u;if(vaRecolorC.has(ck))return vaRecolorC.get(ck);
   const img=await vaImgBytes(u.split("#")[0]),d=img.rgba,pal=(L._src||[]).map(([o,id])=>[o,!id?[0,0,0,0]:((hm>>id)&1)?VA_OFF:(VA_PALETTE[key]||VA_VPAL[key])[id]]);
-  const lut=new Map();
+  const lut=new Map(),OLD6=key==='ski6'&&!((hm>>11)&1)?VA_PALETTE.ski6[11]:null;
   // forest-faded pixels are a shade off the table: nearest original colour
   const near=(r,g,b)=>{let best=null,bd=1e9;for(const [o,n] of pal){const e=(o[0]-r)*(o[0]-r)+(o[1]-g)*(o[1]-g)+(o[2]-b)*(o[2]-b);if(e<bd){bd=e;best=n;}}return bd<=2500?best:null;};
   for(let o=0;o<d.length;o+=4){if(d[o+3]<4)continue;const k=(d[o]<<16)|(d[o+1]<<8)|d[o+2];
     let n=lut.get(k);if(n===undefined){n=near(d[o],d[o+1],d[o+2]);lut.set(k,n);}
-    if(n){d[o]=n[0];d[o+1]=n[1];d[o+2]=n[2];if(!n[3])d[o+3]=0;else if(n.length>3&&n[3]<255)d[o+3]=Math.min(d[o+3],n[3]);}}
+    if(n){d[o]=n[0];d[o+1]=n[1];d[o+2]=n[2];if(!n[3])d[o+3]=0;else if(n.length>3&&n[3]<255)d[o+3]=Math.min(d[o+3],n[3]);
+      // Altpulver on the coarse frame: the powder tone with the same fine
+      // staggered dots the device tiles draw (every third pixel, offset rows)
+      if(n===OLD6){const i=o>>2,px=i%img.w,py=(i/img.w)|0;
+        if(py%3===0&&(px+(py%6?0:1))%3===0){d[o]=n[0]*.7;d[o+1]=n[1]*.7;d[o+2]=n[2]*.7;}}}}
   if(!vaRcCv)vaRcCv=document.createElement('canvas');
   const cv=vaRcCv;cv.width=img.w;cv.height=img.h;
   cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.buffer,d.byteOffset,d.length),img.w,img.h),0,0);
@@ -11922,7 +11928,7 @@ function vaHiEngine(){
   // a class switched off on the legend: snow of another kind, faint grey
   E.OFF=[198,202,209,72];
   E.POW=[[0,0,0,0],[215,253,209,250],[215,253,209,250],[173,238,183,235],[173,238,183,235],[112,186,160,235],[80,148,177,235],[48,110,171,235],[32,77,135,235],[88,15,49,235],[70,10,17,235]];
-  E.PAL={ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[164,148,214,225]},
+  E.PAL={ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[173,238,182,240]},
     wind:{1:[148,158,172,190],2:[186,170,236,205],3:[112,72,200,230]}};
   E.init=function(pk,shade,forest,precip){
     E.pk=pk;E.nm=pk.mets.length;E.mi={};
@@ -12137,13 +12143,16 @@ function vaHiEngine(){
       // powder in the SLF bands and colours of Neuschnee / Schneehöhe (50+ in one)
       // thin cover (10) too: coloured by what lies there -- the powder, else
       // the whole thin pack -- and hatched red in render(): rocks possible
-      if(L===3||L===4||L===5||L===8||L===9||L===10){var pw6=m[E.mi.powder_depth_cm],B6=E.pk.powder_bounds||[1,5,10,15,20,30,40,50,75,100],j6=0;
+      // Altpulver (11, loose but faceted / hoar) too: the powder colour of its
+      // loose depth, the blue a single step off (invisible) so E.marks finds
+      // it and lays a fine sparkle over it -- powder, but no longer fresh
+      if(L===3||L===4||L===5||L===8||L===9||L===10||L===11){var pw6=m[E.mi.powder_depth_cm],B6=E.pk.powder_bounds||[1,5,10,15,20,30,40,50,75,100],j6=0;
         if(L===10&&!(pw6>=E.pk.thresholds.SK_POWDER_MIN))pw6=m[E.mi.total_hs_cm];
         // the full snow scale of Neuschnee / Schneehöhe (1 … 100+ cm), not capped at 30
         while(j6<B6.length&&pw6>=B6[j6])j6++;j6=Math.max(1,Math.min(10,j6));
         var P6=((E.pk.rgba&&E.pk.rgba.powder&&E.pk.rgba.powder.length>10)?E.pk.rgba.powder
           :[[0,0,0,0],[215,253,209,250],[215,253,209,250],[173,238,183,235],[173,238,183,235],[112,186,160,235],[80,148,177,235],[48,110,171,235],[32,77,135,235],[88,15,49,235],[70,10,17,235]])[j6];
-        E.cls=L;out[0]=P6[0];out[1]=P6[1];out[2]=P6[2];out[3]=P6[3];return;}}
+        E.cls=L;out[0]=P6[0];out[1]=P6[1];out[2]=L===11?E.oldTag(P6[2]):P6[2];out[3]=P6[3];return;}}
     else if(layer==='powder'){
       // dry powder depth in the SLF snow-depth bands (classify_powder)
       var T=E.pk.thresholds,x=E.mi,hs=m[x.total_hs_cm],pw=m[x.powder_depth_cm],lw=m[x.surface_lw];
@@ -12341,11 +12350,23 @@ function vaHiEngine(){
   // grid in slate, crust fine diagonals in its own darker tone. In map pixels,
   // so they run on across tile edges; drawn after the majority filter, so the
   // marks never count as classes of their own.
+  // Altpulver's tag: the powder colour's blue with the lowest bit flipped
+  E.oldTag=function(b){return b^1;};
+  E.oldSet=function(){
+    var PT=(E.pk.rgba&&E.pk.rgba.powder&&E.pk.rgba.powder.length>10)?E.pk.rgba.powder
+      :[[0,0,0,0],[215,253,209,250],[215,253,209,250],[173,238,183,235],[173,238,183,235],[112,186,160,235],[80,148,177,235],[48,110,171,235],[32,77,135,235],[88,15,49,235],[70,10,17,235]];
+    var st={};for(var i=1;i<PT.length;i++)st[(PT[i][0]<<16)|(PT[i][1]<<8)|E.oldTag(PT[i][2])]=1;return st;};
   E.marks=function(out,S,q){
-    var P=E.PAL.ski6,c10=P[10],c2=P[2],sp=Math.max(4,Math.round(S/256*8)),dot=Math.max(1,Math.round(S/256*1.6)),
+    var OLD=E.oldSet(),osp=Math.max(3,Math.round(S/256*5)),odot=Math.max(1,Math.round(S/256*1.1)),
+        P=E.PAL.ski6,c10=P[10],c2=P[2],sp=Math.max(4,Math.round(S/256*8)),dot=Math.max(1,Math.round(S/256*1.6)),
         dk=[Math.round(c2[0]*0.72),Math.round(c2[1]*0.72),Math.round(c2[2]*0.72)],x,y;
     for(y=0;y<S;y++){var hy=q.y*S+y;for(x=0;x<S;x++){var o=(y*S+x)*4;if(!out[o+3])continue;var hx=q.x*S+x;
-      if(out[o]===c10[0]&&out[o+1]===c10[1]&&out[o+2]===c10[2]){
+      if(OLD[(out[o]<<16)|(out[o+1]<<8)|out[o+2]]){
+        // Altpulver: a fine staggered sparkle in a darker shade of its own
+        // powder colour (facets / hoar) -- the depth colour stays readable
+        var row=Math.floor(hy/osp);
+        if((hx+(row&1?osp>>1:0))%osp<odot&&hy%osp<odot){out[o]=out[o]*0.7;out[o+1]=out[o+1]*0.7;out[o+2]=out[o+2]*0.7;out[o+3]=Math.min(255,out[o+3]+15);}}
+      else if(out[o]===c10[0]&&out[o+1]===c10[1]&&out[o+2]===c10[2]){
         if(hx%sp<dot&&hy%sp<dot){out[o]=72;out[o+1]=80;out[o+2]=96;out[o+3]=210;}}
       else if(out[o]===c2[0]&&out[o+1]===c2[1]&&out[o+2]===c2[2]){
         if((hx+hy)%sp<dot){out[o]=dk[0];out[o+1]=dk[1];out[o+2]=dk[2];out[o+3]=235;}}}}
@@ -13316,7 +13337,11 @@ function vaPointHTML(lat,lon,elev,slope,aspect){vaPointHTML.hs=null;vaPointHTML.
   const why=k6===0?'':m[x.crust_thick_cm]>0.2&&!isPow?'Harschdeckel '+m[x.crust_thick_cm].toFixed(1)+' cm'
     :m[x.drift_load]>=0.2?'eingeweht (Triebschnee)':m[x.wind_scour]>=0.2?'vom Wind verblasen'
     :thinC?'dünne Unterlage – Steine möglich':isPow?(pw>=1?'trocken, locker':''):'';
-  vaPointHTML.st={k6,pw,hs:hsRaw,thin:thinC,lbl,c:'rgb('+c6.slice(0,3).join(',')+')',why};
+  // how likely the shown snow type is: the calibrated probability of its
+  // observer class (surface_rf.py, trained on SLF observer profiles), else none
+  const RF6={0:'rf_none',1:'rf_hard',2:'rf_crust',3:'rf_powder',4:'rf_powder',5:'rf_powder',6:'rf_wet',7:'rf_wet',8:'rf_powder',9:'rf_powder',10:'rf_thin',11:'rf_faceted'};
+  const rk=RF6[k6],prob=rk&&x[rk]!=null&&m[x[rk]]===m[x[rk]]?Math.max(1,Math.min(99,Math.round(100*m[x[rk]]))):null;
+  vaPointHTML.st={k6,pw,opw:k6===11?Math.round(pwRaw||0):0,hs:hsRaw,thin:thinC,lbl,c:'rgb('+c6.slice(0,3).join(',')+')',why,p:prob};
   if(tr){const AS=['N','NO','O','SO','S','SW','W','NW'];bits.splice(1,0,'Modellgelände '+Math.round(tr.el)+' m · '+Math.round(tr.sl)+'° '+AS[Math.round(tr.as/45)%8]);}
   const kpi='<div class="va-kpi"><div class="vk-cls"><i style="background:rgb('+c6.slice(0,3).join(',')+')"></i><span>Schnee hier</span><b>'+escapeHtml(lbl)+'</b></div>'
     +'<div><span>Pulver</span><b>'+(pw>=1?pw+'<small> cm</small>':'–')+'</b></div>'
@@ -18167,10 +18192,12 @@ function legSpec(l){
       // a short line per surface (the chip's tooltip / the legend card), and
       // the same quiet marks the map draws: dots on thin cover, fine
       // diagonals on crust
-      const SK6_WHAT={11:'locker, aber alt und kantig',2:'Sonnen- oder Windharsch, tragend oder brechend',1:'gesetzt oder gepresst, kein loser Schnee',
+      const SK6_WHAT={11:'Pulverfarbe nach Tiefe, fein gepunktet: locker, aber nicht mehr frisch (kantig / Reif)',2:'Sonnen- oder Windharsch, tragend oder brechend',1:'gesetzt oder gepresst, kein loser Schnee',
         6:'aufgefirnt – mittags ideal, früh hart',7:'nass und faul – Nassschnee',10:'unter 20 cm – Steine möglich'};
       const swatch=k=>{const c=rgb(VA_PALETTE.ski6[k]);
         if(k===10)return 'radial-gradient(circle,#485060 0 1.1px,transparent 1.3px) 0 0/5px 5px,'+c;
+        if(k===11){const d=VA_PALETTE.ski6[11].slice(0,3).map(v=>Math.round(v*.7)).join(',');
+          return 'radial-gradient(circle,rgb('+d+') 0 .7px,transparent .9px) 0 0/4px 4px,radial-gradient(circle,rgb('+d+') 0 .7px,transparent .9px) 2px 2px/4px 4px,'+c;}
         if(k===2){const d=VA_PALETTE.ski6[2].slice(0,3).map(v=>Math.round(v*.72));return 'repeating-linear-gradient(45deg,rgb('+d.join(',')+') 0 1.2px,transparent 1.2px 5px),'+c;}
         return c;};
       (leg[11]?[[11,'Altpulver']]:[]).concat([[2,'Kruste'],[1,'Hart'],[6,'Sulz'],[7,'Nass'],[10,'Dünn']]).forEach(([k,sv],i)=>{
@@ -19872,7 +19899,8 @@ function ptLayerValue(lat,lon){const p=ptCell(lat,lon);if(p<0)return null;
       if(st){const pow=[3,4,5,8,9].includes(st.k6);
         // the whole depth as well, and how much of it is powder
         const hsT=st.hs>=1?'Schneehöhe '+Math.round(st.hs)+' cm':'';
-        return {ic:ic(id),v:pow&&st.pw>=1?'Pulver '+st.pw+' cm':st.lbl,s:[hsT?(pow&&st.pw>=1?'von '+Math.round(st.hs)+' cm Schneehöhe':hsT):'',pow?(st.thin?'dünne Unterlage – Steine möglich':st.why):st.why].filter(Boolean).join(' · '),c:st.c,pd:1};}}
+        return {ic:ic(id),v:pow&&st.pw>=1?'Pulver '+st.pw+' cm':st.k6===11&&st.opw>=1?'Altpulver '+st.opw+' cm':st.lbl,p:st.p,s:[hsT?(pow&&st.pw>=1?'von '+Math.round(st.hs)+' cm Schneehöhe':hsT):'',pow?(st.thin?'dünne Unterlage – Steine möglich':st.why):st.why].filter(Boolean).join(' · '),
+          c:st.k6===11?'radial-gradient(circle,rgba(0,0,0,.38) 0 .7px,transparent .9px) 0 0/4px 4px,radial-gradient(circle,rgba(0,0,0,.38) 0 .7px,transparent .9px) 2px 2px/4px 4px,'+st.c:st.c,pd:1};}}
     if(id==='powder'||id==='snowpack'){const r=computePowder(p,a,b),why=pdWhy(r);
       if(r.powdered)return {ic:ic(id),v:'Pulver '+Math.round(r.newSnow||0)+' cm',s:(r.quality==='reduced'?'gesetzt':'gut')+(why?' · '+why:''),c:fpSnowCol(r.newSnow||0),pd:1};
       const k=powderSurf(r),row=PD_SURF_ROWS.find(q=>q[0]===k);
@@ -19883,7 +19911,7 @@ function ptLayerValue(lat,lon){const p=ptCell(lat,lon);if(p<0)return null;
 function ptChipOpen(lat,lon){ptChipClose();const v=ptLayerValue(lat,lon);if(!v){inspOpen(lat,lon);return;}
   const m=L.marker([lat,lon],{icon:L.divIcon({className:'',html:'<div class="insp-xmark"><i></i></div>',iconSize:[30,30],iconAnchor:[15,15]}),interactive:false,zIndexOffset:2000}).addTo(map);
   const pop=L.marker([lat,lon],{icon:L.divIcon({className:'pt-chip-wrap',iconSize:null,iconAnchor:[0,0],
-    html:'<div class="pt-chip" role="group" aria-label="Wert hier"><button type="button" class="pt-v" onclick="ptChipMore()"><i style="background:'+v.c+'"></i>'+v.ic+'<b>'+escapeHtml(v.v)+'</b>'+(v.s?'<small>'+escapeHtml(v.s)+'</small>':'')+'</button>'
+    html:'<div class="pt-chip" role="group" aria-label="Wert hier"><button type="button" class="pt-v" onclick="ptChipMore()"><i style="background:'+v.c+'"></i>'+v.ic+'<b>'+escapeHtml(v.v)+'</b>'+(v.p!=null?'<em class="pt-p" title="Wahrscheinlichkeit, dass ein Beobachter hier diese Schneeart findet (kalibriert an SLF-Profilen)">'+v.p+' %</em>':'')+(v.s?'<small>'+escapeHtml(v.s)+'</small>':'')+'</button>'
       // snow type: "is it so?" -- one tap to the quick report, the model's class pre-filled
       +(v.pd?'<button type="button" class="pt-rep" onclick="ptChipReport()" aria-label="Schnee hier melden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Melden</button>':'')
       +'<button type="button" class="pt-more" onclick="ptChipMore()" aria-label="Mehr Informationen zu diesem Punkt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>'
