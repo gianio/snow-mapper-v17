@@ -326,7 +326,7 @@ console.log('\nmatrix mode (weather point x virtual slopes)');
   check('engine: faceted on a thin cover -> duenne Schneedecke', cls(12, 8, 0.9) === 10);
   check('engine: wet wins over faceted', cls(100, 15, 0.9, 2) === 7);
   // Altpulver is drawn in the powder colour of its depth, tagged one step off
-  // in blue, and E.marks lays a fine sparkle on it (the rest keeps the tone)
+  // in blue; E.marks leaves it unmarked (no dots on the map, per request)
   E.pk.rgba = {};
   const fresh = [0, 0, 0, 0], old = [0, 0, 0, 0];
   E.color('ski6', [100, 15, 0, 150, 0, 0.2], fresh);
@@ -340,7 +340,7 @@ console.log('\nmatrix mode (weather point x virtual slopes)');
   E.marks(tile, S, {x: 0, y: 0});
   let dark = 0;
   for (let i = 0; i < S * S; i++) if (tile[i * 4] < old[0]) dark++;
-  check('engine: Altpulver carries a fine sparse sparkle', dark > 3 && dark < S * S / 4, String(dark));
+  check('engine: Altpulver carries no marking', dark === 0, String(dark));
   delete E.mi.powder_facet;
   check('engine: a pack without powder_facet keeps powder', cls(100, 15, 0.9) === 4);
 }
