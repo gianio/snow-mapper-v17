@@ -22,17 +22,19 @@ import net from 'node:net';
 import { decode } from 'fast-png';
 import { encode } from 'fast-png';
 import { readdirSync } from 'node:fs';
-import { createRenderer, ZMIN, ZMAX, SIZE } from './src/render.js';
+import { createRenderer, ZMIN, ZMAX, SIZE, VIEW_SRC } from './src/render.js';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const [EXP, OUT] = args;
-const VIEWS = opt('views', 'ski6').split(',').filter(Boolean);
+// --views ski6,density:2 -- a view may carry its own number of days
+// (the density bands only for today and tomorrow, ski6 for all --days)
+const VIEW_SPECS = opt('views', 'ski6').split(',').filter(Boolean).map(v => { const [n, d] = v.split(':'); return [n, d != null ? +d : null]; });
 const HOURS = +opt('hours', '24'), PROCS = +opt('procs', '4'), STEP_H = 2;
 // --shift H: centre the window H hours after now (the daily run looks ahead
 // to tomorrow, where planning happens, instead of half into the past)
 const SHIFT = +opt('shift', '0');
-const DAYS = +opt('days', '0');
+let DAYS = +opt('days', '0');
 const [DAY_LO, DAY_HI] = opt('day', '6-14').split('-').map(Number);
 
 net.setDefaultAutoSelectFamilyAttemptTimeout?.(2000);
@@ -64,7 +66,7 @@ function pickTags() {
 }
 // zoom-12 tiles touching non-transparent pixels of the frame overview PNG
 function tilesFor(view, tag) {
-  const f = join(EXP, man.layers[view].file.replace('{tag}', tag));
+  const f = join(EXP, man.layers[VIEW_SRC[view] || view].file.replace('{tag}', tag));
   if (!existsSync(f)) return [];
   const im = decode(readFileSync(f)), W = im.width, H = im.height, ch = im.channels;
   const [[s, w], [n, e]] = man.bounds;
@@ -182,12 +184,15 @@ function buildPyramid(view, tag) {
 if (process.env.PRERENDER_CHILD) {
   process.on('message', async (jobs) => { process.send(await work(jobs)); process.exit(0); });
 } else {
-  const tags = pickTags();
+  const tags = pickTags(), D0 = DAYS;
   const jobs = [], sharp = {};
-  for (const view of VIEWS) {
-    if (!man.layers[view]) { console.log(`  ${view}: not in this export, skipped`); continue; }
-    sharp[view] = tags;
-    for (const tag of tags) for (const [z, x, y] of tilesFor(view, tag)) jobs.push([view, tag, z, x, y]);
+  for (const [view, vd] of VIEW_SPECS) {
+    if (!man.layers[VIEW_SRC[view] || view]) { console.log(`  ${view}: not in this export, skipped`); continue; }
+    // a shorter window for this view: the first vd of the --days (by-day mode only)
+    let vt = tags;
+    if (vd != null && D0 > 0 && vd < D0) { DAYS = vd; vt = pickTags(); DAYS = D0; }
+    sharp[view] = vt;
+    for (const tag of vt) for (const [z, x, y] of tilesFor(view, tag)) jobs.push([view, tag, z, x, y]);
   }
   if (!tags.length) { console.error('prerender: no frame in the window -- nothing to do'); process.exit(1); }
   console.log(`prerender: ${tags.length} frames (${tags[0]} .. ${tags[tags.length - 1]}), views ${Object.keys(sharp)}, ${jobs.length} tiles, ${PROCS} processes`);

@@ -8,7 +8,12 @@
 import { decode, encode } from 'fast-png';
 import { vaHiEngine } from './va_engine.js';
 
-export const VIEWS = ['ski6', 'powder', 'wind', 'density', 'ski18'];
+export const VIEWS = ['ski6', 'powder', 'wind', 'density', 'dens20', 'dens40', 'ski18'];
+// the density map's deeper bands: their own views, the engine's band key
+// (density = 0-20 cm, dens20 = 20-40 cm, dens40 = 40-60 cm below the surface)
+export const VIEW_LAYER = { dens20: 'density@1', dens40: 'density@2' };
+// the frame PNG whose footprint says where a view has tiles
+export const VIEW_SRC = { dens20: 'density', dens40: 'density' };
 export const ZMIN = 5, ZMAX = 12, TERR_Z = 12, SIZE = 256;
 
 // PNG -> {w, h, ch, data} (channels as stored: 1 gray, 3 RGB, 4 RGBA)
@@ -103,7 +108,7 @@ export function createRenderer({ getObject, fetchTerrain }) {
     const tkey = `${tz}/${tx}/${ty}`;
     const [fr, tb] = await Promise.all([frame(run, pk, tag), terrain(tkey)]);
     E.setFrame(fr.vals, fr.ok);
-    const px = E.render({ z, x, y, size: SIZE, layer: view, tkey, tz, tx, ty, tbytes: tb });
+    const px = E.render({ z, x, y, size: SIZE, layer: VIEW_LAYER[view] || view, tkey, tz, tx, ty, tbytes: tb });
     let painted = 0;
     for (let i = 3; i < px.length; i += 4) if (px[i]) painted++;
     const out = encode({ width: SIZE, height: SIZE, data: px, channels: 4, depth: 8 });

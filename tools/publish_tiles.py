@@ -102,6 +102,10 @@ def tiles_block(man, base, run, sharp=None, on_demand=False):
     in CI) and renders every other zoomed-in frame on the device."""
     lay = man.get("layers", {})
     views = [v for v in ("ski6", "wind", "density", "ski18") if v in lay]
+    # the density map's deeper bands (20-40 / 40-60 cm): rendered from the pack
+    if "density" in lay:
+        i = views.index("density") + 1
+        views[i:i] = ["dens20", "dens40"]
     # "Nur Pulver" is rendered from the same metric pack as ski6, so the
     # Worker can serve it even for an export without its own powder frames
     if "ski6" in lay or "powder" in lay:
