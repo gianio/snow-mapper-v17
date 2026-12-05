@@ -4277,6 +4277,15 @@ try{if(window.visualViewport)visualViewport.addEventListener('resize',fit);}catc
  .mfab svg{width:22px;height:22px}
  .mfab:active{transform:scale(.9)}
  .mfab-row{position:relative;display:flex;align-items:center}
+ /* density map: which depth -- a vertical switch with the side buttons,
+    the top band on top (as in the snowpack) */
+ #densBand{display:none;flex-direction:column;align-items:stretch;gap:2px;width:var(--fab);padding:4px 3px;
+   border-radius:14px;border:1px solid var(--hair);background:var(--card);box-shadow:var(--elev2)}
+ body.dens-on #densBand{display:flex}
+ #densBand button{border:0;background:transparent;color:var(--ink-700,#475569);font:700 10.5px/1 inherit;font-family:inherit;
+   padding:7px 0;border-radius:10px;cursor:pointer;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+ #densBand button.on{background:var(--accent,#2563eb);color:#fff}
+ #densBand .db-t,#densBand .db-u{font-size:9px;font-weight:600;color:var(--ink-500,#64748b);text-align:center;line-height:1.3}
  /* The two ways to report swing out on an arc centred on the plus, so they
     read as coming out of it rather than as a queue beside it. */
  .mfab.act{position:absolute;right:0;bottom:0;z-index:-1;
@@ -7717,32 +7726,23 @@ body.z-deep .va-hi canvas,body.z-deep .va-srv img,body.z-deep .va-srv canvas,bod
 .wc-pop .wc-media{cursor:zoom-in}
 .wc-pop .wc-zoom{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:13px;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;pointer-events:none}
 .wc-pop .wc-zoom svg{width:14px;height:14px}
-.wc-full{position:fixed;inset:0;z-index:20050;background:rgba(8,10,14,.92);display:flex;flex-direction:column;
-  padding:calc(env(safe-area-inset-top,0px) + 8px) 0 env(safe-area-inset-bottom,0px)}
-.wcf-hd{display:flex;align-items:center;gap:10px;padding:6px 12px 10px;color:#fff}
+.wc-full{position:fixed;inset:0;z-index:20050;background:#000;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) env(safe-area-inset-right,0px) calc(env(safe-area-inset-bottom,0px) + 10px) env(safe-area-inset-left,0px)}
+.wcf-hd{display:flex;align-items:center;gap:10px;padding:6px 12px 8px;color:#fff}
 .wcf-hd b{font:600 16px/1.2 var(--font);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wcf-hd small{font:400 12px/1.2 var(--font);opacity:.7;display:none}
-@media (min-width:600px){.wcf-hd small{display:block}}
 .wcf-hd button{flex:none;width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:24px;line-height:1;cursor:pointer}
-.wcf-media{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;overflow:hidden}
-.wcf-media iframe{width:100%;height:100%;border:0;background:#000}
-.wcf-media img{max-width:100%;max-height:100%;object-fit:contain}
-.wcf-hd .wcf-rot{width:auto;padding:0 12px;font:600 13px/1 var(--font);display:inline-flex;align-items:center;gap:6px}
-.wcf-hd .wcf-rot svg{width:16px;height:16px}
-/* upright phone: the picture as wide as the screen, in the middle; the
-   player's slider right under it -- not stretched over the whole height */
-@media (orientation:portrait){
-  .wc-full{background:#000}
-  .wcf-media iframe{height:calc(100vw * 9 / 16 + 64px);max-height:100%}}
-/* a phone held sideways: the whole length (the app itself stays upright, so
-   the player is turned by 90 degrees; the browser turns it by itself) */
-.wc-full.rot .wcf-media iframe,.wc-full.rot .wcf-media img{position:absolute;left:50%;top:50%;
-  width:var(--wcf-h,100vh)!important;height:var(--wcf-w,100vw)!important;max-width:none;max-height:none;
-  transform:translate(-50%,-50%) rotate(var(--wcf-a,90deg));object-fit:contain}
-@media (orientation:landscape) and (max-height:560px){
-  .wc-full{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:#000}
-  .wcf-hd{position:absolute;top:6px;right:6px;z-index:2;padding:0}
-  .wcf-hd b,.wcf-hd small,.wcf-hd .wcf-rot{display:none}}
+.wcf-seg{display:flex;gap:4px;margin:0 12px 10px;padding:3px;border-radius:999px;background:rgba(255,255,255,.1);align-self:flex-start}
+.wcf-seg button{border:0;background:none;color:rgba(255,255,255,.8);font:600 13px/1 var(--font);padding:8px 12px;border-radius:999px;cursor:pointer}
+.wcf-seg button.on{background:#fff;color:#111}
+.wcf-media{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+/* one picture, as wide as the screen, zoomable */
+.wcf-zoom{touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none}
+.wcf-zoom.zoomed{cursor:grab}
+.wcf-zoom img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:50% 50%;will-change:transform;pointer-events:none;-webkit-user-drag:none}
+/* the players: a window of their own (16:9 plus their slider), not stretched */
+.wcf-player{align-items:flex-start}
+.wcf-player iframe{width:100%;aspect-ratio:16/10;max-height:100%;border:0;background:#000;border-radius:12px}
+.wcf-hint{color:rgba(255,255,255,.6);font:500 12px/1.3 var(--font);text-align:center;padding:8px 16px 0}
 /* the layer icon as large as the side buttons; its scale folds out below */
 #miniLegend,#mapFabs #miniLegend,body.desk #mapFabs #miniLegend{width:36px!important;height:36px!important;max-width:36px!important}
 #miniLegend #mlName{height:36px!important}#miniLegend #mlName svg{width:18px!important;height:18px!important}
@@ -8209,15 +8209,6 @@ body:has(#wcSheet) #bottomPanel,body:has(#wcSheet) #tabBar{opacity:0;pointer-eve
 .cd-hsh{padding:4px 12px 10px;color:var(--fg2,#555)}.cd-hsh em,.cd-hsh i{font:500 11px/1 var(--font)}
 .cd-note{font-size:12px;color:var(--fg2,#555);margin:8px 2px 14px}
 :root[data-theme="dark"] .cd-hs{background:rgba(255,255,255,.06)}
-/* webcam full screen on a phone: picture in the middle on black, turn hint */
-.wc-full{background:#000!important}
-.wcf-turn{align-self:center;margin:12px auto calc(16px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:10px;
-  padding:10px 16px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#fff;font:600 14px/1.2 var(--font);cursor:pointer}
-.wcf-turn svg{width:22px;height:22px;flex:none;animation:wcfTurn 2.4s ease-in-out infinite}
-@keyframes wcfTurn{0%,30%{transform:rotate(0)}55%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
-.wc-full.rot .wcf-turn{display:none}
-@media (orientation:landscape){.wcf-turn{display:none}}
-@media (prefers-reduced-motion:reduce){.wcf-turn svg{animation:none}}
 /* the page itself never zooms (double tap, pinch outside the map, focusing
    a small text field on iOS); the map keeps its own pinch zoom */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -8499,6 +8490,13 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
     <button class="mfab" id="layersFab" onclick="lyPanelOpen()" title="Ebenen" aria-label="Ebenen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
     <button class="mfab" id="favFab" onclick="fpOpen()" title="Favoriten: Prognose und Powder-Alarm" aria-label="Favoriten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg><span class="n" id="favFabN"></span></button>
     <button class="mfab" id="threeFab" onclick="document.getElementById('btn3dFloat').click()" title="3D-Ansicht" aria-label="3D-Ansicht"><b class="fab-txt" id="threeFabTxt">3D</b></button>
+  </div>
+  <div id="densBand" role="group" aria-label="Dichte in welcher Tiefe">
+    <span class="db-t">Tiefe</span>
+    <button type="button" onclick="vaDensSet(0)" aria-label="Dichte 0 bis 20 cm">0–20</button>
+    <button type="button" onclick="vaDensSet(1)" aria-label="Dichte 20 bis 40 cm">20–40</button>
+    <button type="button" onclick="vaDensSet(2)" aria-label="Dichte 40 bis 60 cm">40–60</button>
+    <span class="db-u">cm</span>
   </div>
 <div id="miniLegend" role="button" tabindex="0" aria-label="Legende – Details" onclick="legInfoToggle(event)">
   <div id="mlName"></div>
@@ -11687,12 +11685,12 @@ function vaProfAvailable(){
 const VA_PALETTE={
   // powder in the SLF snow-depth colours (the map draws it in those bands
   // zoomed in; the coarse frames, tours and pens follow)
-  ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[173,238,182,240]},
+  ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[173,238,182,240],12:[186,200,218,215]},
   wind:{1:[148,158,172,190],2:[186,170,236,205],3:[112,72,200,230]}};
 // Nur Pulver on an export without its own powder layer: the three ski6 powder
 // classes, coloured like the nearest SLF snow-depth bands.
 const VA_VPAL={powder:{3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],8:[80,148,177,240],9:[48,110,171,240]}};
-const VA_SKI6_DE={1:'durchgehend hart',2:'Kruste',3:'Pulver 0–10 cm',4:'Pulver 10–20 cm',5:'Pulver 20–30 cm',6:'Sulz (aufgefirnt)',7:'nass / faul',8:'Pulver 30–40 cm',9:'Pulver > 40 cm',10:'dünne Schneedecke (< 20 cm)',11:'Altpulver'};
+const VA_SKI6_DE={1:'durchgehend hart',2:'Kruste',3:'Pulver 0–10 cm',4:'Pulver 10–20 cm',5:'Pulver 20–30 cm',6:'Sulz (aufgefirnt)',7:'nass / faul',8:'Pulver 30–40 cm',9:'Pulver > 40 cm',10:'dünne Schneedecke (< 20 cm)',11:'Altpulver',12:'gesetzt / kompakt'};
 // An export without the simple six classes still has "simple" (15 kinds of
 // surface): the six are folded from it, so Skiqualität always opens simple.
 // 12 (wet / spring) goes to "nass": the simple view cannot tell good corn
@@ -11928,7 +11926,7 @@ function vaHiEngine(){
   // a class switched off on the legend: snow of another kind, faint grey
   E.OFF=[198,202,209,72];
   E.POW=[[0,0,0,0],[215,253,209,250],[215,253,209,250],[173,238,183,235],[173,238,183,235],[112,186,160,235],[80,148,177,235],[48,110,171,235],[32,77,135,235],[88,15,49,235],[70,10,17,235]];
-  E.PAL={ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[173,238,182,240]},
+  E.PAL={ski6:{1:[148,158,172,190],2:[196,72,108,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[232,170,52,225],7:[126,92,64,230],8:[80,148,177,240],9:[48,110,171,240],10:[214,211,204,235],11:[173,238,182,240],12:[186,200,218,215]},
     wind:{1:[148,158,172,190],2:[186,170,236,205],3:[112,72,200,230]}};
   E.init=function(pk,shade,forest,precip){
     E.pk=pk;E.nm=pk.mets.length;E.mi={};
@@ -12124,6 +12122,10 @@ function vaHiEngine(){
     if(lo)return 11;
     if(pw>=T.SK_POWDER_MIN)return pw<T.SK_P1?3:pw<T.SK_P2?4:(T.SK_P3==null||pw<T.SK_P3)?5:(T.SK_P4==null||pw<T.SK_P4)?8:9;
     if(cr>=T.CRUST_FINE||sd>=T.ICE_DENSITY_MIN)return 2;
+    // neither powder nor crust: settled / compact while the surface is not
+    // dense yet and not wind-scoured (classify_ski6), else hard; a pack
+    // without SK_HARD_DENS (older exports) keeps "hart"
+    if(T.SK_HARD_DENS!=null&&sd<T.SK_HARD_DENS&&!(sc>=dfl('WIND_MIN',0.45)))return 12;
     return 1;
   };
   E.clsWind=function(m){
@@ -12132,11 +12134,26 @@ function vaHiEngine(){
     var dr=m[x.drift_load],sc=m[x.wind_scour];
     if(dr>=T.WD_STRONG)return 3;if(dr>=T.WIND_MIN)return 2;if(sc>=T.WIND_MIN)return 1;return 0;
   };
+  // density map: the three depth bands, one scale in steps for all of them
+  // (pulver < 180, gesetzt 180-300, hart > 300 kg/m3): steps, not a blend,
+  // so the class edges draw the 180 / 300 lines like contour lines
+  E.DENS_K=['dens_0_20','dens_20_40','dens_40_60'];E.densBand=0;
+  E.DENS_B=[100,140,180,220,260,300,350,400];
+  E.DENS_C=[[0,0,0,0],[198,226,255,220],[134,190,240,220],[70,140,215,220],[150,205,120,220],[205,220,90,220],
+    [235,195,70,220],[235,140,55,220],[215,80,45,220],[160,30,40,220]];
+  // the top band falls back to the surface density where a run carries no
+  // band value (older state); deeper bands stay empty where the pack is thinner
+  E.densAt=function(m){var b=E.densBand|0,di=E.mi[E.DENS_K[b]],d=di!=null?m[di]:NaN;
+    return (d>0||(di!=null&&b>0))?d:m[E.mi.surface_density];};
   E.color=function(layer,m,out){
     E.cls=0;
     if(layer==='density'){
-      var d=m[E.mi.surface_density],r=E.pk.dens,x=Math.max(0,Math.min(1,(d-r[0])/(r[1]-r[0])));
-      out[0]=255*Math.min(1,2*x);out[1]=255*Math.min(1,2*(1-x));out[2]=120*(1-x);out[3]=d>0?190:0;return;
+      // the band chosen at the side (0-20 / 20-40 / 40-60 cm below the
+      // surface); an older pack without the bands: the surface density
+      var d=E.densAt(m);
+      if(!(d>0)){out[0]=out[1]=out[2]=out[3]=0;return;}
+      var j=0;while(j<E.DENS_B.length&&d>=E.DENS_B[j])j++;
+      E.cls=j+1;var dc=E.DENS_C[j+1];out[0]=dc[0];out[1]=dc[1];out[2]=dc[2];out[3]=dc[3];return;
     }
     var L,key;
     if(layer==='ski6'){L=E.clsSki6(m);key='ski6';
@@ -12168,7 +12185,7 @@ function vaHiEngine(){
     out[0]=c[0];out[1]=c[1];out[2]=c[2];out[3]=c[3];
   };
   E.metsFor=function(layer){
-    var x=E.mi,names=layer==='density'?['surface_density']
+    var x=E.mi,names=layer==='density'?['surface_density'].concat(x[E.DENS_K[E.densBand|0]]!=null?[E.DENS_K[E.densBand|0]]:[])
       :(layer==='ski6'||layer==='powder')?['total_hs_cm','powder_depth_cm','crust_thick_cm','surface_density','surface_lw','soft_top_cm','mf_base_cm','refrozen'].concat(x.powder_facet!=null?['powder_facet']:[]).concat(x.wind_scour!=null?['wind_scour']:[])
       :layer==='wind'?['total_hs_cm','drift_load','wind_scour']
       :layer==='simple'
@@ -12245,6 +12262,9 @@ function vaHiEngine(){
     var trk=q.track?{c:new Int16Array(S*S),v:new Float32Array(S*S),h:new Float32Array(S*S)}:null;E._trk=trk;
     // "ski6~56": the view plus a bit mask of classes switched off on the legend
     var hide=0,lk=String(q.layer),ix=lk.indexOf('~');if(ix>0){hide=+lk.slice(ix+1)||0;q=Object.assign({},q,{layer:lk.slice(0,ix)});}
+    // "density@1": the density map's depth band (0-20 / 20-40 / 40-60 cm)
+    var lq=String(q.layer),ib=lq.indexOf('@');E.densBand=0;
+    if(ib>0){E.densBand=Math.max(0,Math.min(2,+lq.slice(ib+1)||0));q=Object.assign({},q,{layer:lq.slice(0,ib)});}
     var T=E.terrain(q.tkey,q.tbytes,q.tz,q.ty),n2=Math.pow(2,q.z),f=Math.pow(2,q.tz-q.z);
     var mets=E.metsFor(q.layer),m=new Float64Array(E.nm),col=[0,0,0,0];
     // one colour for one class, in the forest as on the meadow: no fading
@@ -12275,7 +12295,7 @@ function vaHiEngine(){
         var a=col[3],r0=col[0],g0=col[1],b0=col[2];
         if(fd&&E.forest){var fv=E.gridBil(E.forest,en[0],en[1],fcs,true);if(fv>0)a*=1-fd*(fv/255);}
         var o=(py*S+px)*4;out[o]=r0;out[o+1]=g0;out[o+2]=b0;out[o+3]=a;
-        if(trk){var pi=py*S+px;trk.c[pi]=E.cls;trk.v[pi]=m[E.mi.powder_depth_cm];trk.h[pi]=m[E.mi.total_hs_cm];}
+        if(trk){var pi=py*S+px;trk.c[pi]=E.cls;trk.v[pi]=q.layer==='density'?E.densAt(m):m[E.mi.powder_depth_cm];trk.h[pi]=m[E.mi.total_hs_cm];}
       }
     }
     E.fillHoles(out,S);
@@ -12284,7 +12304,7 @@ function vaHiEngine(){
     // small patches go (majority over a window that grows as the map zooms out)
     var gen=E.GEN(q.z),zf=Math.pow(2,Math.min(0,q.z-q.tz));
     E.despeckle(out,S,Math.max(1,Math.round(S/256*gen*Math.pow(2,q.z-q.tz))));
-    if(lk.indexOf('ski6')===0||q.layer==='powder')E.majority(out,S,Math.max(2,Math.round(S/256*1.5*gen*Math.max(zf,1))));
+    if(lk.indexOf('ski6')===0||q.layer==='powder'||q.layer==='density')E.majority(out,S,Math.max(2,Math.round(S/256*1.5*gen*Math.max(zf,1))));
     if(lk.indexOf('ski6')===0)E.marks(out,S,q);
     E.edges(out,S);
     E._trk=null;if(trk)out.trk=trk;
@@ -12831,11 +12851,30 @@ function vaTiles(){const t=vaMan&&vaMan.tiles;
   return (VA_USE_TILE_SERVICE&&t&&t.base&&t.run&&!vaTilesDead&&vaKey==='ski6'&&(t.zmin||10)<=5
     &&((t.sharp||{}).ski6||[]).length)?t:null;}
 // Classes switched off on the legend are greyed in the tiles themselves.
-function vaTileView(){const t=vaTiles();return t&&(t.views||[]).indexOf(vaKey)>=0?vaKey:null;}
+function vaTileView(){const t=vaTiles();if(vaKey==='density'&&vaDensBand)return null;return t&&(t.views||[]).indexOf(vaKey)>=0?vaKey:null;}
 // Classes switched off on the legend, as a bit mask over the class ids.
 function vaHideMask(){if(layer!=='snowpack'||!vaMan)return 0;const rows=legRows('snowpack');if(!rows)return 0;
   const vis=legVisSet('snowpack');let m=0;rows.forEach(r=>{if(!vis.has(r.k)&&r.k>0&&r.k<31)m|=1<<r.k;});return m;}
-function vaRenderLayer(){const m=vaHideMask();return m?vaKey+'~'+m:vaKey;}
+function vaRenderLayer(){const m=vaHideMask(),k=vaKey+(vaKey==='density'&&vaDensBand?'@'+vaDensBand:'');return m?k+'~'+m:k;}
+// ── density map: which depth band (side switch, vertical) ─────────────────
+const VA_DENS_T=['0–20 cm','20–40 cm','40–60 cm'];
+let vaDensBand=0;try{vaDensBand=Math.max(0,Math.min(2,+(localStorage.getItem('vaDensBand')||0)||0));}catch(e){}
+function vaDensHasBands(){return !!(vaEng&&vaEng.mi&&vaEng.mi.dens_0_20!=null);}
+function vaDensSet(i){
+  vaDensBand=Math.max(0,Math.min(2,i|0));try{localStorage.setItem('vaDensBand',String(vaDensBand));}catch(e){}
+  if(vaEng)vaEng.densBand=vaDensBand;
+  vaDensUi();
+  if(!vaAvailable())return;
+  if(vaTilesSync())vaSyncOpacity();
+  vaHiRepaint();try{ovRender();}catch(e){}try{miniLegendRender();}catch(e){}
+  try{if(typeof ptChipRefresh==='function')ptChipRefresh();}catch(e){}
+}
+function vaDensUi(){
+  const on=typeof layer!=='undefined'&&layer==='snowpack'&&typeof vaKey!=='undefined'&&vaKey==='density'&&vaAvailable();
+  document.body.classList.toggle('dens-on',!!on);
+  const el=document.getElementById('densBand');if(!el)return;
+  el.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===vaDensBand);b.setAttribute('aria-pressed',i===vaDensBand?'true':'false');});
+}
 function vaFilterChanged(){
   if(!vaAvailable())return;
   const srv=vaTilesSync();
@@ -12875,12 +12914,25 @@ let vaSrvErr=0,vaSrvOk=0;
 // Tile colour -> legend class (nearest legend colour: the browser may shift
 // a translucent pixel by a unit or two).
 let vaSrvLut=null;
+// Every colour the tiles can carry, with its class: the legend colours, the
+// powder depth bands (the map draws powder in the Neuschnee bands, not in
+// the legend's five tones), Altpulver's tagged bands and their sparkle dots,
+// and the darker class-edge shade of each. A pixel matched none of them
+// before (deep powder, Altpulver) and the point chip said «kein / wenig».
+function vaSrvColours(){const out=[],leg=(vaMan.layers.ski6||{}).legend||{},dk=(c,f)=>[c[0]*f|0,c[1]*f|0,c[2]*f|0];
+  const add=(c,k)=>{out.push([c,k]);out.push([dk(c,.74),k]);};
+  for(const c in leg){const v=leg[c]&&leg[c][1];if(v)add(v,+c);}
+  const pk=vaEng&&vaEng.pk||{},B=pk.powder_bounds||[1,5,10,15,20,30,40,50,75,100],
+    PT=(pk.rgba&&pk.rgba.powder&&pk.rgba.powder.length>10)?pk.rgba.powder
+      :[[0,0,0,0],[215,253,209,250],[215,253,209,250],[173,238,183,235],[173,238,183,235],[112,186,160,235],[80,148,177,235],[48,110,171,235],[32,77,135,235],[88,15,49,235],[70,10,17,235]];
+  for(let j=1;j<Math.min(PT.length,11);j++){const lo=j===1?0:B[j-1],k=lo<10?3:lo<20?4:lo<30?5:lo<40?8:9,c=PT[j];
+    add(c,k);const t=[c[0],c[1],c[2]^1];add(t,11);out.push([dk(t,.7),11]);}
+  return out;}
 function vaSrvClassOf(r,g,b){
-  if(!vaSrvLut){vaSrvLut={m:new Map(),leg:(vaMan.layers.ski6||{}).legend||{}};}
+  if(!vaSrvLut){vaSrvLut={m:new Map(),cols:vaSrvColours()};}
   const key=(r<<16)|(g<<8)|b;let k=vaSrvLut.m.get(key);if(k!==undefined)return k;
   let best=0,bd=1e9;
-  for(const c in vaSrvLut.leg){const v=vaSrvLut.leg[c]&&vaSrvLut.leg[c][1];if(!v)continue;
-    const d=Math.abs(v[0]-r)+Math.abs(v[1]-g)+Math.abs(v[2]-b);if(d<bd){bd=d;best=+c;}}
+  for(const [v,c] of vaSrvLut.cols){const d=Math.abs(v[0]-r)+Math.abs(v[1]-g)+Math.abs(v[2]-b);if(d<bd){bd=d;best=c;}}
   k=bd<=24?best:0;vaSrvLut.m.set(key,k);return k;
 }
 // Draw a tile; classes switched off on the legend become the device
@@ -13163,6 +13215,7 @@ function vaLayerSync(){
   if(typeof vaAvailable!=='function')return;
   const want=layer==='snowpack'&&vaAvailable();
   if(want&&vaMan.layers[stat]&&stat!==vaKey){if(vaOv)vaPickLayer(stat);else vaKey=stat;}
+  try{vaDensUi();}catch(e){}
   if(!!ovOn.variantA!==want){
     // entering the layer: put the time on a frame right away
     if(want){const t=vaSnapT(b-1);b=Math.max(1,Math.min(T,t+1));a=Math.max(0,b-windowSize);}
@@ -13208,7 +13261,7 @@ function vaStepTime(d){
 }
 function vaPickLayer(k){
   if(!vaAvailable()||!vaMan.layers[k])return;
-  vaKey=k;
+  vaKey=k;vaDensUi();
   if(vaTilesSync()){vaSyncOpacity();ovRender();return;}
   if(vaOv){const u=vaFrameUrl(k,vaTagIndex());if(u){vaOvWant=u;vaOvLoad(u,false);}}
   vaHiRepaint();
@@ -13339,9 +13392,12 @@ function vaPointHTML(lat,lon,elev,slope,aspect){vaPointHTML.hs=null;vaPointHTML.
     :thinC?'dünne Unterlage – Steine möglich':isPow?(pw>=1?'trocken, locker':''):'';
   // how likely the shown snow type is: the calibrated probability of its
   // observer class (surface_rf.py, trained on SLF observer profiles), else none
-  const RF6={0:'rf_none',1:'rf_hard',2:'rf_crust',3:'rf_powder',4:'rf_powder',5:'rf_powder',6:'rf_wet',7:'rf_wet',8:'rf_powder',9:'rf_powder',10:'rf_thin',11:'rf_faceted'};
+  const RF6={0:'rf_none',1:'rf_hard',2:'rf_crust',3:'rf_powder',4:'rf_powder',5:'rf_powder',6:'rf_wet',7:'rf_wet',8:'rf_powder',9:'rf_powder',10:'rf_thin',11:'rf_faceted',12:'rf_hard'};
   const rk=RF6[k6],prob=rk&&x[rk]!=null&&m[x[rk]]===m[x[rk]]?Math.max(1,Math.min(99,Math.round(100*m[x[rk]]))):null;
-  vaPointHTML.st={k6,pw,opw:k6===11?Math.round(pwRaw||0):0,hs:hsRaw,thin:thinC,lbl,c:'rgb('+c6.slice(0,3).join(',')+')',why,p:prob};
+  // density of the three depth bands (density map), surface density as fallback
+  const dens=vaEng.DENS_K.map(k=>x[k]!=null?m[x[k]]:null),dsf=m[x.surface_density];
+  if(dens[0]!=null&&dens[0]>0)bits.push('Dichte '+['0–20','20–40','40–60'].map((t,i)=>dens[i]>0?t+' cm '+Math.round(dens[i]):'').filter(Boolean).join(' · ')+' kg/m³');
+  vaPointHTML.st={k6,pw,opw:k6===11?Math.round(pwRaw||0):0,hs:hsRaw,thin:thinC,lbl,c:'rgb('+c6.slice(0,3).join(',')+')',why,p:prob,dens,dsf};
   if(tr){const AS=['N','NO','O','SO','S','SW','W','NW'];bits.splice(1,0,'Modellgelände '+Math.round(tr.el)+' m · '+Math.round(tr.sl)+'° '+AS[Math.round(tr.as/45)%8]);}
   const kpi='<div class="va-kpi"><div class="vk-cls"><i style="background:rgb('+c6.slice(0,3).join(',')+')"></i><span>Schnee hier</span><b>'+escapeHtml(lbl)+'</b></div>'
     +'<div><span>Pulver</span><b>'+(pw>=1?pw+'<small> cm</small>':'–')+'</b></div>'
@@ -14175,7 +14231,7 @@ function tourProfileSVG(t,r){_tpLast=[t,r];
   const X=d=>L0+d/len*(W-L0-R),Y=e=>T0+(1-(e-lo)/(hi-lo))*(base-T0);
   const val=(arr,s)=>{const v=arr&&arr[idx.get(s)];return isFinite(v)?v:null;};
   let svg='';
-  const KIND=c=>c==null||c<0||c===0?'aper':[3,4,5,8,9].includes(c)?'pulver':({11:'kantig',2:'kruste',1:'hart',6:'sulz',7:'nass',10:'duenn'})[c]||'aper';
+  const KIND=c=>c==null||c<0||c===0?'aper':[3,4,5,8,9].includes(c)?'pulver':({11:'kantig',2:'kruste',1:'hart',12:'hart',6:'sulz',7:'nass',10:'duenn'})[c]||'aper';
   if(has){
     // stretches of one kind of snow
     const runs=[];for(let i=1;i<segs.length;i++){const k=idx.get(segs[i]),c=r.cls[k],kd=KIND(c),pw=val(r.pw,segs[i]);
@@ -14527,7 +14583,7 @@ function wcIsNight(){try{const d=zLocal(Date.now()),h=d.getUTCHours()+d.getUTCMi
   half=dayLenH(doy)/2;return h<12.5-half+0.3||h>12.5+half-0.3;}catch(e){return false;}}
 function wcPopMedia(c,mode){
   if(mode==='auto')mode=wcIsNight()&&c.dimg?'daylight':'img';
-  if((mode==='day'&&c.player)||(mode==='month'&&c.month))return '<iframe class="wc-frame" src="'+escapeHtml(mode==='month'?c.month:c.player)+'" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+(mode==='month'?' – 30 Tage':' – 24 h')+'"></iframe>';
+  if((mode==='day'&&c.player)||(mode==='month'&&c.month))return '<iframe class="wc-frame" src="'+escapeHtml(mode==='month'?c.month:c.player)+'" loading="lazy" allow="autoplay" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+(mode==='month'?' – 30 Tage':' – 24 h')+'"></iframe>';
   const s=mode==='daylight'?(c.dimg||c.img):(c.img||c.dimg);
   return s?'<img src="'+escapeHtml(s)+'" alt="">':'<div class="wc-img"></div>';}
 const _wcPop={};
@@ -14548,43 +14604,59 @@ async function wcPeek(id,mk,title){if(!document.body.classList.contains('desk')|
   if(!mk.getTooltip())mk.bindTooltip(html(null),{direction:'top',offset:[0,-16],className:'wc-tipw',opacity:1});
   mk.openTooltip();const src=await wcThumb(id);
   if(mk.getTooltip()&&!mk.isPopupOpen()){mk.setTooltipContent(html(src));}}
-// A tap on the preview: the camera full screen with Windy's 24 h player and
-// its time slider (the latest picture where there is no player); × or Esc closes
-function wcFull(id){const c=_wcPop[id];if(!c)return;wcFullClose();
+// A tap on the preview: ONE picture over the whole screen, upright -- no
+// turning the phone: pinch (or wheel / double tap) to zoom into it and drag
+// to look around. The 24 h / 30 day players come in a window of their own
+// size underneath the same header; never the player's own full-screen mode
+// (on a phone it stacked the frames over each other, see 5.12.).
+function wcFullModes(c){return [['img','Jetzt',!!(c.big||c.img)],['daylight','Tag',!!(c.dbig||c.dimg)],['day','24 h',!!c.player],['month','30 Tage',!!c.month]].filter(m=>m[2]);}
+function wcFull(id,mode){const c=_wcPop[id];if(!c)return;wcFullClose();
+  const ms=wcFullModes(c);if(!ms.length)return;
+  if(!mode||!ms.some(m=>m[0]===mode))mode=(wcIsNight()&&(c.dbig||c.dimg))?'daylight':ms[0][0];
   const el=document.createElement('div');el.id='wcFull';el.className='wc-full';el.setAttribute('role','dialog');el.setAttribute('aria-label',c.t);
-  // no fullscreen for the player itself: its own full-screen mode showed the
-  // picture twice on a phone; this view is the full screen
-  const media=c.player?'<iframe src="'+escapeHtml(c.player)+'" allow="autoplay" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+' – 24 h"></iframe>'
-    :'<img src="'+escapeHtml(c.img||c.dimg||'')+'" alt="">';
-  el.innerHTML='<div class="wcf-hd"><b>'+escapeHtml(c.t)+'</b><small>'+(c.player?'Letzte 24 Stunden · Zeitregler im Player':'Aktuelles Bild')+'</small>'
-    +(isMobile?'<button type="button" class="wcf-rot" onclick="wcFullRot()" aria-label="Quer anzeigen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 3h8M12 3v2"/></svg>Quer</button>':'')
-    +'<button type="button" onclick="wcFullClose()" aria-label="Schliessen">×</button></div><div class="wcf-media">'+media+'</div>'
-    // upright phone: the picture in the middle on black, and a hint to turn
-    +(isMobile?'<button type="button" class="wcf-turn" onclick="wcFullRot()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 0 1 4-5M21 15a9 9 0 0 1-4 5"/><path d="M3 4v5h5M21 20v-5h-5"/></svg><span>Handy um 90° drehen für das ganze Bild</span></button>':'');
-  el.onclick=e=>{if(e.target===el)wcFullClose();};document.body.appendChild(el);document.body.classList.add('wcf-open');try{haptic(4);}catch(e){}
-  wcFullTilt();}
-// sideways on a phone: the app stays upright, so the player is turned here --
-// by the button, or by the phone's own tilt where the motion sensor answers
-let _wcfTilt=null,_wcfMan=null;
-function wcFullApply(a){const el=document.getElementById('wcFull');if(!el)return;
-  const m=el.querySelector('.wcf-media');if(!m)return;
-  if(!a){el.classList.remove('rot');return;}
-  el.style.setProperty('--wcf-a',a+'deg');el.style.setProperty('--wcf-w',m.clientWidth+'px');el.style.setProperty('--wcf-h',m.clientHeight+'px');
-  el.classList.add('rot');}
-function wcFullRot(){const el=document.getElementById('wcFull');if(!el)return;
-  _wcfMan=el.classList.contains('rot')?0:90;wcFullApply(_wcfMan);}
-function wcFullTilt(){_wcfMan=null;
-  if(!isMobile||matchMedia('(orientation:landscape)').matches)return;
-  const on=()=>{if(_wcfTilt)return;_wcfTilt=e=>{if(_wcfMan!=null||e.gamma==null)return;
-      // gamma: left/right tilt; held sideways it passes about +-60 degrees
-      const g=e.gamma,b=Math.abs(e.beta||0),side=Math.abs(g)>55&&b<50;
-      wcFullApply(side?(g>0?90:-90):0);};
-    addEventListener('deviceorientation',_wcfTilt);};
-  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')
-      DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')on();}).catch(()=>{});
-    else on();}catch(e){}}
-function wcFullClose(){const el=document.getElementById('wcFull');if(el)el.remove();document.body.classList.remove('wcf-open');
-  if(_wcfTilt){removeEventListener('deviceorientation',_wcfTilt);_wcfTilt=null;}}
+  el.dataset.id=id;
+  el.innerHTML='<div class="wcf-hd"><b>'+escapeHtml(c.t)+'</b><button type="button" onclick="wcFullClose()" aria-label="Schliessen">×</button></div>'
+    +'<div class="wcf-seg" role="group" aria-label="Ansicht">'+ms.map(m=>'<button type="button" data-m="'+m[0]+'" onclick="wcFullMode(\''+escapeHtml(String(id))+'\',\''+m[0]+'\')">'+m[1]+'</button>').join('')+'</div>'
+    +'<div class="wcf-media"></div><small class="wcf-hint"></small>';
+  document.body.appendChild(el);document.body.classList.add('wcf-open');try{haptic(4);}catch(e){}
+  wcFullMode(id,mode,true);}
+function wcFullMode(id,mode,quiet){const el=document.getElementById('wcFull'),c=_wcPop[id];if(!el||!c)return;
+  el.querySelectorAll('.wcf-seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  const box=el.querySelector('.wcf-media'),hint=el.querySelector('.wcf-hint');
+  if(mode==='day'||mode==='month'){
+    box.className='wcf-media wcf-player';
+    box.innerHTML='<iframe src="'+escapeHtml(mode==='month'?c.month:c.player)+'" allow="autoplay" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+'"></iframe>';
+    hint.textContent=mode==='month'?'Letzte 30 Tage · Zeitregler im Player':'Letzte 24 Stunden · Zeitregler im Player';}
+  else{const src=mode==='daylight'?(c.dbig||c.dimg||c.big||c.img):(c.big||c.img||c.dbig||c.dimg);
+    box.className='wcf-media wcf-zoom';
+    box.innerHTML='<img src="'+escapeHtml(src||'')+'" alt="" draggable="false">';
+    hint.textContent=(mode==='daylight'?'Letztes Bild bei Tageslicht':'Aktuelles Bild')+' · mit zwei Fingern zoomen, ziehen zum Verschieben, Doppeltipp = Zoom';
+    wcZoomInit(box);}
+  if(!quiet)try{haptic(3);}catch(e){}}
+// pinch / pan / double tap / wheel on one picture (the page's own pinch zoom
+// is blocked app-wide, so this is done by hand with pointer events)
+function wcZoomInit(box){const img=box.querySelector('img');if(!img)return;
+  let k=1,tx=0,ty=0,pts=new Map(),start=null,lastTap=0;
+  const clamp=()=>{const w=box.clientWidth,h=box.clientHeight,iw=img.offsetWidth*k,ih=img.offsetHeight*k;
+      const mx=Math.max(0,(iw-w)/2),my=Math.max(0,(ih-h)/2);tx=Math.max(-mx,Math.min(mx,tx));ty=Math.max(-my,Math.min(my,ty));};
+  const draw=()=>{clamp();img.style.transform='translate('+tx+'px,'+ty+'px) scale('+k+')';box.classList.toggle('zoomed',k>1.01);};
+  // zoom about a point (px,py relative to the box centre)
+  const zoomAt=(nk,px,py)=>{nk=Math.max(1,Math.min(8,nk));const f=nk/k;tx=px-(px-tx)*f;ty=py-(py-ty)*f;k=nk;draw();};
+  const rel=e=>{const r=box.getBoundingClientRect();return [e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2];};
+  box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,rel(e));
+    if(pts.size===2){const [a,b]=[...pts.values()];start={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,k,tx,ty,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
+    else if(pts.size===1){start={p:rel(e),tx,ty};
+      const now=Date.now();if(now-lastTap<300){const p=rel(e);k>1.01?(k=1,tx=0,ty=0,draw()):zoomAt(3,p[0],p[1]);lastTap=0;}else lastTap=now;}};
+  box.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,rel(e));
+    if(pts.size>=2&&start&&start.d){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+      const nk=Math.max(1,Math.min(8,start.k*d/start.d)),f=nk/start.k;
+      k=nk;tx=c[0]-(start.c[0]-start.tx)*f;ty=c[1]-(start.c[1]-start.ty)*f;draw();}
+    else if(pts.size===1&&start&&start.p&&k>1.01){const p=rel(e);tx=start.tx+p[0]-start.p[0];ty=start.ty+p[1]-start.p[1];draw();}};
+  const up=e=>{pts.delete(e.pointerId);if(pts.size===1){const p=[...pts.values()][0];start={p,tx,ty};}else if(!pts.size)start=null;};
+  box.onpointerup=up;box.onpointercancel=up;
+  box.onwheel=e=>{e.preventDefault();const p=rel(e);zoomAt(k*Math.exp(-e.deltaY*0.0022),p[0],p[1]);};
+  img.onload=draw;draw();}
+function wcFullClose(){const el=document.getElementById('wcFull');if(el)el.remove();document.body.classList.remove('wcf-open');}
 addEventListener('keydown',e=>{if(e.key==='Escape')wcFullClose();});
 // ── phone: the webcam preview as a bottom sheet ──
 function wcSheetOpen(id,mk,title){wcSheetClose(true);
@@ -14609,7 +14681,8 @@ async function wcPreview(id,mk){
     const loc=w.location||{},upd=w.lastUpdatedOn?new Date(w.lastUpdatedOn):null;
     const when=upd?new Intl.DateTimeFormat(LOCALE(),{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).format(upd):'';
     const link=(w.urls&&(w.urls.detail||w.urls.provider))||('https://www.windy.com/webcams/'+id);
-    const c=_wcPop[id]={t:w.title||'Webcam',img:imc.preview||imc.thumbnail||null,dimg:imd.preview||imd.thumbnail||null,player:typeof day==='string'?day:null,month:typeof month==='string'?month:null};
+    const c=_wcPop[id]={t:w.title||'Webcam',img:imc.preview||imc.thumbnail||null,dimg:imd.preview||imd.thumbnail||null,
+      big:imc.full||imc.preview||imc.thumbnail||null,dbig:imd.full||imd.preview||imd.thumbnail||null,player:typeof day==='string'?day:null,month:typeof month==='string'?month:null};
     const def=wcDef(),eid=escapeHtml(String(id));
     mk.setPopupContent('<div class="wc-pop"><div class="wc-media" id="wcm-'+eid+'" role="button" tabindex="0" aria-label="Webcam gross – letzte 24 Stunden" onclick="wcFull(\''+eid+'\')">'+wcPopMedia(c,def)+'<span class="wc-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span></div>'
       // M3 segmented button: what to show; the choice becomes the default
@@ -14668,7 +14741,7 @@ async function wcDetails(ids){if(!ids.length)return [];
 // kind: true/'day' = 24 h timelapse, 'live' = live stream (where the camera
 // has one, else its player says so), anything else = the latest picture
 function wcMedia(c,kind){const src=kind==='live'?(c.live||c.player):(kind===true||kind==='day')?c.player:null;
-  return src?'<iframe src="'+escapeHtml(src)+'" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+'"></iframe>'
+  return src?'<iframe src="'+escapeHtml(src)+'" loading="lazy" allow="autoplay" referrerpolicy="no-referrer-when-downgrade" title="'+escapeHtml(c.t)+'"></iframe>'
     :(c.img?'<img src="'+escapeHtml(c.img)+'" alt="" loading="lazy">':'<div class="wcv-noimg">kein Bild</div>');}
 function wcCap(c){return '<div class="wcv-cap"><span>'+escapeHtml(c.t)+'</span>'+(c.alt!=null?'<em>'+c.alt+' m</em>':'')+'</div>';}
 // without favourites the screen starts with the cameras around you
@@ -17904,7 +17977,7 @@ function modelSnowCell(p,tb){if(p<0||!(SNOW.length>=T*NP))return null;
 // SNOWPACK (Variant A) at a point: the same engine, terrain tile and frame the
 // Skiqualität map is drawn from -- 'loading' while its data comes, null
 // without an export. Its frame is the time on the timeline.
-const VA_K6_QS={0:'aper',1:'hart',2:'kruste',3:'pulver',4:'pulver',5:'pulver',6:'sulz',7:'nass',8:'pulver',9:'pulver',10:'duenn',11:'kantig'};
+const VA_K6_QS={0:'aper',1:'hart',12:'hart',2:'kruste',3:'pulver',4:'pulver',5:'pulver',6:'sulz',7:'nass',8:'pulver',9:'pulver',10:'duenn',11:'kantig'};
 function vaSnowAt(lat,lon){if(!(typeof vaAvailable==='function'&&vaAvailable()))return null;
   let z=null,sl=0,as=0;try{z=fineElev(lat,lon);}catch(e){}
   const p=ptCell(lat,lon);if(p>=0){if(z==null)z=melevv(p);sl=mslpv(p);as=maspv(p);}
@@ -18166,6 +18239,13 @@ function legSpec(l){
     if(!vaAvailable())return null;
     const L=vaMan.layers[vaKey];if(!L)return null;
     const name={powder:'Nur Pulver',ski6:'Skiqualität',wind:'Triebschnee',density:'Dichte',ski18:'Alle Schneearten',simple:'Schneeart'}[vaKey]||vaKey;
+    // density in steps: the device engine's classes (the 180 / 300 lines are
+    // the powder and the hard limit of the snow types)
+    if(vaKey==='density'&&vaEng&&vaEng.DENS_B){const B=vaEng.DENS_B,C=vaEng.DENS_C,rows=[];
+      for(let i=B.length;i>=0;i--){const lo=i?B[i-1]:0,s2=i===B.length?'>'+lo:i===0?'<'+B[0]:lo+'–'+B[i];
+        rows.push({k:i+1,c:'rgb('+C[i+1].slice(0,3).join(',')+')',s:s2,n:s2+' kg/m³ · '+(B[i]<=180||(!B[i]&&lo<180)?'pulvrig':lo>=300?'hart':'gesetzt')});}
+      return {t:name+' '+VA_DENS_T[vaDensBand],u:'kg/m³',va:true,rows,
+        long:'Mittlere Dichte '+VA_DENS_T[vaDensBand]+' unter der Oberfläche: unter 180 kg/m³ pulvrig, 180–300 gesetzt, über 300 hart'};}
     if(vaKey==='density'){const r=L.range||[100,450];
       return {t:name,u:'kg/m³',va:true,grad:'linear-gradient(0deg,#2b56c8,#49b0c8,#cfd43a,#e07a2a,#c02020)',
         ticks:[r[1],Math.round((r[0]+r[1])/2),r[0]],long:'Dichte der obersten Schneeschicht'};}
@@ -18192,7 +18272,7 @@ function legSpec(l){
       // a short line per surface (the chip's tooltip / the legend card), and
       // the same quiet marks the map draws: dots on thin cover, fine
       // diagonals on crust
-      const SK6_WHAT={11:'Pulverfarbe nach Tiefe, fein gepunktet: locker, aber nicht mehr frisch (kantig / Reif)',2:'Sonnen- oder Windharsch, tragend oder brechend',1:'gesetzt oder gepresst, kein loser Schnee',
+      const SK6_WHAT={12:'gesetzt, griffig – kein Pulver mehr, aber noch nicht hart',11:'Pulverfarbe nach Tiefe, fein gepunktet: locker, aber nicht mehr frisch (kantig / Reif)',2:'Sonnen- oder Windharsch, tragend oder brechend',1:'gesetzt oder gepresst, kein loser Schnee',
         6:'aufgefirnt – mittags ideal, früh hart',7:'nass und faul – Nassschnee',10:'unter 20 cm – Steine möglich'};
       const swatch=k=>{const c=rgb(VA_PALETTE.ski6[k]);
         if(k===10)return 'radial-gradient(circle,#485060 0 1.1px,transparent 1.3px) 0 0/5px 5px,'+c;
@@ -18200,7 +18280,7 @@ function legSpec(l){
           return 'radial-gradient(circle,rgb('+d+') 0 .7px,transparent .9px) 0 0/4px 4px,radial-gradient(circle,rgb('+d+') 0 .7px,transparent .9px) 2px 2px/4px 4px,'+c;}
         if(k===2){const d=VA_PALETTE.ski6[2].slice(0,3).map(v=>Math.round(v*.72));return 'repeating-linear-gradient(45deg,rgb('+d.join(',')+') 0 1.2px,transparent 1.2px 5px),'+c;}
         return c;};
-      (leg[11]?[[11,'Altpulver']]:[]).concat([[2,'Kruste'],[1,'Hart'],[6,'Sulz'],[7,'Nass'],[10,'Dünn']]).forEach(([k,sv],i)=>{
+      (leg[11]?[[11,'Altpulver']]:[]).concat(leg[12]?[[12,'Gesetzt']]:[]).concat([[2,'Kruste'],[1,'Hart'],[6,'Sulz'],[7,'Nass'],[10,'Dünn']]).forEach(([k,sv],i)=>{
         rows.push({k,c:swatch(k),s:sv,n:((leg[k]&&leg[k][2])||VA_SKI6_DE[k]||sv)+' – '+SK6_WHAT[k],sep:!i});});
       // the card on the map: the powder depths as a stepped bar with a few
       // numbers, then the other surfaces (crust, hard, wet ...) by name
@@ -18573,6 +18653,7 @@ const GROUPS={
     {id:'snowpack',label:'Skiqualität',va:true,single:true,vars:[{l:'snowpack',s:'ski6',label:'Skiqualität'},
       {l:'snowpack',s:'ski18',label:'Skiqualität'}]},
     {id:'vadrift',label:'Triebschnee',va:true,vars:[{l:'snowpack',s:'wind',label:'Triebschnee'}]},
+    {id:'vadens',label:'Dichte',va:true,vars:[{l:'snowpack',s:'density',label:'Dichte'}]},
     {id:'reppow',label:'Gemeldeter Powder',vars:[{l:'powfind',s:'powder',label:'Gemeldeter Powder'}]},
     {id:'newsnow',label:'Neuschnee',vars:[{l:'snow',s:'avg',label:'Neuschnee'}]},
     {id:'depth',label:'Schneehöhe',vars:[{l:'depth',s:'avg',label:'Schneehöhe'}]},
@@ -18706,7 +18787,8 @@ const LY_ICON={
   temp:'<line x1="12" y1="4" x2="12" y2="14"/><circle cx="12" cy="17" r="3"/>',
   cloud:'<path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.2 4.4 4.4 0 0 0 7 18z"/>',
   snowpack:'<circle cx="13.5" cy="10.5" r="7.2"/><path d="M8.3 15.7L3 21"/><path d="M13.5 6.4v8.2M9.95 8.45l7.1 4.1M17.05 8.45l-7.1 4.1"/>',
-  vadrift:'<path d="M3 9h10a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 13h14a2.5 2.5 0 1 1-2.5 2.5"/><path d="M4 20c3-2.5 6-3 9-1.5s5 .5 7-1"/>'
+  vadrift:'<path d="M3 9h10a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 13h14a2.5 2.5 0 1 1-2.5 2.5"/><path d="M4 20c3-2.5 6-3 9-1.5s5 .5 7-1"/>',
+  vadens:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9.5h16M4 15h16"/><circle cx="8" cy="6.8" r=".6"/><circle cx="12.5" cy="6.8" r=".6"/><circle cx="16.5" cy="6.8" r=".6"/><circle cx="7" cy="12.2" r=".6"/><circle cx="10" cy="12.2" r=".6"/><circle cx="13" cy="12.2" r=".6"/><circle cx="16" cy="12.2" r=".6"/><path d="M6 17.5h12"/>'
 };
 function lyIconFor(id){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
   'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
@@ -18739,6 +18821,9 @@ const LY_TEXT={
   vadrift:{t:'Triebschnee aus dem Modell',
     d:'Wo der Wind Schnee abgelagert (violett) oder gepresst hat, aus der simulierten Schneedecke. Triebschnee fährt sich oft gut, ist aber das typische Lawinenproblem – Lawinenbulletin des SLF beachten.',
     u:'Klasse'},
+  vadens:{t:'Schneedichte aus dem Modell',
+    d:'Mittlere Dichte der Schneedecke in 0–20, 20–40 oder 40–60 cm Tiefe (Schalter rechts). Unter 180 kg/m³ pulvrig, 180–300 gesetzt, über 300 hart oder windgepresst. Weit herausgezoomt: Dichte an der Oberfläche.',
+    u:'kg/m³'},
   temp:{t:'Temperatur auf 2 m',
     d:'Lufttemperatur im gewählten Fenster. Entscheidend dafür, ob Pulver Pulver bleibt oder verharscht.',
     u:'°C'}
@@ -18790,9 +18875,13 @@ function stTypes(){const T=stThr(),n=v=>String(Math.round(v*100)/100).replace('.
         'Eis: Dichte der Oberfläche ab '+Math.round(T.ICE_DENSITY_MIN)+' kg/m³.',
         'Liegt mindestens '+n(T.SK_POWDER_MIN)+' cm Pulver darüber, gewinnt das Pulver – die Kruste steckt dann darunter.'],
    ski:'Anspruchsvoll. Auf harten Hängen braucht es Kanten, in steilem Gelände ist ein Sturz gefährlich.'},
+  {k:12,name:'Gesetzt / kompakt',cols:[col(12)],
+   was:'Kein Pulver mehr, aber auch nicht hart: Der Schnee hat sich gesetzt und ist kompakt, die Oberfläche ist noch nicht dicht gepresst und nicht vom Wind abgeblasen.',
+   wie:['Kein Pulver (unter '+n(T.SK_POWDER_MIN)+' cm lockere Schicht oder Oberfläche dichter als '+n(T.SK_DENSE_MAX)+' kg/m³), keine Kruste, nicht nass – und die Oberfläche ist leichter als '+n(T.SK_HARD_DENS||300)+' kg/m³ und nicht windverblasen.'],
+   ski:'Griffig und gut kontrollierbar, mit etwas Widerstand – «gesetzter Pulver» oder Packschnee.'},
   {k:1,name:'Durchgehend hart',cols:[col(1)],
    was:'Die Schneedecke ist trocken und fest: gesetzt, windgepresst oder durch Kälte verfestigt – ohne lockere Deckschicht, ohne Kruste, ohne Nässe.',
-   wie:['Ist, was übrig bleibt: kein Pulver (unter '+n(T.SK_POWDER_MIN)+' cm lockere Schicht), keine Kruste (unter '+n(T.CRUST_FINE)+' cm), nicht nass.'],
+   wie:['Ist, was übrig bleibt: kein Pulver (unter '+n(T.SK_POWDER_MIN)+' cm lockere Schicht), keine Kruste (unter '+n(T.CRUST_FINE)+' cm), nicht nass – und die Oberfläche ist dichter als '+n(T.SK_HARD_DENS||300)+' kg/m³ oder windverblasen.'],
    ski:'Griffig bis eisig. Je nach Hang durchaus gut fahrbar, aber ohne Pulvergefühl.'},
   {k:6,name:'Sulz (aufgefirnt)',cols:[col(6)],
    was:'Die Frühjahrs-Wohlfühloberfläche: Nachts gefroren, tagsüber taut nur die oberste Schicht auf und ist weich, darunter trägt der Schnee noch.',
@@ -18875,7 +18964,7 @@ const LY_COLS=3;
 // The picker in short shelves -- how the skiing is (with what people
 // reported, last), what the weather does -- instead of one long run of
 // equal tiles. The community's map pins have a shelf of their own.
-const LY_SECTIONS=[['Skiqualität',['snowpack','powder','vadrift','reppow']],['Wetter',['newsnow','depth','temp','wind','cloud']],['Community',[]]];
+const LY_SECTIONS=[['Skiqualität',['snowpack','powder','vadrift','vadens','reppow']],['Wetter',['newsnow','depth','temp','wind','cloud']],['Community',[]]];
 function lyRender(){
   const grid=document.getElementById('lyGrid');if(!grid)return;
   const L=lyLayers(),i=lyIndex(),it=L[i]&&L[i][2],vars=(it&&it.vars)||[];
@@ -19894,6 +19983,13 @@ function ptLayerValue(lat,lon){const p=ptCell(lat,lon);if(p<0)return null;
     // Skiqualität is drawn by SNOWPACK: read the same engine at the same spot
     // (it said «Eingeregnet» from the rule engine where the map and the point
     // page showed powder)
+    if(id==='vadens'){const st=vaSnowAt(lat,lon);
+      if(st==='loading')return {ic:ic(id),v:'Dichte',s:'lädt …',c:'#C9D0DA',pd:1};
+      if(st){const d=st.dens&&st.dens[vaDensBand]!=null?st.dens[vaDensBand]:st.dsf,band=st.dens&&st.dens[0]!=null?VA_DENS_T[vaDensBand]:'Oberfläche';
+        if(!(d>0))return {ic:ic(id),v:'keine Schicht',s:'Dichte '+band+(st.hs>=1?' · Schneehöhe '+Math.round(st.hs)+' cm':''),c:'#C9D0DA',pd:1};
+        const B=vaEng.DENS_B,C=vaEng.DENS_C;let j=0;while(j<B.length&&d>=B[j])j++;
+        const what=d<180?'pulvrig':d<300?'gesetzt':'hart';
+        return {ic:ic(id),v:Math.round(d)+' kg/m³',s:['Dichte '+band+' · '+what,st.hs>=1?'Schneehöhe '+Math.round(st.hs)+' cm':''].filter(Boolean).join(' · '),c:'rgb('+C[j+1].slice(0,3).join(',')+')',pd:1};}}
     if(id==='snowpack'){const st=vaSnowAt(lat,lon);
       if(st==='loading')return {ic:ic(id),v:'Skiqualität',s:'lädt …',c:'#C9D0DA',pd:1};
       if(st){const pow=[3,4,5,8,9].includes(st.k6);

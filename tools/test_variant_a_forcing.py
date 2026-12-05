@@ -1322,8 +1322,9 @@ def test_ski6_and_wind_classes():
              ((100, 1.0, 1.0, 300, 0), 2, "1 cm dust on crust is still Kruste"),
              ((100, 6, 1.0, 120, 0), 2, "6 cm on a crust -> Pulver auf Harsch = Kruste"),
              ((100, 14, 1.0, 120, 0), 4, "14 cm on a crust -> Pulver 10-20"),
-             ((100, 20, 0, 200, 0), 1, "20 cm but a 200 kg/m3 surface -> not powder"),
-             ((100, 4, 0, 100, 0), 1, "4 cm loose -> not powder (min 5 cm)"),
+             ((100, 20, 0, 200, 0), 12, "20 cm but a 200 kg/m3 surface -> not powder: gesetzt"),
+             ((100, 4, 0, 100, 0), 12, "4 cm loose -> not powder (min 5 cm): gesetzt"),
+             ((100, 0, 0, 299, 0), 12, "no powder, no crust, < 300 kg/m3 -> gesetzt / kompakt"),
              ((100, 15, 0, 120, 0), 4, "15 cm -> Pulver 10-20"),
              ((100, 25, 0, 120, 0), 5, "25 cm -> Pulver 20-30"),
              ((100, 35, 0, 120, 0), 8, "35 cm -> Pulver 30-40"),
@@ -1369,7 +1370,7 @@ def test_ski6_and_wind_classes():
     check("mostly fresh grains -> still powder", F(100, 15, 0.2) == 4)
     check("faceted on a thin cover -> duenne Schneedecke", F(12, 8, 0.9) == 10)
     check("wet wins over faceted", F(100, 15, 0.9, lw=2.0) == 7)
-    check("ski6: one colour / label / name per class", len(C.SKI6_LABELS) == len(C.SKI6_DE) == len(C.SKI6_RGBA) == 12)
+    check("ski6: one colour / label / name per class", len(C.SKI6_LABELS) == len(C.SKI6_DE) == len(C.SKI6_RGBA) == 13)
     # sun crust: melt in the top few cm since the last snowfall -> Kruste
     from datetime import datetime as _dt, timedelta as _td
     _t = [_dt(2026, 11, 24) + _td(hours=2 * i) for i in range(30)]
@@ -1867,6 +1868,43 @@ def test_imis_archive():
         check("new season starts empty", A.load(td, "2027/28")["stations"] == {})
 
 
+def test_ilwr_from_cloud():
+    print("longwave from cloud cover")
+    import math
+    # same formula as the hindcast experiment it was validated with
+    T = 263.15; e0 = 0.8 * 0.6112 * math.exp(17.62 * -10 / (243.12 - 10)); w = 4650 * e0 / T
+    clr = 59.38 + 113.7 * (T / 273.16) ** 6 + 96.96 * math.sqrt(w / 25)
+    sb = forcing.SIGMA * T ** 4
+    for cc in (0, 50, 100):
+        c = config.ILWR_CLOUD_K * cc / 100
+        ref = ((1 - 0.84 * c) * clr / sb + 0.84 * c) * sb
+        got = forcing._ilwr(-10.0, 0.8, cc)
+        check(f"flat, cloud {cc} %", abs(got - ref) < 1e-6, f"{got:.1f} W/m2")
+    clear, over = forcing._ilwr(-10.0, 0.8, 0), forcing._ilwr(-10.0, 0.8, 100)
+    check("cloud raises longwave", over > clear + 40, f"{clear:.0f} -> {over:.0f}")
+    steep = forcing._ilwr(-10.0, 0.8, 0, slope=40)
+    check("clear-sky slope sees warmer terrain", steep > clear, f"{clear:.0f} -> {steep:.0f}")
+    warm = forcing._ilwr(5.0, 0.8, 0, slope=40) - forcing._ilwr(5.0, 0.8, 0)
+    check("terrain at most 0 degC (snow) on warm days", warm < 20, f"+{warm:.1f}")
+    check("no cloud cover: nodata for MeteoIO", forcing._ilwr(-10.0, 0.8, None) is None)
+    with tempfile.TemporaryDirectory() as td:
+        dst = Path(td) / "x.smet"
+        h = {"time": ["2025-01-01T00:00", "2025-01-01T01:00"], "temperature_2m": [-5.0, -5.0],
+             "relative_humidity_2m": [80, 80], "precipitation": [0.0, 0.0],
+             "wind_speed_10m": [2.0, 2.0], "wind_direction_10m": [0, 0],
+             "shortwave_radiation": [0, 0], "cloud_cover": [100, None]}
+        forcing.hourly_to_smet("x", 46.5, 8.0, 2000, h, dst, slope=30)
+        txt = dst.read_text()
+        rows = txt.split("[DATA]")[1].split()
+        check("SMET carries ILWR", "ISWR ILWR" in txt and len(rows) == 18, rows[8:9])
+        check("missing cloud hour stays nodata", rows[-1] == "-999", rows[-1])
+    # forecast hours scaled by the base factor, measured hours not
+    h = {"time": ["a", "b"], "precipitation": [1.0, 1.0]}
+    out = forcing.apply_pscale(h, {"a"}, 1.0, config.PRECIP_BASE_FACTOR)
+    check("base factor on forecast hours only", out["precipitation"] == [1.0, config.PRECIP_BASE_FACTOR],
+          out["precipitation"])
+
+
 if __name__ == "__main__":
     for t in (test_forcing_starts_before_profile_date, test_covers_rejects_a_stale_smet,
               test_ini, test_timestamp_window, test_prof_start_derivation,
@@ -1882,7 +1920,7 @@ if __name__ == "__main__":
               test_rate_limit_backoff, test_precip_pattern, test_ski6_and_wind_classes,
               test_temperature_by_height, test_own_weather_first, test_orphan_points,
               test_measured_forcing, test_station_runs, test_precip_calibration,
-              test_imis_archive):
+              test_imis_archive, test_ilwr_from_cloud):
         t()
     print("\nVARIANT A PIPELINE " + ("OK" if not FAILS else f"FAILED: {FAILS}"))
     sys.exit(1 if FAILS else 0)
