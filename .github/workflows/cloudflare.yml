@@ -53,6 +53,9 @@ on:
         type: choice
         options: [live, demo]
         default: live
+      source_run:
+        description: "Live only: take the va-live of THIS run id instead of the newest (recovery)"
+        default: ""
       prerender_days:
         description: "Pre-render the daytime frames (07-15 h) of this many days from today (0 = use prerender_hours; ~75 s CPU per frame)"
         default: "5"
@@ -218,10 +221,14 @@ jobs:
           if [ "${{ inputs.same_run }}" = "true" ]; then
             echo "EXPORT=export" >> "$GITHUB_ENV"; echo "RUN=live-${{ github.run_id }}" >> "$GITHUB_ENV"
           elif [ "${{ inputs.source || 'live' }}" = "live" ]; then
-            RID=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=va-live&per_page=20" \
-                  --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+            NEWEST=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=va-live&per_page=20" \
+                  --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | "\(.workflow_run.id // "") \(.created_at // "")"')
+            RID=${NEWEST%% *}; SRC_CREATED=${NEWEST#* }
+            if [ -n "${{ inputs.source_run }}" ]; then RID="${{ inputs.source_run }}"; SRC_CREATED=""; fi
             [ -n "$RID" ] || { echo "::error::no live cycle artifact (va-live) found"; exit 1; }
             mkdir -p export && gh run download "$RID" -n va-live -D export
+            # remembered for the republish guard below
+            echo "SRC_CREATED=$SRC_CREATED" >> "$GITHUB_ENV"; echo "va-live of run $RID ($SRC_CREATED)"
             echo "EXPORT=export" >> "$GITHUB_ENV"; echo "RUN=live-${{ github.run_id }}" >> "$GITHUB_ENV"
           else
             echo "EXPORT=variant_a_export" >> "$GITHUB_ENV"; echo "RUN=demo-${{ github.run_id }}" >> "$GITHUB_ENV"
@@ -255,10 +262,30 @@ jobs:
           python tools/publish_tiles.py "$EXPORT" "$RUN"
           python -c "import json;t=json.load(open('$EXPORT/manifest.json')).get('tiles');print(json.dumps(t)[:400] if t else 'NO tiles block -- see the tiles: lines above (secrets / upload)');exit(0 if t else 1)"
 
+      # A live cycle may have uploaded a NEWER va-live while this run was
+      # rendering (5.12.: a tiles run fetched the 4.12. export 30 s before the
+      # new cycle's upload, then republished it as the newest artifact -- the
+      # app showed the old model run for a day and every later tiles run
+      # passed it on). Then this export is stale: not republished.
+      - name: Check that no newer live cycle arrived meanwhile
+        id: fresh
+        if: (inputs.source || 'live') == 'live' && !inputs.same_run && !inputs.source_run && steps.upload.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOW=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=va-live&per_page=20" \
+                --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .created_at // ""')
+          if [ -n "$NOW" ] && [ "$NOW" \> "$SRC_CREATED" ]; then
+            echo "::warning::a newer va-live ($NOW) arrived after this run fetched $SRC_CREATED -- not republishing the older export"
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # The deploy takes the newest va-live artifact: this one, with tiles.
       # (Called from the live cycle it replaces that run's own va-live.)
       - name: Republish the live export with tiles
-        if: (inputs.source || 'live') == 'live' && steps.upload.outcome == 'success'
+        if: (inputs.source || 'live') == 'live' && steps.upload.outcome == 'success' && steps.fresh.outputs.stale != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: va-live

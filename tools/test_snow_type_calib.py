@@ -52,6 +52,13 @@ check("a band below the pack is empty (0)",
       C.depth_band_density([15.], [15.], [150.], 15.0, 20, 40) == 0.0)
 lab = C.classify_ski6(np.array([100.]), np.array([0.]), np.array([0.]), np.array([320.]), np.array([0.]))[0]
 check("no powder, no crust, above SK_HARD_DENS: hard (1), not gesetzt", lab == 1, str(lab))
+# thin cover with a crust in it under little powder (Brail, 6.12.): Kruste,
+# not "duenne Schneedecke"; thinner than SK_THIN_CRUST_HS or wet: still 10
+cl = lambda hs, pw, cr, lw=0.: C.classify_ski6(np.array([hs]), np.array([pw]), np.array([cr]), np.array([250.]), np.array([lw]))[0]
+check("thin cover (15 cm) with a 6 cm crust under 2 cm powder: Kruste (2)", cl(15., 2., 6.) == 2, str(cl(15., 2., 6.)))
+check("... below SK_THIN_CRUST_HS (8 cm): duenne Schneedecke (10)", cl(8., 0., 6.) == 10, str(cl(8., 0., 6.)))
+check("... wet: nass wins over thin crust", cl(15., 2., 6., 3.) != 2, str(cl(15., 2., 6., 3.)))
+check("... thin cover without crust stays 10", cl(15., 2., 0.) == 10, str(cl(15., 2., 0.)))
 
 # ── the app gets the same numbers ───────────────────────────────────────
 src = (ROOT / "variant_a" / "export.py").read_text()

@@ -2226,7 +2226,10 @@ try{if(window.visualViewport)visualViewport.addEventListener('resize',fit);}catc
  /* the winter map is pale by design; a little more contrast makes ridges,
     rock and forest read at a glance */
  .base-tiles{filter:grayscale(var(--base-gray,0)) contrast(calc(1.16 + .12*var(--base-gray,0))) saturate(1.12)}
- .relief-base{filter:grayscale(1) sepia(.32) hue-rotate(178deg) saturate(1.5) contrast(1.08) brightness(1.04)}
+ /* the relief far out: white ground, the mountains in grey hatching only
+    (flat land is ~180/255 in the swisstopo tiles: lifted to white, the
+    shaded slopes keep their grey) -- no blue-grey tint */
+ .relief-base{filter:grayscale(1) brightness(1.42) contrast(1.06)}
  :root[data-theme="dark"] .feed-card-visual,
  :root[data-theme="dark"] .fc-wrap{background:var(--fill2)}
  /* The frosted surfaces the original build floated over the map. Only the
@@ -8322,6 +8325,40 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
   box-sizing:border-box!important;padding:0!important;transform:none!important;align-self:flex-end}
 #miniLegend #mlName{height:44px!important;width:44px!important}
 #miniLegend #mlName svg{width:20px!important;height:20px!important}
+/* point card: how sure the snow type is (calibrated probabilities) */
+.va-prob{margin:6px 0 10px;display:grid;gap:6px}
+.va-prob .vpb-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.va-prob .vpb-h b{font:700 13px/1.2 var(--font)}
+.va-prob .vpb-h em{font:500 12px/1.2 var(--font);font-style:normal;color:var(--fg2,#64748B)}
+.va-prob .vpb-r{display:grid;grid-template-columns:96px 1fr 40px;align-items:center;gap:8px;font:500 13px/1.2 var(--font);color:var(--fg2,#475569)}
+.va-prob .vpb-r i{height:8px;border-radius:4px;background:rgba(16,24,40,.07);overflow:hidden;display:block}
+.va-prob .vpb-r i u{display:block;height:100%;border-radius:4px}
+.va-prob .vpb-r b{text-align:right;font-weight:700}
+.va-prob .vpb-r.on{color:var(--fg,#0F172A)}.va-prob .vpb-r.on span{font-weight:700}
+/* ==== Runde 05.12.: the side column as one M3 vertical toolbar ====
+   One width for everything in the column (48 px): the toolbar (40 px
+   buttons in a 4 px rim), the overlay chips and the legend button below it,
+   all centred on the same axis. One icon size (22 px), one stroke, one
+   colour -- no hairlines between the buttons, a 4 px gap instead; the same
+   surface and elevation as the timeline card. */
+#mapFabs{gap:12px!important;align-items:center!important}
+#mapFabs .mfab-grp{width:48px!important;padding:4px!important;gap:4px!important;border-radius:24px!important;align-self:center!important;
+  background:#FBFCFE!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 1px 2px rgba(16,24,40,.08),0 4px 14px rgba(16,24,40,.14)!important}
+:root[data-theme="dark"] #mapFabs .mfab-grp{background:#1C2129!important}
+#mapFabs .mfab-grp .mfab{width:40px!important;height:40px!important;border-radius:20px!important;color:#2B3340!important}
+:root[data-theme="dark"] #mapFabs .mfab-grp .mfab{color:#E2E8F0!important}
+#mapFabs .mfab-grp .mfab svg{width:22px!important;height:22px!important;stroke-width:1.9!important}
+#mapFabs .mfab-grp .mfab+.mfab::before{display:none!important}
+#mapFabs .mfab-grp .mfab:hover{background:rgba(16,24,40,.06)!important}
+#mapFabs .mfab-grp .mfab:active{background:rgba(16,24,40,.1)!important;transform:none!important}
+#mapFabs .mfab-grp .mfab .fab-txt{font:700 14px/1 var(--font)!important;letter-spacing:.01em}
+#mapFabs .mfab-grp .mfab .n{top:2px!important;right:2px!important}
+#ovChips,#mapFabs #ovChips{align-self:center!important}
+#ovChips .ov-chip,#miniLegend,#mapFabs #miniLegend,body.desk #mapFabs #miniLegend{width:48px!important;height:48px!important;
+  max-width:48px!important;min-width:48px!important;align-self:center!important;
+  box-shadow:0 1px 2px rgba(16,24,40,.08),0 4px 14px rgba(16,24,40,.14)!important}
+#miniLegend #mlName{height:48px!important;width:48px!important}
+#ovChips .ov-chip svg,#miniLegend #mlName svg{width:22px!important;height:22px!important}
 </style>
 <script>
 /* Theme, before anything is painted: a flash of the wrong palette is worse
@@ -8543,7 +8580,7 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
     <div id="tlDetail">
       <button class="tl-corner tl-corner-l tl-play" id="tlPlayBtn" hidden onclick="tlPlayToggle()" aria-label="Animation abspielen"><svg viewBox="0 0 24 24"><path class="pl" d="M8 5.5v13l11-6.5z"/><path class="pa" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
       <button class="tl-corner tl-corner-r" id="tlTomorrowBtn" onclick="tlPresetsToggle(event)" title="Zeitraum wählen" aria-haspopup="menu">Zeitraum<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px;margin-left:3px"><path d="M6 9l6 6 6-6"/></svg></button>
-      <canvas id="timeline" width="900" height="88" style="width:100%;height:88px;border-radius:10px;cursor:default;margin-top:0"></canvas>
+      <canvas id="timeline" width="900" height="80" style="width:100%;height:80px;border-radius:10px;cursor:default;margin-top:0"></canvas>
       <div id="tlExtended">
         <div class="tl-steprow">
           <button id="tlPrev" class="tl-step">◀ Früher</button>
@@ -10882,6 +10919,63 @@ function tlSingleMode(){
   if(ovOn.variantA&&typeof vaAvailable==='function'&&vaAvailable())return true;
   return layer==='powder';
 }
+// ── weather icons on the timeline ─────────────────────────────────────────
+// Per day (sunrise -> sunset) and night (sunset -> sunrise): new snow and
+// mean cloud cover over the map in view (sampled cells, cached per view).
+let _tlCc={k:'',v:null},_tlCxT=0;
+function tlCloudView(){
+  if(typeof _hasCloud==='undefined'||!_hasCloud||typeof map==='undefined'||!map)return null;
+  // the cloud field is in the second data file: fetched once, quietly, a
+  // moment after start -- until then nights have no cloud figure
+  if(!_cloudData&&!_tlCxT&&typeof extraNeeded==='function'&&extraNeeded())
+    _tlCxT=setTimeout(()=>{try{extraLoad().then(()=>{try{drawTimeline();}catch(e){}});}catch(e){}},4000);
+  let bb;try{bb=map.getBounds();}catch(e){return null;}
+  const k=bb.toBBoxString()+'|'+_cloudData+'|'+T;if(_tlCc.k===k)return _tlCc.v;
+  const x0=Math.max(0,Math.floor((bb.getWest()-loMin)/(loMax-loMin)*(W-1))),x1=Math.min(W-1,Math.ceil((bb.getEast()-loMin)/(loMax-loMin)*(W-1)));
+  const y0=Math.max(0,Math.floor((laMax-bb.getNorth())/(laMax-laMin)*(H-1))),y1=Math.min(H-1,Math.ceil((laMax-bb.getSouth())/(laMax-laMin)*(H-1)));
+  if(x1<x0||y1<y0){_tlCc={k,v:null};return null;}
+  const n=(x1-x0+1)*(y1-y0+1),st=Math.max(1,Math.ceil(Math.sqrt(n/600))),cells=[];
+  for(let y=y0;y<=y1;y+=st)for(let x=x0;x<=x1;x+=st)cells.push(y*W+x);
+  const v=new Float32Array(T);
+  for(let t=0;t<T;t++){let sm=0,c=0;for(const p of cells){const q=cloudv(t,p);if(q===q){sm+=q;c++;}}v[t]=c?sm/c:NaN;}
+  _tlCc={k,v};return v;}
+// which icon: snow when it snows (view mean), else by cloud cover; a night
+// without a cloud figure is a plain moon
+function tlWxKind(t0,t1,isN){
+  t0=Math.max(0,t0);t1=Math.min(T,t1);if(t1<=t0)return null;
+  let sn=0;for(let t=t0;t<t1;t++)sn+=tlSnow[t]||0;
+  if(sn>=(isN?0.4:0.5))return 'snow';
+  const cv=tlCloudView();let sm=0,c=0;
+  if(cv)for(let t=t0;t<t1;t++){const q=cv[t];if(q===q){sm+=q;c++;}}
+  const cl=c?sm/c:NaN;
+  if(isN)return cl>=45?'moonc':'moon';
+  if(!(cl===cl))return null;
+  return cl<30?'sun':cl<68?'part':'cloud';}
+const _TL_WX={cloud:new Path2D('M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.6 1.6A3.8 3.8 0 0 1 17.5 18z'),
+  scloud:new Path2D('M10 19.5a3.6 3.6 0 0 1-.4-7.2 4.8 4.8 0 0 1 9.3 1.3 3 3 0 0 1-.4 5.9z'),
+  snowc:new Path2D('M7 14.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.4A3.5 3.5 0 0 1 17 14.5z')};
+function tlWxIcons(c,list){
+  if(!list.length)return;
+  const dark=document.documentElement.getAttribute('data-theme')==='dark';
+  const cl=dark?'#94A3B8':'#B4BFCD',moon=dark?'rgba(226,232,240,.8)':'#5B6B85',sun='#F5B83D',flake=dark?'#7FB2F0':'#3B7DD6';
+  const S=17/24;
+  for(const [x,y,k] of list){c.save();c.translate(x-12*S,y-12*S);c.scale(S,S);
+    if(k==='moon'||k==='moonc'){
+      // crescent: the disc minus an offset one (even-odd)
+      c.save();c.beginPath();c.rect(0,0,24,24);c.arc(k==='moonc'?11.5:15.2,k==='moonc'?6.3:8.2,6.4,0,2*Math.PI);c.clip('evenodd');
+      c.beginPath();c.arc(k==='moonc'?8.8:11.8,k==='moonc'?9.6:12,7.4,0,2*Math.PI);c.fillStyle=moon;c.fill();c.restore();
+      if(k==='moonc'){c.fillStyle=dark?'#64748B':'#C9D2DE';c.strokeStyle=dark?'#1C2129':'#FBFCFE';c.lineWidth=1.6;c.stroke(_TL_WX.scloud);c.fill(_TL_WX.scloud);}}
+    else if(k==='sun'||k==='part'){
+      const cx=k==='sun'?12:9,cy=k==='sun'?12:9,r=k==='sun'?4.6:4;
+      c.fillStyle=sun;c.beginPath();c.arc(cx,cy,r,0,2*Math.PI);c.fill();
+      c.strokeStyle=sun;c.lineWidth=2;c.lineCap='round';c.beginPath();
+      for(let i=0;i<8;i++){const a=i*Math.PI/4,r0=r+2.2,r1=r+4.4;c.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);c.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);}
+      c.stroke();
+      if(k==='part'){c.fillStyle=cl;c.strokeStyle=dark?'#1C2129':'#FBFCFE';c.lineWidth=1.6;c.stroke(_TL_WX.scloud);c.fill(_TL_WX.scloud);}}
+    else if(k==='cloud'){c.fillStyle=cl;c.fill(_TL_WX.cloud);}
+    else if(k==='snow'){c.fillStyle=cl;c.fill(_TL_WX.snowc);c.strokeStyle=flake;c.lineWidth=2.1;c.lineCap='round';c.beginPath();
+      for(const [fx,fy] of [[8,17.5],[12,19.5],[16,17.5]]){c.moveTo(fx,fy);c.lineTo(fx,fy+2.6);}c.stroke();}
+    c.restore();}}
 function drawTimeline(){const tc=document.getElementById('timeline');const rect=tc.getBoundingClientRect();
   {const pb=document.getElementById('tlPlayBtn');if(pb){const sm=tlSingleMode();if(pb.hidden===sm)pb.hidden=!sm;if(!sm&&_tlPlay)tlPlayStop();
     const tb=document.getElementById('tlTomorrowBtn');if(tb&&tb.hidden)tb.hidden=false;}}
@@ -10898,7 +10992,7 @@ function drawTimeline(){const tc=document.getElementById('timeline');const rect=
   const compact=ch<56;
   // the top row carries the time readouts, the scale and the «Bis morgen»
   // button: bars start below it so nothing sits on top of them
-  const topPad=compact?3:27,botPad=compact?3:19;
+  const topPad=compact?3:20,botPad=compact?3:19;
   const nx=tvX(nowIdx,cw),x1=tvX(a,cw),x2=tvX(b,cw),baseY=ch-botPad;
   const single=tlSingleMode();
   document.body.classList.toggle('tl-va',layer==='snowpack');
@@ -10906,22 +11000,23 @@ function drawTimeline(){const tc=document.getElementById('timeline');const rect=
   // In single-point mode there's no range to shade, just the point itself
   // (drawn further down, after the bars so it sits on top of them).
   if(!single){ctx2.fillStyle=tlSelTint;rr(x1,2,x2-x1,ch-4,10);ctx2.fill();}
-  // nights shaded (sunset -> sunrise) in a clear slate, days left light; a
-  // small moon in each night band says which is which
+  // nights shaded (sunset -> sunrise) in a clear slate, days left light.
+  // Each night and each day carries a small weather icon for the map in
+  // view: a clear moon, a moon with a cloud, sun, sun and cloud, cloud,
+  // snow -- drawn after the bars (tlWxIcons) so no bar covers them.
+  const _wxIc=[];
   {const ms0=tMs(0),tf=ms=>(ms-ms0)/3600e3;
    const d0=Math.floor((ms0+tv0*3600e3)/864e5)-1,d1=Math.floor((ms0+tv1*3600e3)/864e5)+1;
    const dark=document.documentElement.getAttribute('data-theme')==='dark';
    const night=dark?'rgba(0,0,0,.34)':'rgba(30,41,66,.11)';
+   const slot=(t0,t1,xa,xb,isN)=>{const l=Math.max(0,xa),r=Math.min(cw,xb),mx=(l+r)/2;
+     if(compact||r-l<(isN?13:22)||mx<8||mx>cw-8)return;const k=tlWxKind(Math.floor(t0),Math.ceil(t1),isN);if(k)_wxIc.push([mx,topPad+6,k]);};
    for(let dd=d0;dd<=d1;dd++){const st=sunTimes(dd*864e5),nx2=sunTimes((dd+1)*864e5);if(!st||!nx2)continue;
-     const xs=tvX(tf(st.set),cw),xr=tvX(tf(nx2.rise),cw);
+     const xs=tvX(tf(st.set),cw),xr=tvX(tf(nx2.rise),cw),xd=tvX(tf(st.rise),cw);
+     if(xs>0&&xd<cw)slot(tf(st.rise),tf(st.set),xd,xs,false);
      if(xr>0&&xs<cw){const l=Math.max(0,xs),r=Math.min(cw,xr);ctx2.fillStyle=night;
        ctx2.fillRect(l,topPad-4,r-l,baseY-topPad+4);
-       const mx=(Math.max(xs,0)+Math.min(xr,cw))/2;
-       if(!compact&&r-l>=22&&mx>8&&mx<cw-8){const my=topPad+5;
-         ctx2.fillStyle=dark?'rgba(226,232,240,.55)':'rgba(30,41,66,.38)';
-         // crescent: the outer disc minus an offset one, as one even-odd path
-         ctx2.save();ctx2.beginPath();ctx2.rect(mx-8,my-8,16,16);ctx2.arc(mx+2.6,my-1.7,3.7,0,2*Math.PI);ctx2.clip('evenodd');
-         ctx2.beginPath();ctx2.arc(mx,my,4.4,0,2*Math.PI);ctx2.fill();ctx2.restore();}}}}
+       slot(tf(st.set),tf(nx2.rise),xs,xr,true);}}}
   // day separators at Swiss midnight + readable date labels
   ctx2.textAlign='left';let _lastLabX=-1e9;
   // At a wide view the gridlines are days; zoomed in they become hours, which
@@ -10972,6 +11067,7 @@ function drawTimeline(){const tc=document.getElementById('timeline');const rect=
     // each bar as wide as its hour: a night hour is drawn narrower
     const bwT=Math.max(1.2,tvX(t+1,cw)-x);
     rr(x+.5,baseY-h,Math.max(bwT-1,1),h,Math.min(2.5,bwT/2.2));ctx2.fill();ctx2.globalAlpha=1;}
+  tlWxIcons(ctx2,_wxIc);
   // each snowfall "hill" carries its own peak rate (cm/h, mean over the map in view)
   // just above its tallest bar, so the heights have a scale
   // (the bars stay abstract: no cm/h numbers on them -- the point card has the figures)
@@ -11048,18 +11144,18 @@ function drawTimeline(){const tc=document.getElementById('timeline');const rect=
     ctx2.font='700 13.5px Helvetica Neue,Helvetica,Arial,sans-serif';ctx2.fillStyle=tlSel;ctx2.textAlign='center';
     const tP=tlWhen(b-1),wP=ctx2.measureText(tP).width;
     let px=x2+8+wP/2;if(px+wP/2>cw-2)px=x2-8-wP/2;if(px-wP/2<2)px=wP/2+2;
-    ctx2.fillText(tP,px,14);
+    ctx2.fillText(tP,px,13);
     return;
   }
   // selected start / end times — pushed to the OUTER bounds when the selection is narrow
   ctx2.font='700 13.5px Helvetica Neue,Helvetica,Arial,sans-serif';ctx2.fillStyle=tlSel;
   const tA=tlWhen(a),tB=tlWhen(b-1),wA=ctx2.measureText(tA).width,wB=ctx2.measureText(tB).width;
   if((x2-x1)<(wA+wB+18)){
-    ctx2.textAlign='right';let ax=x1-6;if(ax-wA<2)ax=wA+2;ctx2.fillText(tA,ax,14);
-    ctx2.textAlign='left';let bx=x2+6;if(bx+wB>cw-2)bx=cw-2-wB;ctx2.fillText(tB,bx,14);
+    ctx2.textAlign='right';let ax=x1-6;if(ax-wA<2)ax=wA+2;ctx2.fillText(tA,ax,13);
+    ctx2.textAlign='left';let bx=x2+6;if(bx+wB>cw-2)bx=cw-2-wB;ctx2.fillText(tB,bx,13);
   }else{
-    ctx2.textAlign='left';ctx2.fillText(tA,Math.max(x1+10,6),14);
-    ctx2.textAlign='right';ctx2.fillText(tB,Math.min(x2-10,cw-6),14);
+    ctx2.textAlign='left';ctx2.fillText(tA,Math.max(x1+10,6),13);
+    ctx2.textAlign='right';ctx2.fillText(tB,Math.min(x2-10,cw-6),13);
   }}
 // a day relative to today: «Heute», «-1d», «+2d» (the timeline speaks in
 // offsets, not weekdays -- "Mi" makes you count, "+2d" does not)
@@ -11240,7 +11336,7 @@ map.getPane('resortPane').style.pointerEvents='none';
 const chCantons=L.polyline(CH_CANTONS,{pane:'abstractPane',interactive:false,smoothFactor:0.5,
   color:'#9fb0c4',weight:1,opacity:.18,fill:false}).addTo(map);
 const chOutline=L.polygon(CH_BORDER,{pane:'abstractPane',interactive:false,smoothFactor:0.35,
-  color:'#7c8ca3',weight:2.2,opacity:.95,fillColor:'#eef3f8',fillOpacity:1,lineJoin:'round'}).addTo(map);
+  color:'#7c8ca3',weight:2.2,opacity:.95,fillColor:'#ffffff',fillOpacity:1,lineJoin:'round'}).addTo(map);
 
 // Resort names/dots used to be drawn straight onto the map as you zoomed in;
 // CH_RESORTS itself stays (the home-area picker in Settings still lists by
@@ -11291,7 +11387,7 @@ function updateBaseFade(force){
   const op=0.94*_ramp(z,9.2,11.5);
   base.setOpacity(op);
   try{osmTopo.setOpacity(op);}catch(e){}
-  try{reliefBase.setOpacity((0.45+0.45*_ramp(z,6.5,9))*(1-_ramp(z,9.2,13)));}catch(e){}
+  try{reliefBase.setOpacity((0.62+0.3*_ramp(z,6.5,9))*(1-_ramp(z,9.2,13)));}catch(e){}
   document.documentElement.style.setProperty('--base-gray',(1-_ramp(z,11.6,13)).toFixed(3));
   if(!force&&Math.abs(op-_lastFadeOp)<_FADE_EPS)return;
   // Coalesce to one restyle per frame even if several zoom events land.
@@ -11767,8 +11863,8 @@ async function vaRecolorUrl(u,key){
     if(n){d[o]=n[0];d[o+1]=n[1];d[o+2]=n[2];if(!n[3])d[o+3]=0;else if(n.length>3&&n[3]<255)d[o+3]=Math.min(d[o+3],n[3]);
       // Altpulver on the coarse frame: the powder tone with the same fine
       // staggered dots the device tiles draw (every third pixel, offset rows)
-      if(n===OLD6){const i=o>>2,px=i%img.w,py=(i/img.w)|0;
-        if(py%3===0&&(px+(py%6?0:1))%3===0){d[o]=n[0]*.7;d[o+1]=n[1]*.7;d[o+2]=n[2]*.7;}}}}
+      // (Altpulver: no dots any more -- the plain powder tone)
+      }}
   return vaRcPut(img,d,ck);
 }
 async function vaRcPut(img,d,ck){
@@ -12137,7 +12233,12 @@ function vaHiEngine(){
     // "dünne Schneedecke" (10) -- blank there read as "the snow has melted"
     if(!(hs>=T.THIN_COVER_HS)){var tp=T.SK_THIN_POWDER_HS!=null?T.SK_THIN_POWDER_HS:3;
       if(!(hs>=tp))return 0;
-      if(!(pw>=T.SK_POWDER_MIN)||lw>T.SK_WET_LWC||lo)return 10;
+      if(!(pw>=T.SK_POWDER_MIN)||lw>T.SK_WET_LWC||lo){
+        // a crust in the thin cover under little powder (rain / melt crust
+        // below the snow line): Kruste, not a band that stops where the depth
+        // crosses THIN_COVER_HS (classify_ski6, the same rule)
+        if(!(lw>T.SK_WET_LWC)&&cr>=T.CRUST_FINE&&m[x.powder_depth_cm]<dfl('SK_CRUST_PW',10)&&hs>=dfl('SK_THIN_CRUST_HS',10))return 2;
+        return 10;}
       return pw<T.SK_P1?3:pw<T.SK_P2?4:(T.SK_P3==null||pw<T.SK_P3)?5:(T.SK_P4==null||pw<T.SK_P4)?8:9;}
     // corn: thin softened top on a supportive base that froze overnight
     if(x.soft_top_cm!=null&&x.mf_base_cm!=null&&x.refrozen!=null){
@@ -12184,7 +12285,7 @@ function vaHiEngine(){
     if(k===2)return L===6?6:7;
     if(k===3)return L===12?12:1;
     if(k===4)return 11;
-    if(k===5)return 10;
+    if(k===5)return (L===2&&!(m[x.total_hs_cm]>=(T.THIN_COVER_HS!=null?T.THIN_COVER_HS:20)))?2:10;
     return 0;
   };
   E.clsWind=function(m){
@@ -12443,10 +12544,9 @@ function vaHiEngine(){
         dk=[Math.round(c2[0]*0.72),Math.round(c2[1]*0.72),Math.round(c2[2]*0.72)],x,y;
     for(y=0;y<S;y++){var hy=q.y*S+y;for(x=0;x<S;x++){var o=(y*S+x)*4;if(!out[o+3])continue;var hx=q.x*S+x;
       if(OLD[(out[o]<<16)|(out[o+1]<<8)|out[o+2]]){
-        // Altpulver: a fine staggered sparkle in a darker shade of its own
-        // powder colour (facets / hoar) -- the depth colour stays readable
-        var row=Math.floor(hy/osp);
-        if((hx+(row&1?osp>>1:0))%osp<odot&&hy%osp<odot){out[o]=out[o]*0.7;out[o+1]=out[o+1]*0.7;out[o+2]=out[o+2]*0.7;out[o+3]=Math.min(255,out[o+3]+15);}}
+        // Altpulver: no marking on the map any more (per request) -- just
+        // the powder colour of its depth; the tag stays for the legend/chip
+        void osp;void odot;}
       else if(out[o]===c10[0]&&out[o+1]===c10[1]&&out[o+2]===c10[2]){
         if(hx%sp<dot&&hy%sp<dot){out[o]=72;out[o+1]=80;out[o+2]=96;out[o+3]=210;}}
       else if(out[o]===c2[0]&&out[o+1]===c2[1]&&out[o+2]===c2[2]){
@@ -12905,7 +13005,7 @@ let vaTilesDead=false;
 // The ski map (ski6) is ONE layer: the tiles pre-rendered in CI with this
 // very engine at zoom 12, zoom 5-11 built from them (tiles/worker/
 // prerender.mjs) -- the same picture at every zoom, on every device. Only
-// daytime frames exist; at night the map shows no ski quality. Other views,
+// daytime frames exist; at night the map keeps the last daytime frame. Other views,
 // and an export without such tiles (zmin > 5), render on the device.
 const VA_USE_TILE_SERVICE=true;
 function vaTiles(){const t=vaMan&&vaMan.tiles;
@@ -13078,17 +13178,25 @@ function vaTilesActive(){return !!(vaTiles()&&vaTileView());}
 // (Workers Paid) always; otherwise only for the frames pre-rendered in CI
 // (tiles.sharp) -- every other zoomed-in frame is rendered on the device, so
 // the free plan never gets asked to render.
-function vaSrvActive(){
-  if(!vaTilesActive())return false;
-  const t=vaTiles();if(t.on_demand)return true;
-  const tags=(t.sharp||{})[vaViewName()];return !!(tags&&tags.indexOf(vaMan.tags[vaTagIndex()])>=0);
+function vaSrvActive(){return !!vaSrvTag();}
+// The frame the service shows for the time on the slider. At night (no
+// pre-rendered frame) the map keeps the last daytime state -- the snow does
+// not change for skiing overnight -- instead of going blank; up to 18 h back
+// (15:00 -> 09:00 next morning), never across a gap of days.
+function vaTagH(t){return Date.parse(String(t).replace(/T(\d{2})(\d{2})$/,'T$1:$2:00Z'))/3600000;}
+function vaSrvTag(){
+  if(!vaTilesActive())return null;
+  const t=vaTiles(),cur=vaMan.tags[vaTagIndex()];if(t.on_demand)return cur;
+  const tags=(t.sharp||{})[vaViewName()]||[];if(tags.indexOf(cur)>=0)return cur;
+  let best=null;for(const g of tags)if(g<cur&&(!best||g>best))best=g;
+  return best&&vaTagH(cur)-vaTagH(best)<=18?best:null;
 }
 function vaTilesSync(){
   // A view the tile service does not have (e.g. "Nur Pulver"): drop the
   // service's layers of the previous view, or its overview stays on screen
   // under the zoomed-out map while the device renders the new view zoomed in.
   if(!vaTilesActive()){vaSrv.clear();vaOvT.clear();vaNightNote(false);return false;}
-  const key=vaViewName()+'|'+vaMan.tags[vaTagIndex()];
+  const key=vaViewName()+'|'+(vaSrvTag()||vaMan.tags[vaTagIndex()]);
   // the one layer at every zoom: no overview archive, no device tiles
   vaOvT.clear();
   if(vaSrvActive())vaSrv.sync(key);else vaSrv.clear();
@@ -13248,7 +13356,7 @@ function vaRefresh(){
     if(u&&u!==vaOvWant){vaOvWant=u;if(u!==vaOvCur())vaOvLoad(u,false);}
     vaSyncOpacity();
     // the powder cm labels zoomed in come from the engine: its frame
-    if(vaSrvActive()&&map.getZoom()>=VA_HI_Z){const tag=vaMan.tags[vaTagIndex()];
+    if(vaSrvActive()&&map.getZoom()>=VA_HI_Z){const tag=vaSrvTag();
       vaPkLoad().then(ok=>ok&&vaPkFrame(tag)).then(()=>{try{_nsBandK='';nsBandRefresh();}catch(e){}},()=>{});}
     return;
   }
@@ -13374,7 +13482,8 @@ function vaPointTerr(lat,lon){
 }
 function vaPointFrame(){
   if(!vaAvailable()||!vaMan.pack||(vaPkTried&&!vaPk&&!_vaPkP))return null;
-  const tag=(vaMan.tags||[])[vaTagIndex()];if(!tag||_vaPtFail.has(tag))return null;
+  // at night the frame the map keeps showing (the last daytime one)
+  const tag=(vaTilesActive()&&vaSrvTag())||(vaMan.tags||[])[vaTagIndex()];if(!tag||_vaPtFail.has(tag))return null;
   if(vaPk&&vaEng&&vaPkFrames.has(tag)){const f=vaPkFrames.get(tag);vaEng.setFrame(f.vals,f.ok);return tag;}
   if(!ovOn.variantA)return null;          // fetched only while the SNOWPACK layer is on
   if(_vaPtWant!==tag){_vaPtWant=tag;(async()=>{
@@ -13393,7 +13502,7 @@ function vaPointPix(lat,lon){
   // the tile layer: the zoom-12 tile the service rendered, same size
   const srvM=vaTilesActive();if(srvM&&!vaSrvActive())return null;
   const z=srvM?VA_TERR_Z:vaTileZ();if(z==null||z<VA_HI_Z)return null;
-  const tag=(vaMan.tags||[])[vaTagIndex()],fr=tag&&vaPkFrames.get(tag);if(!fr)return null;
+  const tag=srvM?vaSrvTag():(vaMan.tags||[])[vaTagIndex()],fr=tag&&vaPkFrames.get(tag);if(!fr)return null;
   const lk=vaRenderLayer(),S=srvM?256:vaTileS(z),n=Math.pow(2,z),sn=Math.sin(lat*Math.PI/180);
   const gx=(lon+180)/360*n,gy=(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*n,x=Math.floor(gx),y=Math.floor(gy);
   const tz=Math.min(z,VA_TERR_Z),f=Math.pow(2,z-tz),tx=Math.floor(x/f),ty=Math.floor(y/f),key=tz+'/'+tx+'/'+ty;
@@ -13412,7 +13521,7 @@ function vaPointPix(lat,lon){
 }
 // The model's own reading of the tapped spot: same numbers the map is drawn
 // from, at the tapped height, steepness and aspect.
-function vaPointHTML(lat,lon,elev,slope,aspect){vaPointHTML.hs=null;vaPointHTML.st=null;
+function vaPointHTML(lat,lon,elev,slope,aspect){vaPointHTML.hs=null;vaPointHTML.st=null;vaPointHTML.rf=null;
   if(elev==null)return '';
   const st=vaPointFrame();if(!st)return '';
   const tr=vaPointTerr(lat,lon);
@@ -13443,8 +13552,9 @@ function vaPointHTML(lat,lon,elev,slope,aspect){vaPointHTML.hs=null;vaPointHTML.
   // report here, as calibrated probabilities -- classes from 15 %, most likely first
   if(x.rf_powder!=null){
     const RFN={rf_powder:'Pulver',rf_crust:'Harsch',rf_wet:'nass',rf_hard:'hart',rf_faceted:'locker, kantig',rf_thin:'wenig Schnee',rf_none:'kein Schnee'};
-    const ps=Object.keys(RFN).filter(k=>x[k]!=null&&m[x[k]]>=0.15).sort((a,b)=>m[x[b]]-m[x[a]]);
-    if(ps.length)bits.push('Oberfläche laut Beobachtungen: '+ps.map(k=>RFN[k]+' '+Math.round(100*m[x[k]])+' %').join(', '));}
+    // shown as bars of their own (below), not as a line of text
+    vaPointHTML.rf=Object.keys(RFN).filter(k=>x[k]!=null&&m[x[k]]===m[x[k]]&&m[x[k]]>=0.05).sort((a,b)=>m[x[b]]-m[x[a]]).slice(0,4)
+      .map(k=>[RFN[k],Math.round(100*m[x[k]]),k]);}
   // first what lies here and how much of it: the Skiqualität class and the
   // colour the map draws at this very spot (same engine, terrain and frame)
   const T=vaEng.pk&&vaEng.pk.thresholds||{},c6=[150,160,175,0];
@@ -13485,8 +13595,16 @@ function vaPointHTML(lat,lon,elev,slope,aspect){vaPointHTML.hs=null;vaPointHTML.
   // the tiles (class / powder / depth) repeated the header and the verdict:
   // only the model's notes on the spot stay
   void kpi;
+  // how sure: the calibrated probability of what an SLF observer would find
+  // here (surface_rf.py), the shown type first, the likely others as bars
+  const RFC={rf_powder:'#5B9BEA',rf_crust:'#C4486C',rf_wet:'#7E5C40',rf_hard:'#7A8494',rf_faceted:'#8FB9A8',rf_thin:'#B8B2A6',rf_none:'#C9D0DA'};
+  let probH='';const rfl=vaPointHTML.rf;
+  if(rfl&&rfl.length){const sel=rk?rfl.findIndex(r=>r[2]===rk):-1;const rows=sel>0?[rfl[sel]].concat(rfl.filter((r,i)=>i!==sel)):rfl;
+    probH='<div class="va-prob"><div class="vpb-h"><b>Wie sicher?</b><em>Schneeart, die ein Beobachter hier fände</em></div>'
+      +rows.map(r=>'<div class="vpb-r'+(r[2]===rk?' on':'')+'"><span>'+escapeHtml(r[0])+'</span><i><u style="width:'+Math.max(2,r[1])+'%;background:'+(RFC[r[2]]||'#94A3B8')+'"></u></i><b>'+r[1]+' %</b></div>').join('')
+      +'</div>';}
   return '<div class="insp-sec va-pt"><h4>Schneequalität <em>'+escapeHtml(dn?dn.label:nm('ski18',ski))+'</em></h4>'
-    +'<div class="va-pt-v">'+bits.slice(1).map(escapeHtml).join(' · ')+'</div></div>';
+    +probH+'<div class="va-pt-v">'+bits.slice(1).map(escapeHtml).join(' · ')+'</div></div>';
 }
 
 function vaPointFromProfile(pf){if(!pf||!pf.hs)return '';
@@ -17851,7 +17969,7 @@ function pbBand(v){if(!(v>=PB[0]))return -1;let j=0;while(j+1<PB.length-1&&v>=PB
 const PC_RGB=PC.map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
 function nsBandRefresh(){
   const va=layer==='snowpack'&&typeof vaKey!=='undefined'&&(vaKey==='ski6'||vaKey==='powder')&&!!(vaEng&&vaEng.vals)&&map.getZoom()>=VA_HI_Z
-    &&!(vaTilesActive()&&!vaSrvActive());   // no ski map at night: no labels either
+    &&!(vaTilesActive()&&!vaSrvActive());   // no ski map on screen: no labels either
   const dep=layer==='depth',on=(layer==='snow'||dep||va)&&(va||(typeof raster!=='undefined'&&map.hasLayer(raster)))&&!(typeof is3d!=='undefined'&&is3d);
   if(!nsBandG){nsBandG=L.layerGroup();map.on('moveend',()=>{try{nsBandRefresh();}catch(e){}});}
   if(!on){if(map.hasLayer(nsBandG))map.removeLayer(nsBandG);_nsBandK='';return;}
@@ -18352,12 +18470,12 @@ function legSpec(l){
       // a short line per surface (the chip's tooltip / the legend card), and
       // the same quiet marks the map draws: dots on thin cover, fine
       // diagonals on crust
-      const SK6_WHAT={12:'gesetzt, griffig – kein Pulver mehr, aber noch nicht hart',11:'Pulverfarbe nach Tiefe, fein gepunktet: locker, aber nicht mehr frisch (kantig / Reif)',2:'Sonnen- oder Windharsch, tragend oder brechend',1:'gesetzt oder gepresst, kein loser Schnee',
+      const SK6_WHAT={12:'gesetzt, griffig – kein Pulver mehr, aber noch nicht hart',11:'in der Pulverfarbe nach Tiefe: locker, aber nicht mehr frisch (kantig / Reif) – Antippen zeigt es',2:'Sonnen- oder Windharsch, tragend oder brechend',1:'gesetzt oder gepresst, kein loser Schnee',
         6:'aufgefirnt – mittags ideal, früh hart',7:'nass und faul – Nassschnee',10:'unter 20 cm – Steine möglich'};
       const swatch=k=>{const c=rgb(VA_PALETTE.ski6[k]);
         if(k===10)return 'radial-gradient(circle,#485060 0 1.1px,transparent 1.3px) 0 0/5px 5px,'+c;
-        if(k===11){const d=VA_PALETTE.ski6[11].slice(0,3).map(v=>Math.round(v*.7)).join(',');
-          return 'radial-gradient(circle,rgb('+d+') 0 .7px,transparent .9px) 0 0/4px 4px,radial-gradient(circle,rgb('+d+') 0 .7px,transparent .9px) 2px 2px/4px 4px,'+c;}
+        // Altpulver: drawn in the powder colour of its depth, unmarked
+        if(k===11)return 'rgb(173,238,183)';
         if(k===2){const d=VA_PALETTE.ski6[2].slice(0,3).map(v=>Math.round(v*.72));return 'repeating-linear-gradient(45deg,rgb('+d.join(',')+') 0 1.2px,transparent 1.2px 5px),'+c;}
         return c;};
       (leg[11]?[[11,'Altpulver']]:[]).concat(leg[12]?[[12,'Gesetzt']]:[]).concat([[2,'Kruste'],[1,'Hart'],[6,'Sulz'],[7,'Nass'],[10,'Dünn']]).forEach(([k,sv],i)=>{
@@ -20076,7 +20194,7 @@ function ptLayerValue(lat,lon){const p=ptCell(lat,lon);if(p<0)return null;
         // the whole depth as well, and how much of it is powder
         const hsT=st.hs>=1?'Schneehöhe '+Math.round(st.hs)+' cm':'';
         return {ic:ic(id),v:pow&&st.pw>=1?'Pulver '+st.pw+' cm':st.k6===11&&st.opw>=1?'Altpulver '+st.opw+' cm':st.lbl,p:st.p,s:[hsT?(pow&&st.pw>=1?'von '+Math.round(st.hs)+' cm Schneehöhe':hsT):'',pow?(st.thin?'dünne Unterlage – Steine möglich':st.why):st.why].filter(Boolean).join(' · '),
-          c:st.k6===11?'radial-gradient(circle,rgba(0,0,0,.38) 0 .7px,transparent .9px) 0 0/4px 4px,radial-gradient(circle,rgba(0,0,0,.38) 0 .7px,transparent .9px) 2px 2px/4px 4px,'+st.c:st.c,pd:1};}}
+          c:st.c,pd:1};}}
     if(id==='powder'||id==='snowpack'){const r=computePowder(p,a,b),why=pdWhy(r);
       if(r.powdered)return {ic:ic(id),v:'Pulver '+Math.round(r.newSnow||0)+' cm',s:(r.quality==='reduced'?'gesetzt':'gut')+(why?' · '+why:''),c:fpSnowCol(r.newSnow||0),pd:1};
       const k=powderSurf(r),row=PD_SURF_ROWS.find(q=>q[0]===k);
@@ -20246,9 +20364,9 @@ const INSP_FIRST={snowpack:'va',cloud:'cloud',wind:'wind',snow:'snow',depth:'dep
   sun:'rad',rad:'rad',radsun:'rad',powder:'prog',powfind:'prog',prog:'prog',progdiff:'prog',progpat:'prog'};
 function inspOrder(sec){
   // what lies here (and, on the reports layer, what people found) first,
-  // then everything else in one scroll: the chosen layer's own chart first
+  // then the snow profile -- above the weather days -- then the rest
   const top=layer==='powfind'?['prog','va']:['va','prog'];
-  const rest=layer==='wind'?['wind','snow','prof']:layer==='snowpack'?['prof','snow','wind']:['snow','prof','wind'];
+  const rest=layer==='wind'?['prof','days','wind','snow']:['prof','days','snow','wind'];
   return top.concat(rest).map(k=>sec[k]||'').join('');
 }
 // ── Point card: one sentence on top, then everything below it ───────────
@@ -20414,8 +20532,8 @@ function inspOpen(lat,lon){inspLast={lat,lon};document.body.classList.add('insp-
        return lat.toFixed(3)+'°N '+lon.toFixed(3)+'°E';})();
      return favBtnHTML('area',lat.toFixed(3)+','+lon.toFixed(3),'Region '+nm,lat,lon,elevD,'insp-fav');})()
    +'<button aria-label="Schliessen" onclick="inspClose()">✕</button></div>'+
-   '<div class="insp-body">'+daysSec+inspOrder({va:vaSec,prog:progSec,
-     prof:profSec,
+   '<div class="insp-body">'+inspOrder({va:vaSec,prog:progSec,
+     prof:profSec,days:daysSec,
      snow:'',
      depth:'',
      temp:'',
