@@ -5686,6 +5686,71 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
    -webkit-backdrop-filter:none;backdrop-filter:none;
    box-shadow:0 -8px 28px rgba(18,21,26,.07);transform:translateY(110%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
  body.nav-vis #tabBar{transform:none}
+ /* ── Einfache Ansicht (zum Testen umschaltbar) ── */
+ #tabBar .tb-home,#tabBar .tb-mel{display:none}
+ body.ui-simple #tabBar .tb-home,body.ui-simple #tabBar .tb-mel{display:flex}
+ body.ui-simple #tabBar .tb-rec,body.ui-simple #tabBar #tbReport{display:none}
+ body.ui-simple #tabBar .tb-home{order:1}body.ui-simple #tabBar [data-tab=map]{order:2}body.ui-simple #tabBar .tb-mel{order:3}
+ body.ui-simple #tabBar [data-tab=tours]{order:4}body.ui-simple #tabBar [data-tab=feed]{order:5}
+ #tabBar .tb-mel{color:var(--fg)}
+ #tabBar .tb-mel i{width:48px;height:48px;margin-top:-20px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#1259B8;
+   box-shadow:0 8px 18px rgba(18,89,184,.35),0 0 0 4px var(--card)}
+ #tabBar .tb-mel i svg{width:24px;height:24px}
+ #tabBar .tb-mel[aria-current=page]::before{display:none}
+ #simTry{position:fixed;z-index:1200;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;
+   height:34px;padding:0 14px;border:0;border-radius:999px;background:#1259B8;color:#fff;font:700 13px/1 var(--font-d);box-shadow:0 4px 14px rgba(18,89,184,.3);cursor:pointer}
+ #simTry svg{width:16px;height:16px}
+ body.ui-simple #simTry,body:not(.nav-vis) #simTry,body.nav-screen #simTry{display:none}
+ body.ui-simple #layersFab,body.ui-simple #favFab,body.ui-simple #threeFab,body.ui-simple #fabFold,body.ui-simple #mapDraw,body.ui-simple #reportRow,
+ body.ui-simple #infoFab,body.ui-simple #cmpFab,body.ui-simple #rvFab,body.ui-simple #ctrlRail,body.ui-simple #mapQr,body.ui-simple #demoPill,
+ body.ui-simple #densBand,body.ui-simple #layerBar,body.ui-simple #brandMark{display:none!important}
+ #simChips{display:none}
+ body.ui-simple.nav-vis:not(.nav-screen):not(.sim-home) #simChips{display:flex}
+ #simChips{position:fixed;z-index:1150;top:calc(env(safe-area-inset-top,0px) + 66px);left:0;right:0;padding:0 12px;gap:6px;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+ #simChips button:first-child{margin-left:auto}#simChips button:last-child{margin-right:auto}
+ html body.ui-simple #tabBar{grid-template-columns:repeat(5,1fr)!important}
+ #simChips::-webkit-scrollbar{display:none}
+ #simChips button{flex:none;height:38px;padding:0 15px;border:0;border-radius:999px;background:var(--card);color:var(--fg);font:650 14px/1 var(--font-d);
+   box-shadow:0 2px 10px rgba(20,32,46,.14);cursor:pointer;white-space:nowrap}
+ #simChips button[aria-selected=true]{background:#15202E;color:#fff}
+ #simHome{position:fixed;z-index:5200;left:0;right:0;top:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#F3F5F8;color:#15202E;
+   padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(var(--nav-h) + 28px);box-sizing:border-box;font-family:var(--font-d)}
+ html.dark #simHome{background:var(--bg);color:var(--fg)}
+ #simHome[hidden]{display:none}
+ .sh-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:16px}
+ .sh-top h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.01em}
+ .sh-top small{display:block;margin-top:3px;font-size:13px;color:var(--fg2)}
+ .sh-full{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--hair);background:var(--card);color:var(--fg);font:650 12.5px/1 var(--font-d);cursor:pointer}
+ .sh-sec{margin:22px 0 10px;display:flex;align-items:baseline;justify-content:space-between}
+ .sh-sec h2{margin:0;font-size:18px;font-weight:800}
+ .sh-sec button{border:0;background:none;color:#1259B8;font:650 13.5px/1 var(--font-d);cursor:pointer;padding:6px 0}
+ .sh-card{background:var(--card);border-radius:18px;box-shadow:0 1px 3px rgba(20,32,46,.06);overflow:hidden}
+ .sh-hero{display:block;width:100%;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;font:inherit;background:var(--card)}
+ .sh-hero .sh-art{height:150px;background:linear-gradient(170deg,#DDE8F5,#F6F8FA);position:relative}
+ .sh-hero .sh-art svg{position:absolute;inset:0;width:100%;height:100%}
+ .sh-hero .sh-hb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+ .sh-hero b{font-size:17px}
+ .sh-leg{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:12.5px;color:var(--fg2)}
+ .sh-leg span{display:flex;align-items:center;gap:5px}.sh-leg i{width:10px;height:10px;border-radius:3px}
+ .sh-go{color:#1259B8;font-weight:700;font-size:13.5px}
+ .sh-rows{display:flex;flex-direction:column}
+ .sh-row{display:flex;align-items:center;gap:12px;padding:13px 14px;border:0;border-top:1px solid var(--hair);background:none;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
+ .sh-row:first-child{border-top:0}
+ .sh-row .sh-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+ .sh-row .sh-n b{font-size:15.5px}.sh-row .sh-n small{font-size:12.5px;color:var(--fg2)}
+ .sh-row .sh-v{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+ .sh-row .sh-v b{font-size:17px;color:#1259B8}.sh-row .sh-v small{font-size:12px;color:var(--fg2)}
+ .sh-row .sh-v b.z{color:var(--fg2)}
+ .sh-chev{color:var(--fg3,#9AA5B4);font-size:20px}
+ .sh-hint{font-size:12.5px;color:var(--fg2);margin:8px 2px 0}
+ .sh-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .sh-tile{height:92px;border:0;border-radius:16px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;cursor:pointer;
+   color:#fff;font:700 15px/1.1 var(--font-d);text-align:left}
+ .sh-tile small{font-weight:500;font-size:12px;opacity:.9}
+ .sh-pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .sh-pic{aspect-ratio:1;border:0;border-radius:14px;background:#DCE3EC center/cover no-repeat;cursor:pointer;position:relative;overflow:hidden;padding:0}
+ .sh-pic span{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 6px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;font:600 11px/1.2 var(--font-d);text-align:left}
+ .sh-empty{padding:14px;font-size:13.5px;color:var(--fg2)}
  #tabBar button{--tc:var(--c-blue);position:relative;border:0;background:none;padding:7px 0 5px;margin:0;cursor:pointer;
    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--fg2);
    font:700 11px/1 var(--font-d);letter-spacing:.005em;-webkit-tap-highlight-color:transparent;transition:color .15s}
@@ -8491,7 +8556,12 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
 <div class="wcv-seg" role="tablist"><button data-m="fav" onclick="wcvMode('fav')">Favoriten</button><button data-m="tv" onclick="wcvMode('tv')">Webcam-TV</button><button data-m="near" onclick="wcvMode('near')">In der Nähe</button></div></div>
 <div class="wcv-body" id="wcvBody"></div></div>
 <div id="repSheet" hidden><div class="rs-in" role="menu" aria-label="Melden"><button class="rs-it rs-one" onclick="repSheetToggle(false);qsOpen()"><i style="--rc:linear-gradient(150deg,#8FD9FF,#2F8FDB)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.2c-.4.5 0 1.3.6 1.3H11l-1.4 7.2c-.1.7.8 1.1 1.2.5L20 11.5c.4-.5 0-1.3-.6-1.3H13l1.3-7.7c.1-.7-.8-1.1-1.3-.5z"/></svg></i><span><b>Schnellmeldung</b><small>Schneeart, Tiefe, Standort – in Sekunden</small></span></button><button class="rs-it" onclick="repSheetToggle(false);qsPowderOpen()"><i style="--rc:linear-gradient(150deg,#B9A6FF,#6A4FD6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17"/></svg></i><span><b>Powder melden</b><small>Pulver und Tiefe – ein Tipp</small></span></button><button class="rs-it" onclick="repSheetToggle(false);drawOpen()"><i style="--rc:linear-gradient(150deg,#6FB4F0,#3F8AD6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5L12.2 11.8"/><path d="M12.2 11.8c-1.9-.6-3.9.4-4.4 2.3-.4 1.7-1.4 2.8-3.3 3.3 2.9 1.7 6.7 1.3 8-1.2.7-1.4.6-3.1-.3-4.4z"/><path d="M6 2.6v6.8M3.05 4.3l5.9 3.4M8.95 4.3l-5.9 3.4"/></svg></i><span><b>Schnee-Karte</b><small>Verhältnisse auf die Karte malen</small></span></button><button class="rs-it" onclick="repSheetToggle(false);obsOpen()"><i style="--rc:linear-gradient(150deg,#4A86C8,#2D5A8C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></i><span><b>Beobachtung</b><small>Lawine, Wumm, Triebschnee …</small></span></button><button class="rs-it" onclick="repSheetToggle(false);planOpen()"><i style="--rc:linear-gradient(150deg,#55C27F,#1E8E3E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M7 17c4-1 2-6 6-7s3-2 4-2.5"/><path d="M15 15l4 4M19 15l-4 4" stroke-width="1.6"/></svg></i><span><b>Tour planen</b><small>Eigene Route zeichnen – Höhe, Steilheit, Zeit</small></span></button></div></div>
+<div id="simHome" hidden aria-label="Heute"></div>
+<div id="simChips" role="tablist" aria-label="Ebene"></div>
+<button id="simTry" type="button" onclick="simSet(true)" aria-label="Einfache Ansicht testen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Einfach testen</button>
 <nav id="tabBar" aria-label="Navigation">
+  <button data-tab="home" class="tb-home" onclick="simGo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Heute</span></button>
+  <button data-tab="report" class="tb-mel" onclick="simGo('report')" aria-label="Melden"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i><span>Melden</span></button>
   <button data-tab="map" onclick="navGo('map')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg><span>Karte</span></button>
   <button data-tab="tours" id="tourFab" onclick="navGo('tours')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 19.5l5.5-9 3.5 5.5 2-3 3 5"/><circle cx="17" cy="6.5" r="3.2"/><path d="M19.4 8.9l2.3 2.3"/></svg><span>Touren</span></button>
   <button data-tab="rec" class="tb-rec" onclick="navGo('rec')"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.6" fill="currentColor"/></svg></i><span>Aufzeichnen</span></button>
@@ -13795,20 +13865,25 @@ function vaWpNearest(lat,lon){
   }
   return best;
 }
-function vaWpLoad(w){
-  if(vaWp[w.id])return;
+// A failed fetch is not final: the remote host first, then the copy beside
+// the app, and after a minute the next tap tries again (a phone that was
+// offline for a moment otherwise never showed a profile again).
+function vaWpLoad(w){const _vaWpMiss=vaWpLoad.miss||(vaWpLoad.miss={});
+  if(vaWp[w.id]&&!(vaWp[w.id]==='missing'&&Date.now()-(_vaWpMiss[w.id]||0)>60000))return;
   vaWp[w.id]='loading';
-  fetch(vaV(VA_BASE+'/profiles/'+w.id+'.json'),{cache:'force-cache'})
-    .then(r=>r.ok?r.json():null)
-    .then(j=>{vaWp[w.id]=j||'missing';try{inspAutoRefresh();}catch(e){}})
-    .catch(()=>{vaWp[w.id]='missing';});
+  const rel='/profiles/'+w.id+'.json',urls=[VA_BASE+rel];
+  if(/^https?:/.test(VA_BASE))urls.push('data/variant_a_live'+rel);
+  const get=i=>i>=urls.length?Promise.resolve(null):fetch(vaV(urls[i]),{cache:i?'no-cache':'force-cache'})
+    .then(r=>r.ok?r.json():null).catch(()=>null).then(j=>(j&&j.runs)?j:get(i+1));
+  get(0).then(j=>{if(j)vaWp[w.id]=j;else{vaWp[w.id]='missing';_vaWpMiss[w.id]=Date.now();}
+    try{inspAutoRefresh();}catch(e){}});
 }
 function vaMatrixAt(lat,lon,elev,aspectDeg,slopeDeg){
   const w=vaWpNearest(lat,lon);if(!w)return null;
   const f=vaWp[w.id];
   if(!f){vaWpLoad(w);return {loading:true};}
   if(f==='loading')return {loading:true};
-  if(f==='missing')return null;
+  if(f==='missing'){vaWpLoad(w);return null;}
   const si=vaProfIndex();
   const slope=(slopeDeg==null||!isFinite(slopeDeg))?0:slopeDeg;
   const flat=slope<10;
@@ -13824,9 +13899,14 @@ function vaMatrixAt(lat,lon,elev,aspectDeg,slopeDeg){
     if(sc<bs){bs=sc;best=i;}
   });
   if(best<0)return null;
-  const hs=(f.hs[best]||[])[si]||0;
-  if(!hs)return null;
-  return {hs:hs,dens:f.db[best][si].slice(),grain:f.gb[best][si].slice(),
+  // the step for the time on the map; when that run has none there (the
+  // profile axis is coarser or shorter than the map's), the nearest step
+  // that has snow, so the card never loses its profile over a time offset
+  const hr=f.hs[best]||[];let sj=si;
+  if(!(hr[sj]>0)){let bd=Infinity;sj=-1;hr.forEach((v,j)=>{if(v>0&&Math.abs(j-si)<bd&&f.db[best][j]&&f.gb[best][j]){bd=Math.abs(j-si);sj=j;}});}
+  if(sj<0)return null;
+  const hs=hr[sj];
+  return {hs:hs,dens:f.db[best][sj].slice(),grain:f.gb[best][sj].slice(),
           exact:true,n:1,top_cm:vaIdx.top_cm||null,
           run:{elev:f.runs[best][0],slope:f.runs[best][1],aspect:f.runs[best][2]},
           wp:w.id,model:w.model||null};
@@ -19980,13 +20060,85 @@ function repSheetToggle(on){const el=document.getElementById('repSheet');if(!el)
 addEventListener('pointerdown',e=>{if(!document.body.classList.contains('rep-open'))return;
   if(e.target.closest&&(e.target.closest('#repSheet')||e.target.closest('[data-tab=report]')))return;repSheetToggle(false);},true);
 // Which tab is showing right now (the same reading navSync marks).
+// ── Einfache Ansicht ──────────────────────────────────────────────────
+// A second, much simpler face of the same app, to try out: «Heute» first
+// (the snow-type map, my areas, the snow maps, the community), four tabs and
+// one big «Melden», the map with one layer at a time. Switchable both ways
+// (pill «Einfach testen» on the map, «Volle App» on Heute); remembered.
+const SIM_LAYERS=[['snowpack','Schneetyp','#1E6FD9','Was liegt wo'],['newsnow','Neuschnee','#5B4FCF','24 h und Prognose'],
+  ['depth','Schneehöhe','#2E8C7A','Gesamte Decke'],['wind','Wind','#4C7A78','Böen und Richtung']];
+const SIM_AREAS=[['Davos',46.80,9.83,2300],['Engelberg',46.80,8.42,2200],['Andermatt',46.63,8.59,2300],['St. Moritz',46.47,9.84,2500],
+  ['Arosa',46.77,9.68,2300],['Verbier',46.08,7.25,2500]];
+function simIs(){return document.body.classList.contains('ui-simple');}
+function simSet(on){try{localStorage.setItem('ssm_ui',on?'simple':'full');}catch(e){}
+  document.body.classList.toggle('ui-simple',!!on);
+  if(on)simGo('home');else{simHomeHide();try{navGo('map');}catch(e){}}
+  try{navSync();}catch(e){}}
+function simHomeHide(){const h=document.getElementById('simHome');if(h)h.hidden=true;document.body.classList.remove('sim-home');}
+function simGo(t){
+  if(t==='home'){try{navGo('map');}catch(e){}try{inspClose();}catch(e){}
+    const h=document.getElementById('simHome');if(!h)return;h.hidden=false;document.body.classList.add('sim-home');
+    simHomeRender();h.scrollTop=0;try{navSync();}catch(e){}return;}
+  if(t==='report'){try{navGo('map');}catch(e){}try{qsOpen();}catch(e){}return;}
+  if(t==='map'){try{navGo('map');}catch(e){}simChipsRender();return;}
+  try{navGo(t);}catch(e){}}
+function simLayerId(){try{const it=groupItems(curTopic)[curItem];return it&&it.id;}catch(e){return null;}}
+function simLayer(id){
+  for(const g of Object.keys(GROUPS)){let ix=-1;try{ix=groupItems(g).findIndex(it=>it.id===id);}catch(e){}
+    if(ix>=0){try{setTopic(g,ix,0);}catch(e){}break;}}
+  simChipsRender();}
+function simChipsRender(){const el=document.getElementById('simChips');if(!el)return;const cur=simLayerId();
+  el.innerHTML=SIM_LAYERS.filter(l=>{try{return Object.keys(GROUPS).some(g=>groupItems(g).some(it=>it.id===l[0]));}catch(e){return true;}})
+    .map(l=>'<button type="button" role="tab" aria-selected="'+(cur===l[0])+'" onclick="simLayer(\''+l[0]+'\')">'+l[1]+'</button>').join('');}
+// new snow at a place: the last 24 h and the next 24 h, at its own height
+function simSnow(lat,lon,elev){try{const r=fpHourly({lat,lon,elev});const h=r.h,n=Math.max(0,Math.min(T-1,nowIdx));
+  let past=0,next=0;for(let t=Math.max(0,n-24);t<n;t++)past+=h[t]||0;for(let t=n;t<Math.min(T,n+24);t++)next+=h[t]||0;
+  return {past,next};}catch(e){return null;}}
+function simCm(v){return v>=1?Math.round(v)+' cm':(v>=.3?'< 1 cm':'0 cm');}
+function simAreaRow(nm,lat,lon,elev,onclick,sub){const s=simSnow(lat,lon,elev);
+  const big=s?(s.next>=1?'+'+simCm(s.next):simCm(s.past)):'–',bigLbl=s?(s.next>=1?'nächste 24 h':'letzte 24 h'):'';
+  const z=!s||(s.next<1&&s.past<1);
+  return '<button type="button" class="sh-row" onclick="'+onclick+'"><span class="sh-n"><b>'+escapeHtml(nm)+'</b><small>'
+    +escapeHtml(sub||((s&&s.past>=1&&s.next>=1)?'gestern '+simCm(s.past)+' Neuschnee':(elev?Math.round(elev)+' m':'')))+'</small></span>'
+    +'<span class="sh-v"><b'+(z?' class="z"':'')+'>'+big+'</b><small>'+bigLbl+'</small></span><span class="sh-chev">›</span></button>';}
+function simAreaGo(lat,lon){simGo('map');try{map.setView([lat,lon],13);}catch(e){}setTimeout(()=>{try{inspOpen(lat,lon);}catch(e){}},450);}
+async function simHomeRender(){const h=document.getElementById('simHome');if(!h||h.hidden)return;
+  const d=new Date(),date=d.toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'});
+  const leg=[['#0D47A1','Pulver'],['rgb(132,178,176)','Altpulver'],['rgb(196,72,108)','Kruste'],['rgb(232,170,52)','Sulz'],['rgb(148,158,172)','Hart']];
+  let fv=[];try{if(typeof sbUser!=='undefined'&&sbUser)fv=(await favLoad())||[];}catch(e){}
+  fv=fv.filter(f=>f.lat!=null&&f.lon!=null).slice(0,6);
+  const rows=fv.length?fv.map(f=>simAreaRow(String(f.name||'Gebiet').replace(/^Region /,''),f.lat,f.lon,f.elev,'favOpen('+JSON.stringify(f.id).replace(/"/g,'&quot;')+')')).join('')
+    :SIM_AREAS.map(a=>simAreaRow(a[0],a[1],a[2],a[3],'simAreaGo('+a[1]+','+a[2]+')')).join('');
+  let pics='';try{pics=(allReports||[]).filter(r=>r&&r.img&&typeof r.img==='string'&&/^https?:|^data:image/.test(r.img)&&!(r.condition_data&&r.condition_data.draw))
+    .sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,3)
+    .map(r=>'<button type="button" class="sh-pic" style="background-image:url('+JSON.stringify(String((r.condition_data&&r.condition_data.thumb)||r.img)).replace(/"/g,'&quot;')+')" onclick="simHomeHide();feedOpenAt('+JSON.stringify(String(r.id)).replace(/"/g,'&quot;')+')"><span>'+escapeHtml(r.sub||'')+'</span></button>').join('');}catch(e){}
+  h.innerHTML='<div class="sh-top"><div><h1>Snowmapper</h1><small>'+escapeHtml(date)+'</small></div>'
+    +'<button type="button" class="sh-full" onclick="simSet(false)">Volle App</button></div>'
+    +'<div class="sh-card"><button type="button" class="sh-hero" onclick="simGo(\'map\');simLayer(\'snowpack\')">'
+    +'<div class="sh-art" aria-hidden="true"><svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice"><path d="M0 120 L60 60 L95 90 L150 30 L205 85 L250 50 L300 95 L360 55 L360 150 L0 150Z" fill="#E6ECF3"/>'
+    +'<path d="M150 30 L175 55 L160 52 L150 64 L138 50 Z" fill="#0D47A1" opacity=".85"/><path d="M60 60 L80 80 L66 78 L52 70Z" fill="#1E6FD9" opacity=".85"/>'
+    +'<path d="M250 50 L272 72 L258 70 L240 62Z" fill="rgb(132,178,176)"/><path d="M95 90 L130 70 L150 95 L120 110Z" fill="rgb(196,72,108)" opacity=".8"/>'
+    +'<path d="M205 85 L240 100 L210 118 L185 105Z" fill="rgb(232,170,52)" opacity=".85"/></svg></div>'
+    +'<div class="sh-hb"><b>Schneetypen jetzt</b><div class="sh-leg">'+leg.map(l=>'<span><i style="background:'+l[0]+'"></i>'+l[1]+'</span>').join('')+'</div>'
+    +'<span class="sh-go">Karte öffnen ›</span></div></button></div>'
+    +'<div class="sh-sec"><h2>'+(fv.length?'Meine Gebiete':'Gebiete')+'</h2></div>'
+    +'<div class="sh-card sh-rows">'+rows+'</div>'
+    +(fv.length?'':'<p class="sh-hint">Eigene Gebiete: auf der Karte tippen und ★ setzen.</p>')
+    +'<div class="sh-sec"><h2>Schneekarten</h2></div>'
+    +'<div class="sh-tiles">'+SIM_LAYERS.map(l=>'<button type="button" class="sh-tile" style="background:'+l[2]+'" onclick="simGo(\'map\');simLayer(\''+l[0]+'\')">'+l[1]+'<small>'+l[3]+'</small></button>').join('')+'</div>'
+    +'<div class="sh-sec"><h2>Aus der Community</h2><button type="button" onclick="simGo(\'feed\')">Alle ›</button></div>'
+    +(pics?'<div class="sh-pics">'+pics+'</div>':'<div class="sh-card sh-empty">Noch keine Fotos – <a href="#" onclick="simGo(\'feed\');return false">zur Community</a>.</div>');
+}
+_afterFirstPaint(function(){try{let on=false;try{on=localStorage.getItem('ssm_ui')==='simple';}catch(e){}
+  if(on){document.body.classList.add('ui-simple');simGo('home');}
+  else simChipsRender();}catch(e){}});
 function navCur(){const B=document.body.classList,f=document.getElementById('feedPage'),pm=document.getElementById('profModal');
   if(B.contains('trk-open'))return 'rec';
   if(f&&f.classList.contains('open'))return 'feed';
   if(pm&&pm.style.display&&pm.style.display!=='none')return 'you';
   if(B.contains('ts-open')||B.contains('tour-open'))return 'tours';
   return 'map';}
-function navGo(t){try{haptic(4);}catch(e){}if(t!=='feed')_feedReturn=null;if(t!=='map'&&document.body.classList.contains('feed-map'))try{feedMapClear();}catch(e){}try{const c=document.getElementById('coach');if(c&&c.style.display&&c.style.display!=='none')endCoach();}catch(e){}
+function navGo(t){try{haptic(4);}catch(e){}try{simHomeHide();}catch(e){}if(t!=='feed')_feedReturn=null;if(t!=='map'&&document.body.classList.contains('feed-map'))try{feedMapClear();}catch(e){}try{const c=document.getElementById('coach');if(c&&c.style.display&&c.style.display!=='none')endCoach();}catch(e){}
   try{const h=document.getElementById('hiResChip');if(h)h.remove();}catch(e){}if(t!=='map')try{actSumHide(false);}catch(e){}try{repSheetToggle(false);}catch(e){}
   // tapping the tab that is already open goes back to the map
   if(t!=='map'&&navCur()===t){if(t==='rec'){try{trkClose();}catch(e){}}t='map';}
@@ -20008,8 +20160,9 @@ function navSync(){if(_navRaf)return;_navRaf=requestAnimationFrame(()=>{_navRaf=
   // whole screen, like any other app
   const hide=['trk-open','snp-open','draw-on','ly-open','insp-open','tn-open','tour-open','qs-open','plan-on','fp-open'].some(c=>B.contains(c))
     ||vis('reportOverlay')||vis('dmModal')||vis('authOverlay');
-  const tab=B.contains('rep-open')?'report':vis('profModal')?'you':feed?'feed':(B.contains('ts-open')||B.contains('tour-open'))?'tours':'map';
-  B.toggle('nav-vis',!hide);B.toggle('nav-screen',tab!=='map');
+  const tab=B.contains('sim-home')?'home':B.contains('rep-open')?'report':vis('profModal')?'you':feed?'feed':(B.contains('ts-open')||B.contains('tour-open'))?'tours':'map';
+  B.toggle('nav-vis',!hide);B.toggle('nav-screen',tab!=='map'&&tab!=='home');
+  if(B.contains('ui-simple'))try{simChipsRender();}catch(e){}
   document.querySelectorAll('#tabBar [data-tab],.ab-tabs [data-tab]').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   const _live=typeof trkRec!=='undefined'&&!!trkRec;const r=document.querySelector('#tabBar .tb-rec');if(r)r.classList.toggle('live',_live);B.toggle('trk-live',_live);
   const a=document.getElementById('mapAcc'),av=document.getElementById('tbAv');
@@ -20511,7 +20664,12 @@ function inspOpen(lat,lon){inspLast={lat,lon};document.body.classList.add('insp-
   if(!vaSec&&_pf&&!_pf.loading){try{vaSec=vaPointFromProfile(_pf);}catch(e){}}
   // the profile is one model slope's layering, shown at the snow height the
   // map has here; no snow here -> no profile
-  if(_pf&&!_pf.loading&&vaPointHTML.hs!=null){if(vaPointHTML.hs<1)_pf=null;else _pf=Object.assign({},_pf,{hsPt:vaPointHTML.hs});}
+  // (only when the map really says "no snow" here: a pixel without a depth
+  // value must not take the profile away)
+  if(_pf&&!_pf.loading&&vaPointHTML.hs!=null&&isFinite(vaPointHTML.hs)){
+    const _st=vaPointHTML.st;
+    if(vaPointHTML.hs<1){if(_st&&_st.k6===0)_pf=null;}
+    else _pf=Object.assign({},_pf,{hsPt:vaPointHTML.hs});}
   let profSec='';try{profSec=vaProfileHTML(_pf);}catch(e){}
   requestAnimationFrame(()=>{try{window._inspClamp();}catch(e){}});
   let progSec='';
