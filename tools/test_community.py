@@ -118,6 +118,28 @@ def main():
     r4, s4 = C.compare(C.observations(ns), wps, runs, results, TS, METS, now=NOW)
     assert s4["hit_rate"]["nosnow"]["hit"] == 0.0, s4
 
+    # training labels (Vorschlag 4): powder / no snow carry an observer class,
+    # a quick "0 cm powder" does not; the season history keeps the labelled
+    # ones without the author id, a report seen again replaces itself
+    assert C.label("powder", 30) == "powder" and C.label("powder", None) == "powder"
+    assert C.label("powder", 2) is None and C.label("drift", 30) is None
+    assert C.label("nosnow", None) == "none" and C.label("scoured", None) == "hard"
+    assert r4[0]["lab"] == "none" and r4[0]["mod"] != "none" and "mod_rules" in r4[0], r4[0]
+    assert rows[0]["lab"] == "powder" and rows[0]["site"][0] == 2400, rows[0]["site"]
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        h = C.load_hist(td, "2026/27")
+        assert C.update_hist(h, rows + r4) == len(rows) + 1
+        assert C.update_hist(h, rows) == len(rows) and len(h["rows"]) == len(rows) + 1
+        one = next(iter(h["rows"].values()))
+        assert "uid" not in one and len(one["uid_h"]) == 10, one
+        C.save_hist(Path(td) / C.HIST_FILE, h)
+        h2 = C.load_hist(td, "2026/27")
+        assert len(h2["rows"]) == len(rows) + 1
+        assert not C.load_hist(td, "2027/28")["rows"]          # a new season starts empty
+        ls = C.label_scores(list(h2["rows"].values()))
+        assert ls.get("n", 0) in (0, len(rows) + 1), ls        # only where the RF ran
+
     # quick report with exposition and altitude
     q = [{"id": "q1", "user_id": "u1", "location": "POINT(9.83 46.80)", "elevation_m": 2050,
           "condition_data": {"quick": True, "powderAmountCm": 0, "exposition": "S"},

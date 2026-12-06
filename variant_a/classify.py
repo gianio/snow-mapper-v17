@@ -1067,7 +1067,7 @@ SK_WET_LWC = WET_LWC_MIN
 
 
 def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=None, facet=None, scour=None,
-                  sun=None):
+                  sun=None, rf=None):
     """Vectorised SKI6 class (uint8) from interpolated metric fields.
 
     With powder_facet (facet) loose snow that is mostly facets, depth hoar or
@@ -1079,6 +1079,7 @@ def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=
     that froze overnight) and nass / faul (7). Without them every wet surface
     is 7, as before the split.
     """
+    rf_probs = rf                                           # `rf` is reused below (refrozen)
     hs = np.asarray(hs, float); pw = np.asarray(powder, float)
     cr = np.asarray(crust, float); sd = np.asarray(sdens, float); lw = np.asarray(slw, float)
     lab = np.ones(hs.shape, np.uint8)                       # hart
@@ -1129,7 +1130,54 @@ def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=
     thin_cr = thin & ~keep & (cr >= CRUST_FINE) & (pw < SK_CRUST_PW) & ~(lw > SK_WET_LWC) & (hs >= SK_THIN_CRUST_HS)
     lab[thin_cr] = 2
     lab[~(hs >= SK_THIN_POWDER_HS)] = 0
+    # rf: {"rf_powder": ..., ...} -- with RF_MAP on the surface correction decides
+    if rf_probs is not None and RF_MAP >= 0.5:
+        lab = ski6_rf(lab, rf_probs, pw, hs)
     return lab
+
+
+# ── Kartenklasse aus der Oberflächen-Korrektur (surface_rf.py) ──────────────
+# Die kalibrierten Wahrscheinlichkeiten rf_* treffen die SLF-Beobachter besser
+# als die Regeln oben (Hindcast 4 Winter, 3713 Profile, je Winter einmal Test).
+# Mit RF_MAP >= 0.5 bestimmt der RF die Klasse; die Regeln liefern, was der RF
+# nicht kennt: die Pulverstufe (sagt der RF Pulver), Sulz gegen nass/faul (sagt
+# er nass) und gesetzt gegen hart (sagt er hart). Unter SK_THIN_POWDER_HS
+# Schneehöhe bleibt es leer wie bisher. RF_W_*: Entscheidungsgewichte je Klasse
+# auf den Wahrscheinlichkeiten (1 = reine Wahrscheinlichkeit), im Hindcast nur
+# aus Trainingswintern bestimmt; heben seltene Klassen (hart, kantig) an.
+RF_MAP = 0.0
+RF_CLASSES = ("powder", "crust", "wet", "hard", "faceted", "thin", "none")
+RF_W_POWDER = RF_W_CRUST = RF_W_WET = RF_W_HARD = RF_W_FACETED = RF_W_THIN = RF_W_NONE = 1.0
+
+
+def rf_weights():
+    g = globals()
+    return np.array([float(g[f"RF_W_{c.upper()}"]) for c in RF_CLASSES])
+
+
+def rf_class(rf):
+    """Index in RF_CLASSES der gewichteten RF-Wahrscheinlichkeiten, -1 wo der RF nicht lief.
+    rf: {"rf_powder": array, ...} (fehlende Klassen zählen 0)."""
+    arrs = [np.asarray(rf.get(f"rf_{c}", 0.0), float) for c in RF_CLASSES]
+    shape = np.broadcast(*arrs).shape
+    P = np.stack([np.broadcast_to(a, shape) for a in arrs], -1) * rf_weights()
+    k = P.argmax(-1)
+    return np.where(P.sum(-1) > 0, k, -1)
+
+
+def ski6_rf(lab, rf, powder, hs):
+    """SKI6-Klasse aus den RF-Wahrscheinlichkeiten; `lab` ist die Regel-Klasse
+    (classify_ski6 ohne RF). Wo der RF nicht lief, bleibt die Regel."""
+    lab = np.asarray(lab, np.uint8)
+    pw = np.asarray(powder, float); h = np.asarray(hs, float)
+    k = rf_class(rf)
+    tiers = np.isin(lab, (3, 4, 5, 8, 9))
+    tier_pw = np.where(pw < SK_P1, 3, np.where(pw < SK_P2, 4, np.where(pw < SK_P3, 5, np.where(pw < SK_P4, 8, 9))))
+    out = np.select([k == 0, k == 1, k == 2, k == 3, k == 4, k == 5, k == 6],
+                    [np.where(tiers, lab, tier_pw), 2, np.where(lab == 6, 6, 7), np.where(lab == 12, 12, 1),
+                     11, np.where((lab == 2) & ~(h >= THIN_COVER_HS), 2, 10), 0], default=lab)
+    use = (k >= 0) & (h >= SK_THIN_POWDER_HS)
+    return np.where(use, out, lab).astype(np.uint8)
 
 
 def sun_crust_series(times, top_lw, hs):
@@ -1228,6 +1276,7 @@ SNOW_TYPE_KEYS = (
     "SK_P1", "SK_P2", "SK_P3", "SK_P4", "SK_FACET_SHARE", "THIN_COVER_HS", "WIND_MIN",
     "CRUST_FINE", "CRUST_BREAKING", "MF_CRUST_DENSITY_MIN", "CRUST_DENSITY_MIN", "ICE_DENSITY_MIN",
     "SK_WET_LWC", "SOFT_LWC", "SULZ_SOFT_MIN", "SULZ_SOFT_MAX", "SULZ_LWC_MAX", "SULZ_BASE_MIN",
+    "RF_MAP", "RF_W_POWDER", "RF_W_CRUST", "RF_W_WET", "RF_W_HARD", "RF_W_FACETED", "RF_W_THIN", "RF_W_NONE",
 )
 SNOW_TYPE_DEFAULTS = {k: globals()[k] for k in SNOW_TYPE_KEYS}
 

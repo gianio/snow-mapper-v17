@@ -154,6 +154,34 @@ old = mk([(0, 65, "RG", False, 3, None), (65, 80, "PP", False, 1, None)])
 old.t = t0 - timedelta(days=2)
 check("a profile before the model window is not compared", not S.compare([old], wps, runs, results, ts, METS)[0])
 
+# map / rules / RF side by side (Vorschlag 10): the RF says crust everywhere
+if "rf_crust" in METS:
+    res_rf = {}
+    for rid, (blk, *_r) in results.items():
+        b = blk.copy()
+        b[:, METS.index("rf_crust")] = 0.8
+        b[:, METS.index("rf_powder")] = 0.2
+        res_rf[rid] = (b, None, None, None)
+    rows2, summ2 = S.compare(profs, wps, runs, res_rf, ts, METS)
+    check("rows carry the rules class and the RF class",
+          all(r["mod_rf"] == "crust" and r["mod_rules"] == r2["mod"] for r, r2 in zip(rows2, rows)),
+          str([(r["mod_rules"], r["mod_rf"]) for r in rows2]))
+    v = summ2["variants"]
+    check("variants: RF hits both crusts, rules the north powder and the south crust",
+          v["n"] == 3 and v["rf"]["hit"] == 0.667 and v["rules"]["hit"] == 0.667 and v["rf"]["balanced"] == 0.5,
+          str(v))
+    from variant_a import classify as _C
+    _old = _C.RF_MAP
+    _C.RF_MAP = 1.0
+    try:
+        rows3, _ = S.compare(profs, wps, runs, res_rf, ts, METS)
+        check("with RF_MAP on, the map class follows the RF", all(r["mod"] == "crust" for r in rows3),
+              str([r["mod"] for r in rows3]))
+    finally:
+        _C.RF_MAP = _old
+else:
+    check("METS carries the surface correction rf_*", False, "rf_crust missing")
+
 # ── live (optional) ──────────────────────────────────────────────────────
 if os.environ.get("SLF_LIVE") == "1":
     now = datetime.utcnow()

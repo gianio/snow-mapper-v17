@@ -12211,7 +12211,7 @@ function vaHiEngine(){
   };
   // Simplified ski quality and Triebschnee: line-by-line ports of
   // classify_ski6 / classify_wind.
-  E.clsSki6=function(m){
+  E.clsSki6rules=function(m){
     var T=E.pk.thresholds,x=E.mi;
     var hs=m[x.total_hs_cm],pw=m[x.powder_depth_cm],cr=m[x.crust_thick_cm],sd=m[x.surface_density],lw=m[x.surface_lw];
     // loose but old: mostly facets / depth hoar / surface hoar (exports with
@@ -12260,6 +12260,33 @@ function vaHiEngine(){
     // without SK_HARD_DENS (older exports) keeps "hart"
     if(T.SK_HARD_DENS!=null&&sd<T.SK_HARD_DENS&&!(sc>=dfl('WIND_MIN',0.45)))return 12;
     return 1;
+  };
+  // Kartenklasse aus der Oberflächen-Korrektur (classify.ski6_rf): mit RF_MAP
+  // entscheiden die kalibrierten Wahrscheinlichkeiten rf_* (gewichtet mit
+  // RF_W_*); Pulverstufe, Sulz und gesetzt bleiben aus den Regeln. Ohne rf_*
+  // im Paket oder mit RF_MAP 0: nur die Regeln (clsSki6rules).
+  E.RFC=['powder','crust','wet','hard','faceted','thin','none'];
+  E.rfClass=function(m){
+    var T=E.pk.thresholds,x=E.mi,best=-1,bp=0;
+    if(x.rf_powder==null)return -1;
+    for(var j=0;j<7;j++){var c=E.RFC[j],k=x['rf_'+c];if(k==null)continue;
+      var w=T['RF_W_'+c.toUpperCase()],p=m[k]*(w!=null?w:1);if(p>bp){bp=p;best=j;}}
+    return best;
+  };
+  E.clsSki6=function(m){
+    var L=E.clsSki6rules(m),T=E.pk.thresholds;
+    if(!(T.RF_MAP>=0.5))return L;
+    var k=E.rfClass(m);if(k<0)return L;
+    var x=E.mi,tp=T.SK_THIN_POWDER_HS!=null?T.SK_THIN_POWDER_HS:3;
+    if(!(m[x.total_hs_cm]>=tp))return L;
+    if(k===0){if(L===3||L===4||L===5||L===8||L===9)return L;var pw=m[x.powder_depth_cm];
+      return pw<T.SK_P1?3:pw<T.SK_P2?4:(T.SK_P3==null||pw<T.SK_P3)?5:(T.SK_P4==null||pw<T.SK_P4)?8:9;}
+    if(k===1)return 2;
+    if(k===2)return L===6?6:7;
+    if(k===3)return L===12?12:1;
+    if(k===4)return 11;
+    if(k===5)return (L===2&&!(m[x.total_hs_cm]>=(T.THIN_COVER_HS!=null?T.THIN_COVER_HS:20)))?2:10;
+    return 0;
   };
   E.clsWind=function(m){
     var T=E.pk.thresholds,x=E.mi;
@@ -27858,6 +27885,12 @@ function cdProfHTML(){const V=vaMan&&vaMan.validation,S=V&&V.slf_profiles,R=cdPr
     +'<div class="cd-kpi '+tone(S.hit)+'"><span>Schneeart getroffen</span><b>'+pc(S.hit)+'</b><em>'+S.profiles+' Profil'+(S.profiles>1?'e':'')+'</em></div>'
     +'<div class="cd-kpi '+tone(S.powder_yes_no)+'"><span>Pulver ja / nein</span><b>'+pc(S.powder_yes_no)+'</b><em>wie die Karte gelesen wird</em></div>'
     +'<div class="cd-kpi '+cdTone(hs.mae_cm)+'"><span>Schneehöhe'+((S.hs_flat&&S.hs_flat.n)?' (flach)':'')+'</span><b>'+cdFmt(hs.mae_cm)+' <small>cm</small></b><em>Bias '+cdFmt(hs.bias_cm,1)+' cm'+(pw.n?' · Pulver '+cdFmt(pw.bias_cm,1)+' cm':'')+'</em></div></div>';
+  // map class vs rules alone vs the surface correction's own class, on the
+  // same profiles (this run; season so far if the state carries it)
+  const vr=(S.season_variants&&S.season_variants.n)?S.season_variants:S.variants;
+  const vrH=(vr&&vr.n)?'<h3>Karte, Regeln, RF <small>'+vr.n+' Profile'+(vr===S.season_variants?' seit Saisonbeginn':'')+' · Treffer / ausgeglichen über die Schneearten</small></h3><div class="cd-kpis">'
+    +[['map','Karte'],['rules','nur Regeln'],['rf','RF-Klasse']].map(([k,t])=>{const v=vr[k]||{};
+      return '<div class="cd-kpi '+tone(v.balanced)+'"><span>'+t+'</span><b>'+pc(v.hit)+'</b><em>ausgeglichen '+pc(v.balanced)+' · Pulver ja/nein '+pc(v.powder_yes_no)+'</em></div>';}).join('')+'</div>':'';
   // per observed type: how often the model said the same
   const per=S.per_obs||{},conf=S.confusion||{};
   const perH=Object.keys(CD_PCAT).filter(k=>per[k]).map(k=>{const c=conf[k]||{},n=per[k].n;
@@ -27870,7 +27903,7 @@ function cdProfHTML(){const V=vaMan&&vaMan.validation,S=V&&V.slf_profiles,R=cdPr
     +'<span><b>'+escapeHtml(r.place||'Profil')+'</b><small>'+fmtT(r.t)+' · '+(r.elev||'–')+' m · '+asp(r.aspect)+(r.slope?' '+Math.round(r.slope)+'°':'')+' · HS '+(r.obs_hs!=null?Math.round(r.obs_hs):'–')+' / '+Math.round(r.mod_hs)+' cm</small></span>'
     +'<em>'+chip(r.obs)+(r.obs==='powder'&&r.obs_pw?'<small>'+Math.round(r.obs_pw)+' cm</small>':'')+'</em><em>'+chip(r.mod)+(r.mod==='powder'?'<small>'+Math.round(r.mod_pw)+' cm</small>':'')+'</em>'
     +'<i class="'+(r.hit?'g':'b')+'">'+(r.hit?'✓':'✗')+'</i></a>').join('');
-  return kpi+(perH?'<h3>Pro beobachteter Schneeart <small>Farbe = was das Modell dort hatte</small></h3><div class="cd-per">'+perH+'</div>':'')
+  return kpi+vrH+(perH?'<h3>Pro beobachteter Schneeart <small>Farbe = was das Modell dort hatte</small></h3><div class="cd-per">'+perH+'</div>':'')
     +'<h3>Profile <small>neueste zuerst · tippen öffnet das Profil beim SLF</small></h3><div class="cd-hs">'+list+'</div>'
     +'<div class="cd-hsh"><span></span><em>Profil</em><em>Modell</em><i></i></div>'
     +'<div id="cdMap" class="cd-map"></div>'

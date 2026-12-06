@@ -330,6 +330,29 @@ def _model_hit(kind, cm, m):
     return None
 
 
+# ── training labels (Vorschlag 4) ───────────────────────────────────────
+# A report as an observer class (slf_profiles.CATS), where it says one: the
+# season's labelled reports travel with the state (HIST_FILE), with the
+# model's classes and the surface correction's probabilities at that slope
+# and time, and with what a re-run needs (place, slope, time) -- so the
+# research hindcast can run them like SLF profiles and learn from them.
+LABEL = {"nosnow": "none", "wet": "wet", "crust": "crust", "scoured": "hard"}
+HIST_FILE = "community_hist.json"
+HIST_VERSION = 1
+
+
+def label(kind, cm):
+    """Observer class of a report, None where it does not say one (drift; a
+    quick report of under POWDER_MIN_CM powder says only "no powder")."""
+    if kind == "powder":
+        return "powder" if cm is None or cm >= POWDER_MIN_CM else None
+    return LABEL.get(kind)
+
+
+def _uid_hash(uid):
+    return hashlib.sha1(str(uid).encode()).hexdigest()[:10] if uid else ""
+
+
 def compare(obs, wps, runs, results, layer_ts, mets, now=None):
     """Per observation: model vs report. Returns (rows, summary)."""
     now = now or datetime.utcnow()
@@ -349,7 +372,17 @@ def compare(obs, wps, runs, results, layer_ts, mets, now=None):
         w, run = mt
         vec = results[run["id"]][0][fi]
         m = {k: float(vec[i]) for i, k in enumerate(mets)}
+        from .slf_profiles import model_class, SKI6_CAT
+        rf = {k[3:]: round(m[k], 3) for k in m if k.startswith("rf_")}
         rows.append({"rid": o.rid, "uid": o.uid, "kind": o.kind, "wp": w["id"], "run": run["id"],
+                     "lab": label(o.kind, o.cm),
+                     "mod": SKI6_CAT.get(model_class(m), "hard"),
+                     "mod_rules": SKI6_CAT.get(model_class(m, rules_only=True), "hard"),
+                     "mod_rf": (max(rf, key=rf.get) if rf and sum(rf.values()) > 0 else None),
+                     "rf": rf or None,
+                     "lat": round(o.lat, 5), "lon": round(o.lon, 5), "elev": o.elev,
+                     "aspect": o.aspect, "slope": o.slope,
+                     "site": [run.get("elev"), run.get("slope"), run.get("aspect")],
                      "t": o.t.strftime("%Y-%m-%dT%H:%M"), "w": round(o.w, 3), "holdout": o.holdout,
                      "rep_cm": o.cm, "mod_cm": round(m["powder_depth_cm"], 1),
                      "hit": _model_hit(o.kind, o.cm, m),
@@ -398,9 +431,52 @@ def summarize(rows):
         k[1] += int(bool(r["hit"]))
     return {"observations": len(rows), "users": len({r["uid"] for r in rows}),
             "holdout": sum(1 for r in rows if r["holdout"]),
+            "labels": label_scores(rows),
             "powder_depth": _depth_stats([r for r in rows if not r["holdout"]]),
             "hit_rate": {k: {"n": n, "hit": round(h / n, 3)} for k, (n, h) in kinds.items()},
             "powder_threshold": suggest_powder_threshold(rows)}
+
+
+def label_scores(rows):
+    """Map class, rules alone and RF class against the reports that say an
+    observer class (slf_profiles.variants on those rows)."""
+    from .slf_profiles import variants
+    return variants([dict(r, obs=r["lab"]) for r in rows if r.get("lab")])
+
+
+def load_hist(state_dir, season):
+    """The season's labelled reports so far ({rid: row}), carried with the state."""
+    import json
+    f = Path(state_dir) / HIST_FILE if state_dir else None
+    if f is not None and f.exists():
+        try:
+            h = json.loads(f.read_text())
+            if h.get("version") == HIST_VERSION and h.get("season") == season:
+                return h
+        except Exception:
+            pass
+    return {"version": HIST_VERSION, "season": season, "rows": {}}
+
+
+def update_hist(hist, rows):
+    """Add this cycle's labelled reports (a report seen again is replaced: the
+    newer cycle saw it as analysis, not forecast). The author is kept only as
+    a short hash (per-author caps), never the id."""
+    n = 0
+    for r in rows:
+        if not r.get("lab"):
+            continue
+        hist["rows"][r["rid"]] = {k: v for k, v in r.items() if k != "uid"} | {"uid_h": _uid_hash(r.get("uid"))}
+        n += 1
+    return n
+
+
+def save_hist(path, hist):
+    import json
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(hist, separators=(",", ":")))
+    return path
 
 
 # ── 5. correction ────────────────────────────────────────────────────────
