@@ -1051,6 +1051,7 @@ def depth_band_density(heights, thicks, density, total_hs, a, b):
 
 DENS_HS_MIN = 5.0        # cm -- the density map leaves thinner covers out
 SK_HARD_DENS = 300.0     # kg/m3 -- no powder, no crust: below this "gesetzt / kompakt"
+SK_THIN_CRUST_HS = 10.0  # cm -- a thin cover from here with a crust in it (little powder on top) is Kruste
                          # (12, still grippy), from here on (or wind-scoured) hard (1)
 SK_SCOUR_PW = 15.0       # cm -- wind-scoured slopes with less loose snow are pressed
 SK_CRUST_PW = 10.0       # cm -- less on a carrying crust is "Pulver auf Harsch" = Kruste
@@ -1121,6 +1122,12 @@ def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=
     thin = ~(hs >= THIN_COVER_HS)
     keep = p & ~lo & ~(lw > SK_WET_LWC) & (hs >= SK_THIN_POWDER_HS)
     lab[thin & ~keep] = 10
+    # ... except where a crust lies in it under little powder (a rain or melt
+    # crust below the snow line): that is what the ski meets, and drawn as
+    # thin cover the crust stopped in a narrow band where the depth crosses
+    # THIN_COVER_HS (Brail, 6.12.) -- dry, from SK_THIN_CRUST_HS on
+    thin_cr = thin & ~keep & (cr >= CRUST_FINE) & (pw < SK_CRUST_PW) & ~(lw > SK_WET_LWC) & (hs >= SK_THIN_CRUST_HS)
+    lab[thin_cr] = 2
     lab[~(hs >= SK_THIN_POWDER_HS)] = 0
     return lab
 
@@ -1217,7 +1224,7 @@ if __name__ == "__main__":
 # to the app (pack.thresholds).
 SNOW_TYPE_KEYS = (
     "TOP_MELT_CM", "SUN_MELT_LW", "SUN_BURY_CM", "SUN_DAYS",
-    "SK_POWDER_MIN", "SK_DENSE_MAX", "SK_HARD_DENS", "SK_SCOUR_PW", "SK_CRUST_PW", "SK_THIN_POWDER_HS",
+    "SK_POWDER_MIN", "SK_DENSE_MAX", "SK_HARD_DENS", "SK_THIN_CRUST_HS", "SK_SCOUR_PW", "SK_CRUST_PW", "SK_THIN_POWDER_HS",
     "SK_P1", "SK_P2", "SK_P3", "SK_P4", "SK_FACET_SHARE", "THIN_COVER_HS", "WIND_MIN",
     "CRUST_FINE", "CRUST_BREAKING", "MF_CRUST_DENSITY_MIN", "CRUST_DENSITY_MIN", "ICE_DENSITY_MIN",
     "SK_WET_LWC", "SOFT_LWC", "SULZ_SOFT_MIN", "SULZ_SOFT_MAX", "SULZ_LWC_MAX", "SULZ_BASE_MIN",

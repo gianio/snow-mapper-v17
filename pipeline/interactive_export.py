@@ -12233,7 +12233,12 @@ function vaHiEngine(){
     // "dünne Schneedecke" (10) -- blank there read as "the snow has melted"
     if(!(hs>=T.THIN_COVER_HS)){var tp=T.SK_THIN_POWDER_HS!=null?T.SK_THIN_POWDER_HS:3;
       if(!(hs>=tp))return 0;
-      if(!(pw>=T.SK_POWDER_MIN)||lw>T.SK_WET_LWC||lo)return 10;
+      if(!(pw>=T.SK_POWDER_MIN)||lw>T.SK_WET_LWC||lo){
+        // a crust in the thin cover under little powder (rain / melt crust
+        // below the snow line): Kruste, not a band that stops where the depth
+        // crosses THIN_COVER_HS (classify_ski6, the same rule)
+        if(!(lw>T.SK_WET_LWC)&&cr>=T.CRUST_FINE&&m[x.powder_depth_cm]<dfl('SK_CRUST_PW',10)&&hs>=dfl('SK_THIN_CRUST_HS',10))return 2;
+        return 10;}
       return pw<T.SK_P1?3:pw<T.SK_P2?4:(T.SK_P3==null||pw<T.SK_P3)?5:(T.SK_P4==null||pw<T.SK_P4)?8:9;}
     // corn: thin softened top on a supportive base that froze overnight
     if(x.soft_top_cm!=null&&x.mf_base_cm!=null&&x.refrozen!=null){
