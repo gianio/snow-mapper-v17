@@ -336,7 +336,7 @@ console.log('\nmatrix mode (weather point x virtual slopes)');
         JSON.stringify([fresh, old]));
   const S = 16, tile = new Uint8ClampedArray(S * S * 4);
   for (let i = 0; i < S * S; i++) tile.set(old, i * 4);
-  E.PAL = E.PAL || {ski6: {2: [196, 72, 108, 220], 10: [214, 211, 204, 235]}};
+  E.PAL = E.PAL || {ski6: {2: [219, 39, 119, 220], 10: [226, 220, 206, 235]}};
   E.marks(tile, S, {x: 0, y: 0});
   let dark = 0;
   for (let i = 0; i < S * S; i++) if (tile[i * 4] < old[0]) dark++;

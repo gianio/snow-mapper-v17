@@ -1023,16 +1023,16 @@ SKI6_RGBA = {0: (0, 0, 0, 0),
              # (lightness and hue both differ): hard a neutral slate, crust a
              # deep raspberry, corn amber, wet a dark umber, old loose snow
              # lavender; powder keeps the SLF / White Risk depth greens-blues
-             1: (148, 158, 172, 190), 2: (196, 72, 108, 220),
+             1: (72, 82, 100, 190), 2: (219, 39, 119, 220),
              3: (215, 253, 209, 245), 4: (173, 238, 183, 240), 5: (112, 186, 160, 240),
-             6: (232, 170, 52, 225), 7: (126, 92, 64, 230),
+             6: (245, 166, 35, 225), 7: (146, 84, 44, 230),
              # thin cover: the frames colour it by depth with a dot grid
              # (export._thin_hatch); this is the plain fallback
-             8: (80, 148, 177, 240), 9: (48, 110, 171, 240), 10: (214, 211, 204, 235),
+             8: (80, 148, 177, 240), 9: (48, 110, 171, 240), 10: (226, 220, 206, 235),
              11: (164, 148, 214, 225),
              # settled / compact: no powder, no crust, not hard yet -- a light
              # cool blue-grey between powder and the slate of "hart"
-             12: (186, 200, 218, 215)}
+             12: (160, 174, 194, 215)}
 SK_POWDER_MIN = 5.0      # cm -- less loose snow than this skis like what is under it (was 2)
 SK_DENSE_MAX = 180.0     # kg/m3 -- a denser surface is settled or wind-packed, not powder
 DENS_BANDS = (("dens_0_20", 0.0, 20.0), ("dens_20_40", 20.0, 40.0), ("dens_40_60", 40.0, 60.0))
