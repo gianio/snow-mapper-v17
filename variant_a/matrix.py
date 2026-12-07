@@ -570,6 +570,7 @@ def grid_frames(grid: NationalGrid, runs, results, layer_ts, W, cell_index, prec
                                       m.get("soft_top_cm"), m.get("mf_base_cm"), m.get("refrozen"),
                                       m.get("powder_facet"), m.get("wind_scour"), sun=m.get("sun_crust"),
                                       rf={k: v for k, v in m.items() if k.startswith("rf_")} or None)
+        ski6 = classify.old_powder_as_powder(ski6, m["powder_depth_cm"])
         windc = classify.classify_wind(m["total_hs_cm"], m["drift_load"], m["wind_scour"])
         powderc = classify.classify_powder(m["total_hs_cm"], m["powder_depth_cm"], m["surface_lw"])
         powderc[~valid] = 0
@@ -582,9 +583,12 @@ def grid_frames(grid: NationalGrid, runs, results, layer_ts, W, cell_index, prec
         dtop = m.get("dens_0_20")
         dtop = np.where(dtop > 0, dtop, m["surface_density"]) if dtop is not None else m["surface_density"]
         density = np.where(valid & (m["total_hs_cm"] >= classify.DENS_HS_MIN), dtop, np.nan)
+        pq = classify.classify_pquality(m["total_hs_cm"], m["powder_depth_cm"], dtop, m["surface_lw"],
+                                        m.get("wind_scour"))
+        pq[~valid] = 0
         hsv = m["total_hs_cm"][valid]
         yield dt, {"ski18": ski18, "simple": simple, "ski6": ski6, "wind": windc, "powder": powderc,
-                   "density": density,
+                   "density": density, "pquality": pq,
                    # depth of what lies on a thin cover (export._thin_hatch)
                    "thin_cm": np.where(m["powder_depth_cm"] >= classify.SK_POWDER_MIN,
                                        m["powder_depth_cm"], m["total_hs_cm"]),

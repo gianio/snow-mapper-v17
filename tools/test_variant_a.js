@@ -325,14 +325,14 @@ console.log('\nmatrix mode (weather point x virtual slopes)');
   check('engine: fresh loose top -> powder 10-20', cls(100, 15, 0.2) === 4);
   check('engine: faceted on a thin cover -> duenne Schneedecke', cls(12, 8, 0.9) === 10);
   check('engine: wet wins over faceted', cls(100, 15, 0.9, 2) === 7);
-  // Altpulver is drawn in the powder colour of its depth, tagged one step off
-  // in blue; E.marks leaves it unmarked (no dots on the map, per request)
+  // Altpulver counts as powder on the map: the very colour of its depth and a
+  // powder class, no tag; E.marks leaves it unmarked
   E.pk.rgba = {};
   const fresh = [0, 0, 0, 0], old = [0, 0, 0, 0];
   E.color('ski6', [100, 15, 0, 150, 0, 0.2], fresh);
   E.color('ski6', [100, 15, 0, 150, 0, 0.8], old);
   check('engine: Altpulver in the powder colour of its depth',
-        old[0] === fresh[0] && old[1] === fresh[1] && Math.abs(old[2] - fresh[2]) === 1 && E.cls === 11,
+        old.join() === fresh.join() && [3, 4, 5, 8, 9].includes(E.cls),
         JSON.stringify([fresh, old]));
   const S = 16, tile = new Uint8ClampedArray(S * S * 4);
   for (let i = 0; i < S * S; i++) tile.set(old, i * 4);
@@ -341,6 +341,16 @@ console.log('\nmatrix mode (weather point x virtual slopes)');
   let dark = 0;
   for (let i = 0; i < S * S; i++) if (tile[i * 4] < old[0]) dark++;
   check('engine: Altpulver carries no marking', dark === 0, String(dark));
+  // powder quality: light deep powder is champagne, heavy snow is «schwer»
+  if (E.PQ_C) {
+    const nm2 = ['total_hs_cm', 'powder_depth_cm', 'surface_density', 'surface_lw', 'dens_0_20'], keep = E.mi;
+    E.mi = Object.fromEntries(nm2.map((k, i) => [k, i]));
+    const q = (pw, rho) => { const o = [0, 0, 0, 0]; E.color('pquality', [100, pw, rho, 0, rho], o); return o[3] ? E.cls : 0; };
+    check('engine: pquality light & deep -> champagne', q(30, 70) === 5, String(q(30, 70)));
+    check('engine: pquality heavy -> schwer', q(30, 220) === 1, String(q(30, 220)));
+    check('engine: pquality no powder -> empty', q(0, 80) === 0, String(q(0, 80)));
+    E.mi = keep;
+  }
   delete E.mi.powder_facet;
   check('engine: a pack without powder_facet keeps powder', cls(100, 15, 0.9) === 4);
 }

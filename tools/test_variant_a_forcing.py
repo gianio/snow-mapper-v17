@@ -1906,6 +1906,17 @@ def test_ilwr_from_cloud():
           out["precipitation"])
 
 
+def test_pquality_and_old_powder():
+    """Powder quality from density and depth; Altpulver shown as plain powder."""
+    from variant_a import classify as C
+    q = C.classify_pquality([100] * 5, [30, 30, 10, 30, 1], [70, 120, 120, 220, 80], [0] * 5, [0] * 5)
+    check("pquality: champagne, very good, good, heavy, none", list(q) == [5, 4, 3, 1, 0], str(list(q)))
+    qw = C.classify_pquality([100], [30], [70], [0], [0.9])
+    check("pquality: wind-pressed one step down", int(qw[0]) == 4, str(qw))
+    s = C.old_powder_as_powder(np.array([11, 11, 2, 11], np.uint8), [5, 25, 0, 50])
+    check("Altpulver -> powder band of its depth", list(s) == [3, 5, 2, 9], str(list(s)))
+
+
 if __name__ == "__main__":
     for t in (test_forcing_starts_before_profile_date, test_covers_rejects_a_stale_smet,
               test_ini, test_timestamp_window, test_prof_start_derivation,
@@ -1921,7 +1932,7 @@ if __name__ == "__main__":
               test_rate_limit_backoff, test_precip_pattern, test_ski6_and_wind_classes,
               test_temperature_by_height, test_own_weather_first, test_orphan_points,
               test_measured_forcing, test_station_runs, test_precip_calibration,
-              test_imis_archive, test_ilwr_from_cloud):
+              test_imis_archive, test_ilwr_from_cloud, test_pquality_and_old_powder):
         t()
     print("\nVARIANT A PIPELINE " + ("OK" if not FAILS else f"FAILED: {FAILS}"))
     sys.exit(1 if FAILS else 0)
