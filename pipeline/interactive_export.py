@@ -5909,6 +5909,48 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .sh-sec .sa-seg{align-self:center}
  .sa-mtn{display:block;width:100%;height:270px;touch-action:pan-y;cursor:grab}
  .sa-mtn[hidden]{display:none}
+ .sh-pic .sh-qs{position:absolute;left:6px;top:6px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+ .sh-pic.qr .sh-qs{left:50%;top:40%;transform:translate(-50%,-50%) scale(1.6)}
+ /* ── feed, new look (simple view): time segments, view switch, list ── */
+ .ft-when{display:flex;align-items:center;gap:8px;padding:6px 12px 8px}
+ .ft-seg{flex:1;min-width:0;display:flex;gap:2px;padding:3px;border-radius:999px;background:#EDF1F6;overflow-x:auto;scrollbar-width:none}
+ .ft-seg::-webkit-scrollbar{display:none}
+ .ft-seg button{flex:1 0 auto;border:0;background:none;padding:7px 7px;border-radius:999px;font:700 12px/1 var(--font-d);color:var(--fg2);cursor:pointer;white-space:nowrap}
+ .ft-seg button[aria-pressed=true]{background:#fff;color:#15202E;box-shadow:0 1px 3px rgba(20,32,46,.14)}
+ .ft-view{flex:none;display:flex;gap:2px;padding:3px;border-radius:999px;background:#EDF1F6}
+ .ft-view button{width:32px;height:28px;border:0;border-radius:999px;background:none;color:var(--fg2);display:grid;place-items:center;cursor:pointer}
+ .ft-view button svg{width:17px;height:17px}.ft-view button[aria-pressed=true]{background:#15202E;color:#fff}
+ .fl-list{display:flex;flex-direction:column;gap:8px;padding:4px 12px 16px}
+ .fl-r{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 8px;border:0;border-radius:18px;background:var(--card);box-shadow:0 1px 3px rgba(20,32,46,.07);text-align:left;cursor:pointer;color:inherit;font:inherit;width:100%}
+ .fl-r:active{transform:scale(.99)}
+ .fl-th{flex:none;width:58px;height:58px;border-radius:14px;background:#DCE3EC center/cover no-repeat;position:relative;display:grid;place-items:center}
+ .fl-th .qs-ic{position:absolute;right:-4px;bottom:-4px;box-shadow:0 0 0 2px var(--card)}
+ .fl-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+ .fl-m b{font:750 14.5px/1.2 var(--font-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fl-m b em{font-style:normal;color:#1259B8}
+ .fl-m small{font-size:12px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fl-m .fl-w{color:#4E6A8C;font-weight:600}
+ .fl-l{flex:none;font:700 12px var(--font-d);color:#E5484D}.fl-c{flex:none;color:#9AA5B4;font-size:20px}
+ body.ui-simple #feedPage{background:linear-gradient(180deg,#E4EDF8 0,#F3F5F8 220px)!important}
+ body.ui-simple .feed-card{border-radius:24px!important;overflow:hidden;border:0!important;margin:0 12px 14px!important;
+   box-shadow:0 1px 2px rgba(20,32,46,.06),0 8px 24px rgba(20,32,46,.07)!important;background:var(--card)!important}
+ body.ui-simple .feed-card-head{padding:12px 14px 10px!important}
+ body.ui-simple .feed-card-avatar{border-radius:14px!important;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #CFE0F5}
+ body.ui-simple .feed-card-user{font-weight:800!important}
+ body.ui-simple .feed-badge.head{border-radius:999px!important;font-weight:750!important}
+ /* clearer cards: one header line, the snow facts as one row, no duplicate badge */
+ body.ui-simple .feed-badge.head,body.ui-simple .fc-ll{display:none!important}
+ body.ui-simple .feed-card-avatar{width:40px!important;height:40px!important;border-radius:50%!important;font-size:15px!important}
+ body.ui-simple .feed-card-loc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:12.5px!important}
+ body.ui-simple .feed-card-body{padding:12px 16px 4px!important}
+ body.ui-simple .feed-card-caption{color:var(--fg)!important;font-size:15.5px!important;line-height:1.45!important}
+ body.ui-simple .feed-card-read{padding:8px 12px 4px!important;gap:8px!important}
+ body.ui-simple .fc-facts{flex:1;min-width:0;border-radius:14px;background:#F3F6FA;padding:8px 12px!important;margin:0!important;font-size:13.5px}
+ body.ui-simple .fc-facts .fc-snow{font-weight:750}
+ body.ui-simple .fc-stars{padding:8px 10px;border-radius:14px;background:#FFF6E0}
+ body.ui-simple .feed-card-actions{padding:4px 10px 8px!important}
+ body.ui-simple .ft-kinds:not(:has(button:nth-child(3))){display:none!important}
+ body.ui-simple .feed-top{box-shadow:0 1px 0 rgba(20,32,46,.06)!important}
+ body.ui-simple .ft-when{padding-top:2px}
+ body.ui-simple .ft-kinds button,body.ui-simple .ft-snows button{border-radius:999px!important}
  .lg-rose{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 14px;position:relative;z-index:1}
  .lg-rw{width:170px;height:170px}
  .lg-card .sh-rose .sr-t{fill:#B7CDEB}.lg-card .sh-rose path{stroke:#183459}
@@ -8150,7 +8192,8 @@ html body.ui-simple:not(.desk) #tabBar{left:50%!important;right:auto!important;w
 html body.ui-simple:not(.desk):not(.nav-vis) #tabBar{transform:translate(-50%,calc(100% + 30px))!important}
 :root[data-theme="dark"] body.ui-simple:not(.desk) #tabBar{background:rgba(22,28,38,.93)!important}
 html body.ui-simple:not(.desk) #tabBar .tb-mel i{width:46px!important;height:46px!important}
-html body.ui-simple:not(.desk) #tabBar button span{font-size:10.5px!important}
+html body.ui-simple:not(.desk) #tabBar button span{display:none!important}
+html body.ui-simple:not(.desk) #tabBar button:not(.tb-mel){justify-content:center!important;align-items:center!important;padding:0!important}
 /* the powder pill at the top sits in the gap between the (i) button
    (left 124 + 40) and the profile button on the right -- never over either */
 body:not(.desk) .nb{left:172px;right:58px;transform:none;max-width:none;top:calc(env(safe-area-inset-top,0px) + 9px)}
@@ -20909,9 +20952,14 @@ async function simHomeRender(){const h=document.getElementById('simHome');if(!h|
   if(!fv.length)fv=simLocAreas();
   fv=fv.filter(f=>f.lat!=null&&f.lon!=null).slice(0,8);_simAreaList=simAreas(fv);
   const rows=_simAreaList.map(simAreaRow).join('');
-  let pics='';try{pics=(allReports||[]).filter(r=>r&&r.img&&typeof r.img==='string'&&/^https?:|^data:image/.test(r.img)&&!(r.condition_data&&r.condition_data.draw))
+  // the newest posts: photos, and quick reports with their snow-type icon
+  let pics='';try{const okImg=r=>r.img&&typeof r.img==='string'&&/^https?:|^data:image/.test(r.img);
+    pics=(allReports||[]).filter(r=>r&&!(r.condition_data&&r.condition_data.draw)&&(okImg(r)||feedSnowOf(r)))
     .sort((a2,b2)=>String(b2.createdAt||'').localeCompare(String(a2.createdAt||''))).slice(0,6)
-    .map(r=>'<button type="button" class="sh-pic" style="background-image:url('+JSON.stringify(String((r.condition_data&&r.condition_data.thumb)||r.img)).replace(/"/g,'&quot;')+')" onclick="simHomeHide();feedOpenAt('+JSON.stringify(String(r.id)).replace(/"/g,'&quot;')+')"><span>'+escapeHtml(r.sub||'')+'</span></button>').join('');}catch(e){}
+    .map(r=>{const k=feedSnowOf(r),qt=k&&QS_TYPES.find(x=>x.k===k),cd=r.condition_data||{},dep=+cd.powderAmountCm>0?qsCmText(+cd.powderAmountCm):'';
+      const bg=okImg(r)?'background-image:url('+JSON.stringify(String(cd.thumb||r.img)).replace(/"/g,'&quot;')+')':'background:linear-gradient(150deg,'+(qt?qt.c:'#8FA3BA')+',#15202E)';
+      return '<button type="button" class="sh-pic'+(okImg(r)?'':' qr')+'" style="'+bg+'" onclick="simHomeHide();feedOpenAt('+JSON.stringify(String(r.id)).replace(/"/g,'&quot;')+')">'
+        +(qt?'<b class="sh-qs">'+qsIc(qt.k,qt.c,'sm')+'</b>':'')+'<span>'+escapeHtml(qt?qt.l+(dep?' · '+dep:''):(r.sub||''))+'</span></button>';}).join('');}catch(e){}
   const nComm=simCommList().length,L=simLage();
   h.innerHTML='<div class="sh-top"><div><small>'+escapeHtml(date)+'</small><h1>Snowmapper</h1></div></div>'
     +simLageHTML(L)
@@ -28541,11 +28589,11 @@ function feedTopRender(){const el=document.getElementById('feedTop');if(!el)retu
     +'</div>'
     +(main?'<div class="ft-kinds" id="feedKinds" role="tablist" aria-label="Meldeart"></div><div class="ft-kinds ft-snows" id="feedSnows" role="tablist" aria-label="Schneetyp"></div>':'');
   // a day to read: «Alle» (default), or one day stepped with the arrows
-  if(main)el.insertAdjacentHTML('beforeend','<div class="ft-day" role="group" aria-label="Tag">'
-    +'<button type="button" class="ft-d-all'+(feedDay==null?' on':'')+'" onclick="feedDaySet(null)">Alle</button>'
-    +'<button type="button" class="ft-d-ar" onclick="feedDayStep(1)" aria-label="Tag davor">‹</button>'
-    +'<button type="button" class="ft-d-l'+(feedDay!=null?' on':'')+'" onclick="feedDaySet(feedDay==null?0:feedDay)">'+escapeHtml(feedDayLabel(feedDay==null?0:feedDay))+'</button>'
-    +'<button type="button" class="ft-d-ar" onclick="feedDayStep(-1)" aria-label="Tag danach"'+(feedDay==null||feedDay<=0?' disabled':'')+'>›</button></div>');
+  // when: all, today, yesterday or the last 3 / 7 days -- and how: cards or a list
+  if(main)el.insertAdjacentHTML('beforeend','<div class="ft-when"><div class="ft-seg" role="group" aria-label="Zeitraum">'
+    +[['Alle',null],['Heute',0],['Gestern',1],['3 Tage','r3'],['7 Tage','r7']].map(q=>'<button type="button" aria-pressed="'+(feedDay===q[1])+'" onclick="feedDaySet('+(q[1]==null?'null':JSON.stringify(q[1]).replace(/"/g,'&quot;'))+')">'+q[0]+'</button>').join('')+'</div>'
+    +'<div class="ft-view" role="group" aria-label="Ansicht"><button type="button" aria-pressed="'+(feedView()!=='list')+'" onclick="feedViewSet(\'cards\')" aria-label="Beiträge aufgeklappt">'+ic('<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/>')+'</button>'
+    +'<button type="button" aria-pressed="'+(feedView()==='list')+'" onclick="feedViewSet(\'list\')" aria-label="Liste">'+ic('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>')+'</button></div></div>');
   try{if(typeof dmReady!=='undefined'&&dmReady)el.querySelectorAll('[data-dm]').forEach(x=>x.hidden=false);}catch(e){}
   // your own picture, as on the map; it opens your profile
   try{let u=null;const c=(localStorage.getItem('ssm_avatar')||'').split('|');
@@ -28553,12 +28601,16 @@ function feedTopRender(){const el=document.getElementById('feedTop');if(!el)retu
 // ── Tagesauswahl: null = alle Tage, 0 = heute, 1 = gestern, … ──
 var feedDay=null;
 function feedDayStart(n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return d.getTime();}
-function feedDayLabel(n){if(n===0)return 'Heute';if(n===1)return 'Gestern';if(n===2)return 'Vorgestern';
+function feedView(){try{return localStorage.getItem('ssm_feed_view')||'cards';}catch(e){return 'cards';}}
+function feedViewSet(v){try{localStorage.setItem('ssm_feed_view',v);}catch(e){}try{haptic(3);}catch(e){}feedTopRender();feedRender();}
+function feedDayLabel(n){if(n==='r3')return 'In den letzten 3 Tagen';if(n==='r7')return 'In den letzten 7 Tagen';if(n===0)return 'Heute';if(n===1)return 'Gestern';if(n===2)return 'Vorgestern';
   return new Date(feedDayStart(n)).toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'numeric'});}
 function feedDaySet(n){feedDay=n;try{haptic(3);}catch(e){}feedTopRender();feedRender();
   try{const sc=document.querySelector('.feed-scroll');if(sc)sc.scrollTop=0;}catch(e){}}
 function feedDayStep(d){const n=feedDay==null?(d>0?0:null):Math.max(0,Math.min(60,feedDay+d));if(n===feedDay&&feedDay!=null)return;feedDaySet(n);}
-function feedDayFilter(list){if(feedDay==null)return list;const t0=feedDayStart(feedDay),t1=feedDayStart(feedDay-1);
+function feedDayFilter(list){if(feedDay==null)return list;
+  if(feedDay==='r3'||feedDay==='r7'){const t0=feedDayStart(feedDay==='r3'?2:6);return list.filter(r=>rptTimeMs(r)>=t0);}
+  const t0=feedDayStart(feedDay),t1=feedDayStart(feedDay-1);
   return list.filter(r=>{const t=rptTimeMs(r);return t>=t0&&t<t1;});}
 function feedChipsRender(){feedTopRender();const el=document.getElementById('feedChips');if(!el)return;
   el.innerHTML=FEED_SCOPES.map(s=>`<button type="button" role="tab" data-s="${s.id}" aria-selected="${feedScope===s.id}" class="${feedScope===s.id?'on':''}" onclick="feedSetScope('${s.id}')">${s.icon}<span>${s.label}</span></button>`).join('');}
@@ -28692,6 +28744,17 @@ function feedKindsRender(counts){const el=document.getElementById('feedKinds');i
   el.scrollLeft=sl;}
 // the snow type a report names (quick reports: condition_data.snow), and a
 // second chip row to narrow the feed to one of them
+// one line per post: picture or snow-type tile, what and how much, who, when, where
+function feedRowHTML(r){const cd=r.condition_data||{},k=feedSnowOf(r),qt=k&&QS_TYPES.find(x=>x.k===k);
+  const th=(cd.thumb||r.img)&&typeof (cd.thumb||r.img)==='string'&&/^https?:|^data:image/.test(cd.thumb||r.img)?(cd.thumb||r.img):null;
+  const dep=+cd.powderAmountCm>0?qsCmText(+cd.powderAmountCm):'',where=[cd.altitudeM?cd.altitudeM+' m':'',cd.aspect||''].filter(Boolean).join(' · ');
+  const what=qt?qt.l:(cd.title||r.sub||catLabel(r.cat)||'Beitrag');
+  return '<button type="button" class="fl-r" onclick="feedOpenAt('+JSON.stringify(String(r.id)).replace(/"/g,'&quot;')+')">'
+    +'<span class="fl-th"'+(th?' style="background-image:'+cssUrl(th)+'"':(qt?' style="background:'+qt.c+'"':''))+'>'+(qt?qsIc(qt.k,qt.c,'sm'):'')+'</span>'
+    +'<span class="fl-m"><b>'+escapeHtml(what)+(dep?' <em>'+dep+'</em>':'')+'</b>'
+    +'<small>'+escapeHtml([r.user,r.time].filter(Boolean).join(' · '))+'</small>'
+    +'<small class="fl-w">'+escapeHtml([feedRegName(r)||rptPlace(r),where].filter(Boolean).join(' · '))+'</small></span>'
+    +(r.likes?'<span class="fl-l">♥ '+r.likes+'</span>':'')+'<span class="fl-c">›</span></button>';}
 function feedSnowOf(r){const s=(r.condition_data||{}).snow;return typeof s==='string'&&QS_TYPES.some(t=>t.k===s)?s:null;}
 let feedSnow='all';try{const k=localStorage.getItem('ssm_feed_snow');if(k)feedSnow=k;}catch(e){}
 function feedSetSnow(k){feedSnow=feedSnow===k?'all':k;try{localStorage.setItem('ssm_feed_snow',feedSnow);}catch(e){}try{haptic(3);}catch(e){}feedRender();}
@@ -29253,7 +29316,7 @@ function feedRender(){
   let filtered=base;_feedLast=[];_feedMapAll=[];
   if(main){filtered=feedDayFilter(filtered);
     if(feedDay!=null&&!filtered.length){feedKindsRender({all:0});feedSnowsRender({});_feedMapAll=[];
-      list.innerHTML='<div class="feed-empty">'+escapeHtml(feedDayLabel(feedDay))+' gibt es keine Beiträge'+(feedRegion?' in «'+escapeHtml(feedRegionLabel())+'»':'')+'. Blättere mit ‹ zu einem anderen Tag oder wähle «Alle».</div>';return;}
+      list.innerHTML='<div class="feed-empty">'+escapeHtml(feedDayLabel(feedDay))+' gibt es keine Beiträge'+(feedRegion?' in «'+escapeHtml(feedRegionLabel())+'»':'')+'. Wähle oben einen längeren Zeitraum oder «Alle».</div>';return;}
     const n0=filtered.length;filtered=feedRegionFilter(filtered);
     if(feedFriendsOn()&&!_view){filtered=filtered.filter(feedIsFriend);
       if(!filtered.length){_feedMapAll=[];feedKindsRender({all:0});
@@ -29299,6 +29362,7 @@ function feedRender(){
   const guest=false;
   const FEED_PAGE=guest?3:40;
   const shown=filtered.slice(0,FEED_PAGE),more=filtered.length-shown.length;
+  if(feedView()==='list'&&main&&!focus){list.innerHTML='<div class="fl-list">'+filtered.slice(0,120).map(feedRowHTML).join('')+'</div>';return;}
   list.innerHTML=shown.map((r,ix)=>{
     const col=CAT_COLORS[r.cat]||'#666';
     const seenHd=ix===seenFrom?(ix===0?'<div class="feed-uptodate">Du bist auf dem neuesten Stand</div>':'')+'<div class="feed-seen-hd"><span>Bereits gesehen</span></div>':'';
@@ -29314,7 +29378,7 @@ function feedRender(){
         <div class="feed-card-avatar" style="${r.avatar?`background-image:${cssUrl(r.avatar)}`:''}"${r.userId?` onclick="event.stopPropagation();viewUser('${r.userId}','${(r.user||'').replace(/['\"<>]/g,'')}')"`:''}>${r.avatar?'':escapeHtml((r.user||'U')[0].toUpperCase())}</div>
         <div class="feed-card-info">
           <span class="feed-card-user"${r.userId?` onclick="event.stopPropagation();viewUser('${r.userId}','${(r.user||'').replace(/['"<>]/g,'')}')"`:''}>${escapeHtml(r.user)}${r.userId?trustBadge(progTrustOf(r.userId),true)+cohortBadge(r.userId):''}</span>
-          <span class="feed-card-loc">${escapeHtml(r.time||'')}${feedRegName(r)?' · <b class="fc-rgn">'+escapeHtml(feedRegName(r))+'</b>':''}${rptPlace(r)&&rptPlace(r)!==feedRegName(r)?' · '+escapeHtml(rptPlace(r)):''}${distTag?' · ':''}${distTag}</span>
+          <span class="feed-card-loc">${escapeHtml(r.time||'')}${feedRegName(r)?' · <b class="fc-rgn">'+escapeHtml(feedRegName(r))+'</b>':''}${rptPlace(r)&&rptPlace(r)!==feedRegName(r)?'<span class="fc-ll"> · '+escapeHtml(rptPlace(r))+'</span>':''}${distTag?' · ':''}${distTag}</span>
         </div>
         ${followBtn}
         <span class="feed-badge head cat-${r.cat}">${catSvg(r.cat,12)} ${escapeHtml(r.sub||catLabel(r.cat)||r.cat)}</span>
