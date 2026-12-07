@@ -513,8 +513,10 @@ def export_matrix(grid: NationalGrid, frames, wps, runs, results, prof_ts,
     proj = _WGS84Map(grid)
     bounds = proj.bounds
     frame_stats = []
+    has_pq = False
     for dt, g in frames:
         tag = dt.strftime("%Y-%m-%dT%H%M")
+        has_pq = has_pq or "pquality" in g
         for key, rgba, nearest in (
             ("ski18", _dim_forest(_rgba_from_labels(_despeckle(g["ski18"]), classify.SKI_RGBA), forest), True),
             ("ski6", _dim_forest(_thin_hatch(_rgba_from_labels(d6 := _generalize(_despeckle(g["ski6"])), classify.SKI6_RGBA), d6,
@@ -522,6 +524,8 @@ def export_matrix(grid: NationalGrid, frames, wps, runs, results, prof_ts,
             ("wind", _dim_forest(_rgba_from_labels(_despeckle(g["wind"]), classify.WIND_RGBA), forest), True),
             *((("powder", _dim_forest(_rgba_from_labels(_despeckle(g["powder"]), classify.POWDER_RGBA), forest), True),)
               if "powder" in g else ()),
+            *((("pquality", _dim_forest(_rgba_from_labels(_despeckle(g["pquality"]), classify.PQ_RGBA), forest), True),)
+              if "pquality" in g else ()),
             ("density", _rgba_density(g["density"], valid), False),
         ):
             img = proj.nearest(rgba) if nearest else proj.bilinear(rgba)
@@ -588,6 +592,10 @@ def export_matrix(grid: NationalGrid, frames, wps, runs, results, prof_ts,
             # dry powder depth in the SLF snow-depth classes ("Nur Pulver")
             "powder": {"file": "layers/powder_{tag}.png",
                        "legend": _legend(classify.POWDER_LABELS, classify.POWDER_RGBA, classify.POWDER_DE)},
+            # how good the powder is (lightness of the top 20 cm, depth, wind)
+            **({"pquality": {"file": "layers/pquality_{tag}.png",
+                             "legend": _legend(classify.PQ_LABELS, classify.PQ_RGBA, classify.PQ_DE)}}
+               if has_pq else {}),
             "density": {"file": "layers/density_{tag}.png", "steps": list(DENS_STEPS),
                         "range": [DENS_MIN, DENS_MAX], "unit": "kg/m3"},
         },

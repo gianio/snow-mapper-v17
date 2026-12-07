@@ -1066,6 +1066,15 @@ SK_FACET_SHARE = 0.5     # loose top at least half facets / depth hoar / surface
 SK_WET_LWC = WET_LWC_MIN
 
 
+def old_powder_as_powder(ski6, powder):
+    """Altpulver (11) shown as plain powder: the powder band of its loose depth."""
+    ski6 = np.asarray(ski6).copy(); pw = np.asarray(powder, float)
+    old = ski6 == 11
+    band = np.where(pw < SK_P1, 3, np.where(pw < SK_P2, 4, np.where(pw < SK_P3, 5, np.where(pw < SK_P4, 8, 9))))
+    ski6[old] = band[old].astype(ski6.dtype)
+    return ski6
+
+
 def classify_ski6(hs, powder, crust, sdens, slw, soft=None, base=None, refrozen=None, facet=None, scour=None,
                   sun=None, rf=None):
     """Vectorised SKI6 class (uint8) from interpolated metric fields.
@@ -1239,6 +1248,41 @@ def classify_powder(hs, powder, slw):
     lab = np.zeros(hs.shape, np.uint8)
     ok = (hs >= min(THIN_COVER_HS, SK_THIN_POWDER_HS)) & (pw >= SK_POWDER_MIN) & ~(lw > SK_WET_LWC)
     lab[ok] = np.clip(np.searchsorted(POWDER_BOUNDS, pw[ok], side="right"), 1, len(POWDER_BOUNDS))
+    return lab
+
+
+# ── Pulverqualität: not how much powder, how good it skis ─────────────────
+# Lightness of the top 20 cm decides most (80 kg/m3 = «Champagner», 230 =
+# heavy), depth a little (a thin layer over crust skis worse), a wind-pressed
+# surface takes a step off. Only where there is dry powder at all.
+PQ_LABELS = ["none", "pq_heavy", "pq_fair", "pq_good", "pq_very_good", "pq_champagne"]
+PQ_DE = ["–", "schwer", "mässig", "gut", "sehr gut", "Champagner"]
+PQ_RGBA = {0: (0, 0, 0, 0), 1: (176, 190, 205, 225), 2: (125, 200, 230, 232), 3: (46, 150, 220, 238),
+           4: (88, 70, 210, 242), 5: (200, 50, 200, 246)}
+PQ_RHO_BEST, PQ_RHO_WORST = 80.0, 230.0   # kg/m3
+PQ_DEPTH_FULL = 26.0                      # cm: from here depth no longer adds
+PQ_STEPS = (0.2, 0.4, 0.6, 0.8)
+
+
+def pquality_score(pw, rho, scour=None):
+    """0..1 quality of dry powder from its depth [cm] and the density of the top 20 cm."""
+    pw = np.asarray(pw, float); rho = np.asarray(rho, float)
+    sd = np.clip((PQ_RHO_WORST - rho) / (PQ_RHO_WORST - PQ_RHO_BEST), 0, 1)
+    dp = np.clip(0.35 + 0.65 * pw / PQ_DEPTH_FULL, 0, 1)
+    q = sd * dp
+    if scour is not None:
+        q = np.where(np.asarray(scour, float) >= WIND_MIN, q * 0.7, q)
+    return q
+
+
+def classify_pquality(hs, powder, rho, slw, scour=None):
+    """Vectorised powder-quality class (uint8): 0 no dry powder, 1 heavy … 5 champagne."""
+    hs = np.asarray(hs, float); pw = np.asarray(powder, float); lw = np.asarray(slw, float)
+    rho = np.asarray(rho, float)
+    ok = (hs >= min(THIN_COVER_HS, SK_THIN_POWDER_HS)) & (pw >= SK_POWDER_MIN) & ~(lw > SK_WET_LWC) & (rho > 0)
+    lab = np.zeros(hs.shape, np.uint8)
+    q = pquality_score(pw, rho, scour)
+    lab[ok] = (np.searchsorted(PQ_STEPS, q[ok], side="right") + 1).astype(np.uint8)
     return lab
 
 
