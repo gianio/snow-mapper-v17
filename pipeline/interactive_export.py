@@ -5745,7 +5745,7 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .st-w1{color:#C0392B}.st-w2{color:#B42318;font-weight:800}
  .sa-rose{padding:14px}
  .sa-rw{display:flex;align-items:center;justify-content:center;gap:14px}
- .sh-rose .sr-t{font:700 11px var(--font-d);fill:var(--fg2)}.sh-rose .sr-s{font:700 9px var(--font-d);fill:#fff}
+ .sh-rose .sr-t{font:700 11px var(--font-d);fill:var(--fg2)}.sh-rose .sr-hl{font:800 10px var(--font-d);fill:#1B2635;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.sh-rose .sr-s{font:700 9px var(--font-d);fill:#fff}
  .sa-hl{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--fg2)}
  .sa-hl i{width:3px;height:110px;border-radius:2px;background:linear-gradient(#15202E,#CBD3DE)}
  .sa-cap{font-size:12.5px;color:var(--fg2);margin:10px 2px 8px;line-height:1.4}
@@ -20306,18 +20306,25 @@ function simWeekHTML(wk){if(!wk.length)return '';const mx=Math.max(10,...wk.map(
 // ── where powder lies: the mountain from above ──
 // rings = height (summit in the middle), sectors = aspect, colour = the snow
 // type the model gives a 32° slope there, in the map's colours
-const SIM_BANDS=[3100,2800,2500,2200,1900,1600],SIM_ASP=['N','NO','O','SO','S','SW','W','NW'];
+// four height bands with clear contour lines between them; each band is
+// sampled at its middle height
+const SIM_BANDS=[3050,2550,2050,1600],SIM_EDGES=[2800,2300,1800],SIM_BAND_LBL=['über 2800 m','2300–2800 m','1800–2300 m','unter 1800 m'],SIM_ASP=['N','NO','O','SO','S','SW','W','NW'];
 function simRoseData(lat,lon){if(!simVaReady())return null;const out=[];
   for(let i=0;i<SIM_BANDS.length;i++){const row=[];for(let j=0;j<8;j++)row.push(simVa(lat,lon,SIM_BANDS[i],32,j*45));out.push(row);}
   return out.some(r=>r.some(Boolean))?out:null;}
-function simRoseSVG(D,size,lbl){const c=size/2,R=c-(lbl?16:2),n=SIM_BANDS.length,rr=i=>R*(i+1)/n;let g='';
+function simRoseSVG(D,size,lbl){const c=size/2,R=c-(lbl?18:2),n=SIM_BANDS.length,rr=i=>R*(i+1)/n;let g='';
   const pt=(r,a)=>[(c+r*Math.sin(a)).toFixed(1),(c-r*Math.cos(a)).toFixed(1)];
   for(let i=n-1;i>=0;i--)for(let j=0;j<8;j++){const v=D[i][j],col=v&&v.k>0?VA_PALETTE.ski6[v.k]:null,fill=col?'rgb('+col.slice(0,3).join(',')+')':'#E8ECF1';
     const a0=(j*45-22.5)*Math.PI/180,a1=(j*45+22.5)*Math.PI/180,r0=i?rr(i-1):0,r1=rr(i);
     const P0=pt(r1,a0),P1=pt(r1,a1),P2=pt(r0,a1),P3=pt(r0,a0);
-    g+='<path d="M'+P0+' A'+r1.toFixed(1)+' '+r1.toFixed(1)+' 0 0 1 '+P1+(r0?' L'+P2+' A'+r0.toFixed(1)+' '+r0.toFixed(1)+' 0 0 0 '+P3:' L'+c+','+c)+'Z" fill="'+fill+'" stroke="#fff" stroke-width=".8"><title>'
-      +SIM_ASP[j]+' · '+SIM_BANDS[i]+' m'+(v?' · '+(VA_SKI6_DE[v.k]||'')+(v.pw>=1&&[3,4,5,8,9].includes(v.k)?' '+Math.round(v.pw)+' cm':''):'')+'</title></path>';}
-  if(lbl){[['N',0],['O',90],['S',180],['W',270]].forEach(q=>{const P=pt(R+9,q[1]*Math.PI/180);g+='<text x="'+P[0]+'" y="'+(+P[1]+4)+'" text-anchor="middle" class="sr-t">'+q[0]+'</text>';});
+    g+='<path d="M'+P0+' A'+r1.toFixed(1)+' '+r1.toFixed(1)+' 0 0 1 '+P1+(r0?' L'+P2+' A'+r0.toFixed(1)+' '+r0.toFixed(1)+' 0 0 0 '+P3:' L'+c+','+c)+'Z" fill="'+fill+'" stroke="#fff" stroke-width="'+(lbl?1:.6)+'"><title>'
+      +SIM_ASP[j]+' · '+SIM_BAND_LBL[i]+(v?' · '+(VA_SKI6_DE[v.k]||'')+(v.pw>=1&&[3,4,5,8,9].includes(v.k)?' '+Math.round(v.pw)+' cm':''):'')+'</title></path>';}
+  // contour lines: one dark ring per height edge plus the outline
+  for(let i=0;i<n;i++)g+='<circle cx="'+c+'" cy="'+c+'" r="'+rr(i).toFixed(1)+'" fill="none" stroke="#1B2635" stroke-opacity="'+(i===n-1?.35:.75)+'" stroke-width="'+(lbl?(i===n-1?1.2:2):(i===n-1?.6:1))+'"/>';
+  if(lbl){[['N',0],['O',90],['S',180],['W',270]].forEach(q=>{const P=pt(R+11,q[1]*Math.PI/180);g+='<text x="'+P[0]+'" y="'+(+P[1]+4)+'" text-anchor="middle" class="sr-t">'+q[0]+'</text>';});
+    // height labels sit on each contour line, between N and NO
+    const la=22.5*Math.PI/180;
+    for(let i=0;i<n-1;i++){const P=pt(rr(i),la);g+='<text x="'+P[0]+'" y="'+(+P[1]+3.5)+'" text-anchor="middle" class="sr-hl">'+SIM_EDGES[i]+'</text>';}
     g+='<text x="'+c+'" y="'+(c+3.5)+'" text-anchor="middle" class="sr-s">▲</text>';}
   return '<svg class="sh-rose" viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" role="img" aria-label="Schneetyp nach Höhe und Exposition">'+g+'</svg>';}
 function simRoseLegend(D){const ks=new Set();D.forEach(r=>r.forEach(v=>{if(v&&v.k>0)ks.add(v.k);}));
@@ -20366,8 +20373,8 @@ function simAreaRender(A){const e=document.getElementById('simArea');if(!e||e.hi
     +(av?'<div class="sa-av">'+av+'</div>':'')
     +'<div class="sh-sec"><h2>Nächste 7 Tage</h2></div>'+simDaysTable(A)
     +'<div class="sh-sec"><h2>Wo liegt Pulver?</h2></div>'
-    +'<div class="sh-card sa-rose">'+(rose?'<div class="sa-rw">'+rose+'<div class="sa-hl"><span>'+SIM_BANDS[0]+' m</span><i></i><span>'+SIM_BANDS[SIM_BANDS.length-1]+' m</span></div></div>'
-      +'<p class="sa-cap">Der Berg von oben: Mitte = Gipfel, aussen = Tal. Jedes Feld zeigt den Schneetyp an einem 32°-Hang in dieser Höhe und Exposition.</p>'+leg
+    +'<div class="sh-card sa-rose">'+(rose?'<div class="sa-rw">'+rose+'</div>'
+      +'<p class="sa-cap">Der Berg von oben: Mitte = Gipfel, aussen = Tal, Linien = Höhenlinien. Farbe = Schneetyp an einem 32°-Hang.</p>'+leg
       :'<p class="sh-empty">Schneetyp-Modell lädt…</p>')+'</div>'
     +(more?'<div class="sh-sec"><h2>Details</h2></div><div class="sh-card sa-more">'+more+'</div>':'')
     +'<button type="button" class="sa-map" onclick="simAreaClose();simAreaGo('+A.lat+','+A.lon+')">Auf der Karte zeigen</button>';}
