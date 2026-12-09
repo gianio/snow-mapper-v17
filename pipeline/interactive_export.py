@@ -5912,6 +5912,14 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .sd-wr{width:48px;height:48px;display:block;overflow:visible}.sd-wr text{font:800 10.5px var(--font-d)}
  .sh-sec .sa-seg{align-self:center}
  .sa-mtn{display:block;width:100%;height:270px;touch-action:pan-y;cursor:grab}
+ .lg-mtn{display:block;width:100%;height:236px;touch-action:pan-y;cursor:grab}
+ body.ui-simple #map{background:#fff!important}
+ body.ui-simple .leaflet-overlay-pane{opacity:calc(1 - .22*var(--far,0))}
+ body.ui-simple .leaflet-tile-pane{filter:saturate(calc(1 - .5*var(--far,0)))}
+ .sim-pl{background:none!important;border:0!important}
+ .sim-pl span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font:750 11.5px/1 var(--font-d);color:#15202E;letter-spacing:.01em;
+   text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px rgba(255,255,255,.9)}
+ .sim-pl span::before{content:'';display:inline-block;width:5px;height:5px;margin-right:4px;border-radius:50%;background:#15202E;vertical-align:1px;box-shadow:0 0 0 1.5px #fff}
  .sa-mtn[hidden]{display:none}
  .sh-pic .sh-qs{position:absolute;left:6px;top:6px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
  /* home: one look -- contour lines behind the header, inside the Lage card and
@@ -6010,6 +6018,21 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .lg-more ul{list-style:none;margin:8px 0 2px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;gap:5px}
  .lg-more li{display:flex;gap:10px;font-size:12.5px;line-height:1.35;color:#C9DAF0}.lg-more li b{flex:none;width:92px;color:#fff;font-weight:700}
  .lg-rose small{font-size:10.5px;color:#8FB4E6;text-align:center}
+ /* Lage heute: light, like the other cards */
+ .lg-card{background:var(--card,#fff)!important;color:#15202E!important;box-shadow:0 1px 2px rgba(20,32,46,.05),0 8px 22px rgba(20,32,46,.06)!important;border-radius:22px!important}
+ .lg-card::after{background:var(--topo-c) right -60px top -40px/360px 260px no-repeat!important;-webkit-mask:radial-gradient(90% 120% at 100% 0,#000,transparent 70%)!important;mask:radial-gradient(90% 120% at 100% 0,#000,transparent 70%)!important;z-index:0}
+ .lg-k{color:#4E6A8C!important}.lg-h{color:#15202E!important;margin-bottom:6px!important}
+ .lg-ib{border-color:#CBD5E1!important;color:#4E6A8C!important}
+ .lg-rose{margin:0 0 6px!important}.lg-rose small{color:#7A8899!important}
+ .lg-days button{color:#4E6A8C!important;background:#EDF1F6!important}.lg-days button.on{background:#15202E!important;color:#fff!important}
+ .lg-leg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:12px;color:#4E6A8C}
+ .lg-leg span{display:inline-flex;align-items:center;gap:5px}.lg-leg i{width:10px;height:10px;border-radius:3px}
+ .lg-txt{margin:10px 0 0;font-size:14.5px;line-height:1.5;color:#2B3A4C;position:relative;z-index:1}.lg-txt b{color:#1259B8}
+ .lg-more{position:relative;z-index:1}.lg-more summary{color:#1259B8!important;margin-top:8px!important}
+ .lg-tb{width:100%;margin-top:8px;border-collapse:collapse;font-size:12.5px;color:#2B3A4C}
+ .lg-tb th,.lg-tb td{padding:5px 4px;text-align:left;border-bottom:1px solid #EEF2F7;white-space:nowrap}
+ .lg-tb thead th{font-weight:700;color:#7A8899;font-size:11.5px}.lg-tb tbody th{font-weight:700}
+ .lg-tb small{color:#7A8899}.lg-tb tr.now th,.lg-tb tr.now td{background:#F1F6FD}.lg-tb tr.fut td,.lg-tb tr.fut th{color:#7A8899}
  .sh-sec{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px}
  .sh-sec h2{display:flex;align-items:center;gap:6px}
  .sh-ib{width:26px!important;height:26px!important;padding:0!important;border-radius:50%;display:grid!important;place-items:center;color:#7A8899!important;background:none}
@@ -11782,6 +11805,19 @@ const chOutline=L.polygon(CH_BORDER,{pane:'abstractPane',interactive:false,smoot
 // CH_RESORTS itself stays (the home-area picker in Settings still lists by
 // name), it just no longer gets a marker of its own.
 const resortGroup=L.layerGroup([],{pane:'resortPane'}).addTo(map);
+// Simple view: the well-known places as names once zoomed in a little past
+// the start view (the big ones first, all a zoom step later), never two on
+// top of each other.
+let _plKey='';
+function simPlaceLabels(){if(!document.body.classList.contains('ui-simple')){if(_plKey){resortGroup.clearLayers();_plKey='';}return;}
+  const z=map.getZoom(),z0=Math.max(8.2,(window._zStart||8)+.35);if(z<z0){if(_plKey){resortGroup.clearLayers();_plKey='';}return;}
+  const nmax=z<z0+.5?12:z<z0+1?24:CH_RESORTS.length,b=map.getBounds().pad(.1),key=nmax+'|'+z.toFixed(1)+'|'+b.toBBoxString();if(key===_plKey)return;_plKey=key;
+  resortGroup.clearLayers();const taken=[];
+  for(const r of CH_RESORTS.slice(0,nmax)){if(!b.contains([r.lat,r.lng]))continue;const pt=map.latLngToContainerPoint([r.lat,r.lng]);
+    if(taken.some(q=>Math.abs(q.x-pt.x)<78&&Math.abs(q.y-pt.y)<18))continue;taken.push(pt);
+    L.marker([r.lat,r.lng],{pane:'resortPane',interactive:false,keyboard:false,
+      icon:L.divIcon({className:'sim-pl',html:'<span>'+escapeHtml(r.name)+'</span>',iconSize:[0,0]})}).addTo(resortGroup);}}
+map.on('moveend zoomend',()=>{try{simPlaceLabels();}catch(e){}});
 // Tiles are transparent at the initial (fully zoomed-out) view and only reach
 // full strength at the deepest zoom, so the map starts abstract and gains
 // detail as you come closer.
@@ -11827,7 +11863,11 @@ function updateBaseFade(force){
   const op=0.94*_ramp(z,9.2,11.5);
   base.setOpacity(op);
   try{osmTopo.setOpacity(op);}catch(e){}
-  try{reliefBase.setOpacity((0.62+0.3*_ramp(z,6.5,9))*(1-_ramp(z,9.2,13)));}catch(e){}
+  // far out: whiter and plainer, the relief only a hint; it firms up towards zoom 9
+  // (relative to the start view, which depends on the screen)
+  const zs=window._zStart||7.6,far=1-_ramp(z,zs+.1,zs+1.5);document.documentElement.style.setProperty('--far',far.toFixed(3));
+  try{reliefBase.setOpacity((0.3+0.62*(1-far))*(1-_ramp(z,Math.max(9.2,zs+1.6),13)));}catch(e){}
+  try{simPlaceLabels();}catch(e){}
   document.documentElement.style.setProperty('--base-gray',(1-_ramp(z,11.6,13)).toFixed(3));
   if(!force&&Math.abs(op-_lastFadeOp)<_FADE_EPS)return;
   // Coalesce to one restyle per frame even if several zoom events land.
@@ -20718,51 +20758,75 @@ function simDayList(A){const days=fpDays().filter(d=>d.rel>=0).slice(0,7);if(!da
 // turning by itself, draggable ──
 let _simMtn=null;
 function _simMtnStop(){if(_simMtn){cancelAnimationFrame(_simMtn.raf);_simMtn=null;}}
-function simMtnStart(cv,D){_simMtnStop();if(!cv||!D)return;const st={yaw:.5,drag:false,raf:0,last:0,cv,D};_simMtn=st;
-  const dpr=Math.min(3,window.devicePixelRatio||1),W0=cv.clientWidth||300,H0=cv.clientHeight||260;cv.width=W0*dpr;cv.height=H0*dpr;
-  const g=cv.getContext('2d');g.scale(dpr,dpr);
-  // a schematic mountain, not a cone: ridges and gullies bend the contour
-  // lines, each band keeps its height, so colours stay where the rose has them
-  const n=SIM_BANDS.length,R=Math.min(W0*.40,H0*.72),Hh=R*.95,pit=.40,cx=W0/2,cy=H0*.76,AS=96,SUBR=2;
-  const ridge=a=>.30*Math.cos(3*(a-.35))+.13*Math.cos(5*a+1.1)+.07*Math.sin(7*a+.4)+.05*Math.cos(11*a);
-  const ring=t=>{// t: 0 = summit … 1 = valley floor
-    const r=[];for(let k=0;k<AS;k++){const a=k/AS*Math.PI*2;r.push(R*Math.pow(t,.85)*(1+ridge(a)*(.25+.75*t))*(.98+.04*Math.sin(a*2+t*5)));}return r;};
-  const zOf=t=>Hh*Math.pow(1-t,1.45);
-  const levels=[];for(let i=0;i<=n*SUBR;i++){const t=Math.max(.035,i/(n*SUBR));levels.push({t,r:ring(t),z:zOf(t),band:Math.min(n-1,Math.floor(i/SUBR)),edge:i%SUBR===0&&i>0&&i<n*SUBR});}
-  const col=v=>v&&v.k>0?VA_PALETTE.ski6[v.k]:[226,231,238];
-  const L=[-.5,.55,.67],Ln=Math.hypot(...L);
-  function draw(){const cy0=Math.cos(st.yaw),sy0=Math.sin(st.yaw),cp=Math.cos(pit),sp=Math.sin(pit);
-    const W=(r,a,z)=>[r*Math.sin(a),r*Math.cos(a),z];
+function simMtnStart(cv,D){_simMtnStop();if(!cv||!D)return;_simMtn=mtnRender(cv,()=>D);}
+// A schematic Alpine peak, not a cone: four sharp ridges (aretes) with
+// concave faces between them, steep and almost straight in profile. The
+// colours are the snow types of the rose (rings = height bands, sectors =
+// aspects), blended smoothly between neighbouring aspects and heights.
+// The layout leaves room for the compass ring and the summit at any yaw.
+const MTN_RIDGES=[[.42,1],[1.55,.45],[2.05,.85],[3.55,1],[4.35,.5],[5.05,.75]];
+function mtnRidge(a){let f=0;for(const [r,w] of MTN_RIDGES){let d=Math.abs(a-r)%(Math.PI*2);if(d>Math.PI)d=Math.PI*2-d;
+  const x=Math.max(0,1-d/.5);f+=w*x*x*x;}return Math.min(1.25,f);}
+function mtnRender(cv,getD){if(!cv)return null;if(cv._mtn)cancelAnimationFrame(cv._mtn.raf);
+  const st={yaw:.75,drag:false,raf:0,last:0,cv};cv._mtn=st;
+  const dpr=Math.min(3,window.devicePixelRatio||1),W0=cv.clientWidth||320,H0=cv.clientHeight||260;cv.width=W0*dpr;cv.height=H0*dpr;
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const pit=.40,cp=Math.cos(pit),sp=Math.sin(pit),LR=1.27,HF=1.32;    // compass ring at LR * R, summit HF * R
+  const R=Math.max(40,Math.min((W0/2-14)/LR,(H0-30)/(HF*cp+LR*sp))),Hh=R*HF,cx=W0/2,cy=12+Hh*cp;
+  const n=SIM_BANDS.length,AS=120,NL=n*6;
+  const levels=[];for(let i=0;i<=NL;i++){const t=Math.max(.018,i/NL),r=[];
+    for(let k=0;k<AS;k++){const a=k/AS*Math.PI*2;
+      r.push(R*t*(.5+.72*mtnRidge(a)*(.45+.55*t))*(1+.05*Math.sin(9*a+3*t)+.035*Math.sin(17*a-5*t)+.02*Math.sin(29*a+7*t)));}
+    // steep, slightly convex upper pyramid, a gentler foot (not a volcano's concave cone)
+    levels.push({t,r,z:Hh*(t<.55?1-.65*Math.pow(t/.55,1.1):.35*Math.pow((1-t)/.45,1.6))});}
+  const grey=[226,231,238],L0=[-.45,.5,.74],Ln=Math.hypot(...L0);
+  const colAt=(D,t,a)=>{const bp=Math.max(0,Math.min(n-1,t*n-.5)),i0=Math.floor(bp),i1=Math.min(n-1,i0+1),wb=bp-i0;
+    const s8=(a/(Math.PI/4)+8)%8,j0=Math.floor(s8)%8,j1=(j0+1)%8,wa0=s8-Math.floor(s8),wa=wa0*wa0*(3-2*wa0),wbb=wb*wb*(3-2*wb);
+    const c=(i,j)=>{const v=D&&D[i]&&D[i][j];return v&&v.k>0&&VA_PALETTE.ski6[v.k]?VA_PALETTE.ski6[v.k]:grey;};
+    const A=c(i0,j0),B=c(i0,j1),C=c(i1,j0),E=c(i1,j1),o=[0,0,0];
+    for(let q=0;q<3;q++)o[q]=(A[q]*(1-wa)+B[q]*wa)*(1-wbb)+(C[q]*(1-wa)+E[q]*wa)*wbb;return o;};
+  function draw(){const D=getD();g.clearRect(0,0,W0,H0);
+    const cy0=Math.cos(st.yaw),sy0=Math.sin(st.yaw),W=(r,a,z)=>[r*Math.sin(a),r*Math.cos(a),z];
     const prj=v=>{const X=v[0]*cy0-v[1]*sy0,Y=v[0]*sy0+v[1]*cy0;return [cx+X,cy-(v[2]*cp+Y*sp),Y*cp-v[2]*sp];};
-    g.clearRect(0,0,W0,H0);
-    g.fillStyle='rgba(20,32,46,.10)';g.beginPath();g.ellipse(cx,cy+6,R*1.3,R*1.3*sp,0,0,Math.PI*2);g.fill();
+    // ground: a soft shadow and the compass ring
+    g.fillStyle='rgba(20,32,46,.08)';g.beginPath();g.ellipse(cx,cy+4,R*1.22,R*1.22*sp,0,0,Math.PI*2);g.fill();
+    g.strokeStyle='rgba(70,84,106,.28)';g.lineWidth=1;g.setLineDash([2,4]);g.beginPath();g.ellipse(cx,cy,R*LR*.86,R*LR*.86*sp,0,0,Math.PI*2);g.stroke();g.setLineDash([]);
     const F=[];
-    for(let l=0;l<levels.length-1;l++){const A0=levels[l],A1=levels[l+1];
-      for(let k=0;k<AS;k++){const k1=(k+1)%AS,a0=k/AS*Math.PI*2,a1=(k+1)/AS*Math.PI*2,am=(a0+a1)/2;
+    for(let l=0;l<NL;l++){const A0=levels[l],A1=levels[l+1],tc=(A0.t+A1.t)/2;
+      for(let k=0;k<AS;k++){const k1=(k+1)%AS,a0=k/AS*Math.PI*2,a1=(k+1)/AS*Math.PI*2;
         const v=[W(A1.r[k],a0,A1.z),W(A1.r[k1],a1,A1.z),W(A0.r[k1],a1,A0.z),W(A0.r[k],a0,A0.z)];
         const ux=v[1][0]-v[3][0],uy=v[1][1]-v[3][1],uz=v[1][2]-v[3][2],wx=v[2][0]-v[0][0],wy=v[2][1]-v[0][1],wz=v[2][2]-v[0][2];
         let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;if(nz<0){nx=-nx;ny=-ny;nz=-nz;}const nl=Math.hypot(nx,ny,nz)||1;
-        const sh=.55+.55*Math.max(0,(nx*L[0]+ny*L[1]+nz*L[2])/nl/Ln);
-        const j=Math.round(((am*180/Math.PI)%360)/45)%8,P=v.map(prj);
-        F.push({P,dep:(P[0][2]+P[1][2]+P[2][2]+P[3][2])/4,c:col(D[A1.band][j]),sh});}}
-    F.sort((a,b)=>b.dep-a.dep);
-    for(const f of F){g.beginPath();f.P.forEach((q,ix)=>ix?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();
-      const c='rgb('+f.c.slice(0,3).map(v=>Math.min(255,Math.round(v*f.sh))).join(',')+')';g.fillStyle=c;g.fill();g.strokeStyle=c;g.lineWidth=.6;g.stroke();}
-    // contour lines where the bands meet, only where they face us
-    g.lineWidth=1.5;g.strokeStyle='rgba(27,38,53,.7)';const labs=[];
-    levels.forEach(lv=>{if(!lv.edge)return;g.beginPath();let on=false,lft=null;
-      for(let k=0;k<=AS;k++){const a=k/AS*Math.PI*2,q=prj(W(lv.r[k%AS],a,lv.z));if(!lft||q[0]<lft[0])lft=q;
-        if(q[2]<R*.15){if(!on){g.moveTo(q[0],q[1]);on=true;}else g.lineTo(q[0],q[1]);}else on=false;}g.stroke();labs.push([lft,SIM_EDGES[lv.band-1]]);});
-    const ff=getComputedStyle(document.body).fontFamily;g.font='700 12px '+ff;g.textAlign='center';
-    [['N',0],['O',90],['S',180],['W',270]].forEach(q=>{const a=q[1]*Math.PI/180,P=prj(W(R*1.42,a,0));g.fillStyle=P[2]>0?'rgba(70,84,102,.4)':'#46546A';g.fillText(q[0],P[0],P[1]+4);});
-    g.textAlign='right';g.font='800 10px '+ff;g.lineWidth=3;g.strokeStyle='rgba(27,38,53,.9)';g.fillStyle='#fff';
-    labs.forEach(x=>{if(x[1]==null)return;g.strokeText(x[1]+' m',x[0][0]-3,x[0][1]+3);g.fillText(x[1]+' m',x[0][0]-3,x[0][1]+3);});}
-  function loop(ts){if(_simMtn!==st)return;if(!cv.isConnected){_simMtnStop();return;}
-    if(!st.drag&&st.last)st.yaw+=(ts-st.last)/1000*.3;st.last=ts;draw();st.raf=requestAnimationFrame(loop);}
-  let px=0;cv.onpointerdown=e=>{st.drag=true;px=e.clientX;try{cv.setPointerCapture(e.pointerId);}catch(_){}};
-  cv.onpointermove=e=>{if(!st.drag)return;st.yaw+=(e.clientX-px)*.012;px=e.clientX;};
+        const sh=.5+.62*Math.max(0,(nx*L0[0]+ny*L0[1]+nz*L0[2])/nl/Ln),P=v.map(prj);
+        F.push({P,dep:(P[0][2]+P[1][2]+P[2][2]+P[3][2])/4,c:colAt(D,tc,(a0+a1)/2),sh});}}
+    F.sort((x,y)=>y.dep-x.dep);
+    for(const f of F){g.beginPath();g.moveTo(f.P[0][0],f.P[0][1]);for(let q=1;q<4;q++)g.lineTo(f.P[q][0],f.P[q][1]);g.closePath();
+      const c='rgb('+Math.min(255,f.c[0]*f.sh|0)+','+Math.min(255,f.c[1]*f.sh|0)+','+Math.min(255,f.c[2]*f.sh|0)+')';
+      g.fillStyle=c;g.fill();g.strokeStyle=c;g.lineWidth=.7;g.stroke();}
+    // height lines between the bands: thin and soft, only on the near side
+    const ff=getComputedStyle(document.body).fontFamily;
+    g.lineWidth=1;g.strokeStyle='rgba(255,255,255,.55)';const labs=[];
+    for(let i=1;i<n;i++){const lv=levels[i*6];g.beginPath();let on=false,lft=null;
+      for(let k=0;k<=AS;k++){const a=k/AS*Math.PI*2,q=prj(W(lv.r[k%AS],a,lv.z));if(q[2]<R*.2){if(!lft||q[0]<lft[0])lft=q;}
+        if(q[2]<R*.1){if(!on){g.moveTo(q[0],q[1]);on=true;}else g.lineTo(q[0],q[1]);}else on=false;}
+      g.stroke();if(lft)labs.push([lft,SIM_EDGES[i-1]]);}
+    g.font='700 10px '+ff;g.textAlign='right';g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.92)';g.fillStyle='#46546A';
+    labs.forEach(x=>{const t=x[1]+' m';g.strokeText(t,x[0][0]-4,x[0][1]+3);g.fillText(t,x[0][0]-4,x[0][1]+3);});
+    // compass: N O S W on the ring, the far ones faded
+    g.textAlign='center';g.font='800 12.5px '+ff;
+    [['N',0],['O',90],['S',180],['W',270]].forEach(q=>{const a=q[1]*Math.PI/180,P=prj(W(R*LR,a,0));
+      g.fillStyle=P[2]>0?'rgba(70,84,106,.38)':'#1B2635';g.fillText(q[0],P[0],P[1]+4.5);});}
+  function loop(ts){if(cv._mtn!==st)return;if(!cv.isConnected){cancelAnimationFrame(st.raf);return;}
+    const r=cv.getBoundingClientRect(),vis=!document.hidden&&r.bottom>0&&r.top<innerHeight&&r.width>0;
+    if(vis){if(!st.drag&&st.last)st.yaw+=Math.min(.1,(ts-st.last)/1000)*.28;draw();}
+    st.last=ts;st.raf=requestAnimationFrame(loop);}
+  let px=0,py=0,dragX=false;
+  cv.onpointerdown=e=>{st.drag=true;dragX=false;px=e.clientX;py=e.clientY;};
+  cv.onpointermove=e=>{if(!st.drag)return;const dx=e.clientX-px;
+    if(!dragX&&Math.abs(dx)>6&&Math.abs(dx)>Math.abs(e.clientY-py)){dragX=true;try{cv.setPointerCapture(e.pointerId);}catch(_){}}
+    if(dragX){st.yaw+=dx*.012;px=e.clientX;}};
   cv.onpointerup=cv.onpointercancel=()=>{st.drag=false;};
-  st.raf=requestAnimationFrame(loop);}
+  st.draw=draw;st.raf=requestAnimationFrame(loop);return st;}
 function simRoseMode(m){const e=document.getElementById('simArea');if(!e)return;try{localStorage.setItem('ssm_rose',m);}catch(_){}
   e.querySelectorAll('.sa-seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
   const top=e.querySelector('.sa-rw'),cv=e.querySelector('.sa-mtn');if(!top||!cv)return;
@@ -20863,8 +20927,14 @@ function simNsBoardRender(){const el=document.getElementById('shBoard');if(el)el
 // areas: new snow behind and ahead, wind and drift, freezing level, sun, and
 // where powder lies by height and aspect ──
 const SIM_AGRP=[['N',[7,0,1]],['O/W',[2,6]],['S',[3,4,5]]];
+// Wind where it moves the snow: on the crests, ~3000 m (700 hPa) when the
+// free-air wind is loaded, else the 10 m wind scaled up to crest level.
+// Gusts at crest level run about 1.4 x the hourly mean.
+const CREST_GUST=1.4;
+function crestWind(t,pc,wk){if(typeof W700!=='undefined'&&W700.length>=T*NP&&pc>=0)return W700[t*NP+pc]/M.spd_mul*3.6;
+  return wk>=0?SPD[t*P+wk]/M.spd_mul*3.6*1.6:0;}
 function simLageData(){const n=Math.max(0,Math.min(T-1,nowIdx)),AR=SIM_AREAS.map(x=>({nm:x[0],lat:x[1],lon:x[2],elev:x[3]}));
-  const o={p72:0,p7:0,f72:0,fDay:null,fDayV:0,wMax:0,wDir:0,fz:[],sun:0,sunN:0,last:-1,best:null,bestNs:0,tm:NaN};const daily=[];let tsum=0,tn=0;
+  const o={p72:0,p7:0,f72:0,fDay:null,fDayV:0,wMax:0,wDir:0,gust:0,fz:[],sun:0,sunN:0,last:-1,best:null,bestNs:0,tm:NaN};const daily=[];let tsum=0,tn=0;
   const fd=fpDays().filter(d=>d.rel>=0&&d.rel<=3);
   for(const A of AR){const r=fpHourly(A),h=r.h;let s1=0,s2=0,s7=0;
     for(let t=Math.max(0,n-72);t<=n;t++)s1+=h[t]||0;for(let t=Math.max(0,n-168);t<=n;t++)s7+=h[t]||0;for(let t=n+1;t<Math.min(T,n+73);t++)s2+=h[t]||0;
@@ -20876,8 +20946,8 @@ function simLageData(){const n=Math.max(0,Math.min(T-1,nowIdx)),AR=SIM_AREAS.map
     // freezing level from the cell's temperature at its mean height
     for(let t=Math.max(0,n-48);t<=n;t+=6){const v=tv(t,pc);if(v===v)o.fz.push(melevv(pc)-v/TEMP_LAPSE);}
     for(let t=Math.max(0,n-48);t<=n;t++){o.sun+=sunv(t,pc);}o.sunN++;
-    const wk=mainToWind[pc];if(wk>=0){let ss=0,sc=0,ws=0,c=0;for(let t=Math.max(0,n-48);t<=n;t++){const sp=SPD[t*P+wk]/M.spd_mul*3.6,dd=WDIR[t*P+wk]*M.dir_div*Math.PI/180;ws+=sp;c++;ss+=Math.sin(dd)*sp;sc+=Math.cos(dd)*sp;}
-      const m=c?ws/c:0;if(m>o.wMax){o.wMax=m;o.wDir=(Math.atan2(ss,sc)*180/Math.PI+360)%360;}}}
+    const wk=mainToWind[pc];if(wk>=0){let ss=0,sc=0,ws=0,c=0,pk=0;for(let t=Math.max(0,n-48);t<=n;t++){const sp=crestWind(t,pc,wk),dd=WDIR[t*P+wk]*M.dir_div*Math.PI/180;ws+=sp;c++;if(sp>pk)pk=sp;ss+=Math.sin(dd)*sp;sc+=Math.cos(dd)*sp;}
+      const m=c?ws/c:0;if(m>o.wMax){o.wMax=m;o.wDir=(Math.atan2(ss,sc)*180/Math.PI+360)%360;}if(pk*CREST_GUST>o.gust)o.gust=pk*CREST_GUST;}}
   for(let d=0;d<daily.length;d++)if(daily[d]>=5){o.last=d;break;}
   o.tm=tn?tsum/tn:NaN;o.sun=o.sunN?o.sun/o.sunN/2:0;o.fz.sort((x,y)=>x-y);o.fzMed=o.fz.length?o.fz[o.fz.length>>1]:NaN;o.fzMax=o.fz.length?o.fz[o.fz.length-1]:NaN;
   // the matrix: per height band and aspect group the most common snow type and the powder share
@@ -20889,13 +20959,13 @@ function simLageData(){const n=Math.max(0,Math.min(T-1,nowIdx)),AR=SIM_AREAS.map
 // day by day for the «mehr» of each Lage line: the past days (as far as the
 // data go back) and today, for the outlook the coming days
 function simLageHist(){const n=Math.max(0,Math.min(T-1,nowIdx)),AR=SIM_AREAS.map(x=>({nm:x[0],lat:x[1],lon:x[2],elev:x[3]})),days=fpDays().filter(d=>d.rel<=6);
-  return days.map(d=>{const o={d,snow:0,snowAt:'',w:0,wd:0,fz:[],sun:0,sn:0};
+  return days.filter(d=>d.rel>=-4&&d.rel<=3).map(d=>{const o={d,snow:0,snowAt:'',w:0,wd:0,gust:0,fz:[],sun:0,sn:0};
     for(const A of AR){const h=fpHourly(A).h;let v=0;const te=d.rel===0?Math.min(d.t1,n+1):d.t1;for(let t=d.t0;t<te;t++)v+=h[t]||0;if(v>o.snow){o.snow=v;o.snowAt=A.nm;}
       const pc=ptCell(A.lat,A.lon);if(pc<0)continue;let tmx=-99,su=0;
       for(let t=d.t0;t<d.t1;t++){const tt=tv(t,pc);if(tt===tt&&tt>tmx)tmx=tt;su+=sunv(t,pc)||0;}
       if(tmx>-99)o.fz.push(melevv(pc)-tmx/TEMP_LAPSE);o.sun+=su;o.sn++;
-      const wk=mainToWind[pc];if(wk>=0){let ws=0,c=0,ss=0,sc=0;for(let t=d.t0;t<d.t1;t++){const sp=SPD[t*P+wk]/M.spd_mul*3.6,dd=WDIR[t*P+wk]*M.dir_div*Math.PI/180;ws+=sp;c++;ss+=Math.sin(dd)*sp;sc+=Math.cos(dd)*sp;}
-        const m=c?ws/c:0;if(m>o.w){o.w=m;o.wd=(Math.atan2(ss,sc)*180/Math.PI+360)%360;}}}
+      const wk=mainToWind[pc];if(wk>=0){let ws=0,c=0,ss=0,sc=0,pk=0;for(let t=d.t0;t<d.t1;t++){const sp=crestWind(t,pc,wk),dd=WDIR[t*P+wk]*M.dir_div*Math.PI/180;ws+=sp;c++;if(sp>pk)pk=sp;ss+=Math.sin(dd)*sp;sc+=Math.cos(dd)*sp;}
+        const m=c?ws/c:0;if(m>o.w){o.w=m;o.wd=(Math.atan2(ss,sc)*180/Math.PI+360)%360;}if(pk*CREST_GUST>o.gust)o.gust=pk*CREST_GUST;}}
     o.fz.sort((a,b)=>a-b);o.fzMed=o.fz.length?o.fz[o.fz.length>>1]:NaN;o.sun=o.sn?o.sun/o.sn:0;return o;});}
 function simHistLbl(d,now){return d.rel===0?(now?'Heute bis jetzt':'Heute'):d.rel===-1?'Gestern':d.rel===-2?'Vorgestern':d.rel===1?'Morgen':WD()[d.wd]+' '+d.dn+'.';}
 function simLageMore(H,k){if(!H||!H.length)return [];const past=H.filter(x=>x.d.rel<=0),fut=H.filter(x=>x.d.rel>0),r=v=>Math.round(v);
@@ -20917,28 +20987,27 @@ function simLage(){try{const o=simLageData(),cm=v=>Math.round(v)+' cm',rows=[];l
       head='Pulver: '+(sides.length===3?'alle Expositionen':sides.join(', ')+'-Hänge')+' '+simHgtTxt(idx).replace(/^alle Höhen$/,'in allen Höhen');}
     else head='Kaum Pulver – '+(o.f72>=10?'Neuschnee kommt':'Geduld oder Pistentag');}
   else head=o.p72>=10?'Frischer Schnee in den Bergen':'Lage';
-  // new snow behind
-  if(o.p72>=25&&o.tm<-2)rows.push(['snow','Neuschnee','Intensiver Schneefall: bis '+cm(o.p72)+' in 3 Tagen bei kalten Temperaturen – lockerer, leichter Schnee.']);
-  else if(o.p72>=10)rows.push(['snow','Neuschnee','Bis '+cm(o.p72)+' in den letzten 3 Tagen'+(o.tm>1?', bei milden Temperaturen schwer und feucht.':o.tm<-4?', kalt und locker.':'.')]);
-  else if(o.last<0||o.last>=7){const dd=o.last<0?30:o.last;rows.push(['snow','Neuschnee','Seit '+(dd>=30?'über 4 Wochen':dd+' Tagen')+' kein nennenswerter Neuschnee'+(o.p7>=3?' (7 Tage: bis '+cm(o.p7)+')':'')+'.']);}
-  else rows.push(['snow','Neuschnee','Zuletzt vor '+(o.last+1)+' Tagen nennenswert, 7 Tage: bis '+cm(o.p7)+'.']);
-  // wind and drift
-  if(o.wMax>=35)rows.push(['wind','Wind','Stark aus '+asp8(o.wDir)+' (Mittel bis '+Math.round(o.wMax)+' km/h): Triebschnee in '+opp(o.wDir)+'-Hängen und Rinnen, Kämme und Luv abgeblasen – Pulver eher windgeschützt im Wald und in Mulden.']);
-  else if(o.wMax>=20)rows.push(['wind','Wind','Mässig aus '+asp8(o.wDir)+' ('+Math.round(o.wMax)+' km/h): in Kammnähe Pressschnee, Leehänge '+opp(o.wDir)+' mit Triebschnee.']);
-  else rows.push(['wind','Wind','Schwach ('+Math.round(o.wMax)+' km/h) – der Schnee bleibt, wo er gefallen ist.']);
-  // temperature and sun
+  // one short text: snow, crest wind with gusts, warmth and sun, outlook
+  const T_=[],r5=v=>Math.round(v/5)*5,dirW=d=>({N:'Nord',NO:'Nordost',O:'Ost',SO:'Südost',S:'Süd',SW:'Südwest',W:'West',NW:'Nordwest'}[asp8(d)]||asp8(d));
+  const fresh=o.p72>=10||(o.last>=0&&o.last<=2);
+  if(o.p72>=10)T_.push(cm(o.p72)+' Neuschnee in den letzten 3 Tagen'+(o.tm<-4?', kalt und locker':o.tm>1?', schwer und feucht':'')+'.');
+  else if(o.last>=0&&o.last<7)T_.push('Letzter Schneefall vor '+(o.last+1)+' Tag'+(o.last?'en':'')+' (bis '+cm(o.p7)+').');
+  else T_.push('Seit '+(o.last<0||o.last>=30?'über 4 Wochen':o.last+' Tagen')+' kein nennenswerter Neuschnee.');
+  const g=r5(o.gust),wm=o.wMax;
+  if(wm<12&&o.gust<30)T_.push('Auf den Kämmen kaum Wind – der Schnee bleibt, wo er fällt.');
+  else{const str=wm>=70?'Sturm':wm>=45?'Starker Wind':wm>=25?'Mässiger Wind':'Schwacher Wind';
+    T_.push(str+' auf den Kämmen aus '+dirW(o.wDir)+', Böen bis '+g+' km/h'
+      +(wm>=25||o.gust>=50?(fresh?': frischer Triebschnee in '+opp(o.wDir)+'-Hängen.':': Grate abgeblasen, wenig Schnee zum Verfrachten.'):'.'));}
   if(o.fzMed===o.fzMed){const fz=Math.round(o.fzMed/100)*100,fx=Math.round(o.fzMax/100)*100;
-    rows.push(['temp','Temperatur','Nullgradgrenze um '+fz+' m (max. '+fx+' m in 2 Tagen): '+(fx<1400?'überall kalt, der Schnee bleibt trocken.':fx<2400?'darunter feucht und nach der Nacht harschig, darüber trocken.':'bis hoch hinauf Schmelzen – Pulver nur noch in schattigen Nordhängen ganz oben.')]);}
-  if(o.sun>=4)rows.push(['sun','Sonne','Rund '+Math.round(o.sun)+' h Sonne pro Tag: Süd-, Ost- und Westhänge setzen sich, am Nachmittag Sulz, morgens Kruste.']);
-  // outlook
-  rows.push(['out','Ausblick',o.f72>=10?'Neuschnee: bis '+cm(o.f72)+' in 3 Tagen'+(o.best?', am meisten bei '+o.best:'')+(o.fDay&&o.fDayV>=5?', Haupttag '+simDayLbl(o.fDay)+' ('+cm(o.fDayV)+')':'')+'.':o.f72>=3?'Nur wenig Neuschnee (bis '+cm(o.f72)+' in 3 Tagen).':'Keine Schneefälle in Sicht.']);
-  // tip
+    T_.push('Nullgradgrenze um '+fz+' m'+(fx<1400?', der Schnee bleibt trocken':fx>=3000?', Schmelzen bis hoch hinauf':o.sun>=4?', Südhänge werden mittags weich und frieren nachts zu Kruste':', darunter feucht')+'.');}
+  T_.push(o.f72>=10?'Ausblick: bis '+cm(o.f72)+(o.fDay&&o.fDayV>=5?(o.fDay.rel===0?', vor allem heute':o.fDay.rel===1?', vor allem morgen':', vor allem am '+WD()[o.fDay.wd]):'')+(o.best?', am meisten bei '+o.best:'')+'.'
+    :o.f72>=3?'Ausblick: nur wenig Neuschnee.':'Ausblick: trocken.');
   if(o.mx){const N=o.mx.map(r=>r[0].pw),S=o.mx.map(r=>r[2].pw);
-    if(N.some(v=>v>=.5)&&!S.some(v=>v>=.5))tip='Schattige Nordhänge suchen, früh am Tag'+(o.wMax>=20?', windgeschützt':'')+'.';
+    if(N.some(v=>v>=.5)&&!S.some(v=>v>=.5))tip='Schattige Nordhänge, früh am Tag'+(o.wMax>=20?', windgeschützt':'')+'.';
     else if(N.every(v=>v<.3)&&S.every(v=>v<.3))tip=o.sun>=4?'Firn statt Pulver: Osthänge am Vormittag, Südhänge gegen Mittag.':'Hart und unruhig – eher Piste oder kurze Touren.';
-    else if(N.some(v=>v>=.5)&&S.some(v=>v>=.5))tip='Gute Bedingungen fast überall – früh los, bevor Sonne und Wind arbeiten.';}
-  let H=null;try{H=simLageHist();}catch(e){}rows.forEach(r=>{r[3]=simLageMore(H,r[0]);});
-  return {head,rows,tip,mx:o.mx};}catch(e){return null;}}
+    else if(N.some(v=>v>=.5)&&S.some(v=>v>=.5))tip='Fast überall gut – früh los, bevor Sonne und Wind arbeiten.';}
+  let H=null;try{H=simLageHist();}catch(e){}
+  return {head,text:T_.join(' '),rows,tip,hist:H,mx:o.mx};}catch(e){return null;}}
 const SIM_LIC={snow:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',wind:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>',
   temp:'<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
   out:'<path d="M3 12h15M13 6l6 6-6 6"/>'};
@@ -20966,15 +21035,14 @@ let _lgSer=null,_lgKey='',_lgT=0,_lgI=0;
 async function simLageAnim(){const cur=simVaReady();if(!cur||!vaPk||!vaEng)return;
   if(_lgKey!==cur){_lgKey=cur;_lgSer=null;const dt=simDayTags();if(!dt.length)return;const out=[];let last=null;
     for(const x of dt){let D=null;if(x.tag){try{const f=await vaPkFrame(x.tag);if(f){vaEng.setFrame(f.vals,f.ok);D=simAggRose();}}catch(e){}}
-      if(!D)D=last;out.push({d:x.d,D,svg:D?simRoseSVG(D,170,true):''});if(D)last=D;}
+      if(!D)D=last;out.push({d:x.d,D});if(D)last=D;}
     try{simVaReady();}catch(e){}_lgSer=out;}
   simLageDay(_lgI);}
 // the user picks the day of the Alps rose (Heute, Di, Mi …)
 async function simLageDay(i){_lgI=i;const hm=document.getElementById('simHome');if(!hm)return;
   hm.querySelectorAll('.lg-days button').forEach((b,ix)=>{b.classList.toggle('on',ix===i);b.setAttribute('aria-pressed',ix===i?'true':'false');});
   if(!_lgSer){await simLageAnim();return;}
-  const f=_lgSer[Math.min(i,_lgSer.length-1)],el=document.getElementById('lgRose');if(el&&f&&f.svg)el.innerHTML=f.svg;
-  if(el&&!el._sw){el._sw=1;simSwipe(el,dx=>{const n=hm.querySelectorAll('.lg-days button').length||1;simLageDay(((_lgI+(dx<0?1:-1))%n+n)%n);});}}
+  const f=_lgSer[Math.min(i,_lgSer.length-1)];if(f&&f.D)_lgD=f.D;lgMtnBoot();}
 // tap = next, swipe left/right = next/previous
 function simSwipe(el,fn){let x0=null,y0=0,moved=false;
   el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;moved=false;},{passive:true});
@@ -20982,17 +21050,22 @@ function simSwipe(el,fn){let x0=null,y0=0,moved=false;
     if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.3){moved=true;fn(dx);}},{passive:true});
   el.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();if(moved){moved=false;return;}fn(-1);});
   el.style.cursor='pointer';}
+let _lgD=null;
 function simLageHTML(L){if(!L)return '';
-  let D=null;try{if(simVaReady())D=simAggRose();}catch(e){}
-  const days=fpDays().filter(d=>d.rel>=0).slice(0,7);
-  const mx=D?'<div class="lg-rose"><div class="lg-rw" id="lgRose">'+simRoseSVG(D,170,true)+'</div>'
+  let D=null;try{if(simVaReady())D=simAggRose();}catch(e){}if(!_lgD)_lgD=D;
+  const days=fpDays().filter(d=>d.rel>=0).slice(0,7),r=v=>Math.round(v);
+  const leg=[[9,'Pulver'],[12,'Gesetzt'],[1,'Hart'],[2,'Kruste'],[6,'Sulz'],[7,'Nass']].map(x=>'<span><i style="background:rgb('+(VA_PALETTE.ski6[x[0]]||[150,150,150]).slice(0,3).join(',')+')"></i>'+x[1]+'</span>').join('');
+  const mx=D?'<div class="lg-rose"><canvas class="lg-mtn" id="lgMtn" aria-label="Schneetyp nach Höhe und Exposition, als Berg; mit dem Finger drehen"></canvas>'
     +'<div class="lg-days" role="group" aria-label="Tag wählen">'+days.map((d,ix)=>'<button type="button" class="'+(ix===_lgI?'on':'')+'" aria-pressed="'+(ix===_lgI)+'" onclick="simLageDay('+ix+')">'+escapeHtml(d.rel===0?'Heute':WD()[d.wd].slice(0,2))+'</button>').join('')+'</div>'
-    +'<small>Schneetyp an einem 32°-Hang, ganze Alpen · Mitte = Gipfel, aussen = Tal</small></div>':'';
+    +'<div class="lg-leg">'+leg+'</div><small>Schneetyp an einem 32°-Hang, alle Gebiete · Gipfel über 2800 m, Fuss unter 1800 m</small></div>':'';
+  const H=(L.hist||[]);
+  const hist=H.length?'<details class="lg-more"><summary>Verlauf</summary><table class="lg-tb"><thead><tr><th></th><th>Neuschnee</th><th>Wind Kamm</th><th>0 °C</th></tr></thead><tbody>'
+    +H.map(x=>'<tr class="'+(x.d.rel===0?'now':x.d.rel>0?'fut':'')+'"><th>'+escapeHtml(simHistLbl(x.d,true))+'</th><td>'+(x.snow>=1?r(x.snow)+' cm':'–')+'</td><td>'
+      +(x.w>=1?escapeHtml(asp8(x.wd))+' '+r(x.w)+' <small>Böen '+Math.round(x.gust/5)*5+'</small>':'–')+'</td><td>'+(x.fzMed===x.fzMed?Math.round(x.fzMed/100)*100+' m':'–')+'</td></tr>').join('')
+    +'</tbody></table></details>':'';
   return '<div class="lg-card"><div class="lg-k">Lage heute<button type="button" class="lg-ib" onclick="simInfo(\'lage\')" aria-label="Wie entsteht das?">i</button></div><h2 class="lg-h">'+escapeHtml(L.head)+'</h2>'
-    +mx
-    +'<div class="lg-rows">'+L.rows.map(r=>'<div class="lg-r"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+SIM_LIC[r[0]]+'</svg></i><div class="lg-rt"><p><b>'+escapeHtml(r[1])+'</b> '+escapeHtml(r[2])+'</p>'
-      +(r[3]&&r[3].length?'<details class="lg-more"><summary>mehr</summary><ul>'+r[3].map(x=>'<li><b>'+escapeHtml(x[0])+'</b><span>'+escapeHtml(x[1])+'</span></li>').join('')+'</ul></details>':'')+'</div></div>').join('')+'</div>'
-    +(L.tip?'<div class="lg-tip"><b>Tipp</b> '+escapeHtml(L.tip)+'</div>':'')+'</div>';}
+    +mx+'<p class="lg-txt">'+escapeHtml(L.text||'')+(L.tip?' <b>Tipp:</b> '+escapeHtml(L.tip):'')+'</p>'+hist+'</div>';}
+function lgMtnBoot(){const cv=document.getElementById('lgMtn');if(cv&&!cv._mtn&&cv.clientWidth)mtnRender(cv,()=>_lgD);}
 // ── a sheet over the home screen: info texts, the place search, actions ──
 function simSheet(html,cls){simSheetClose();const w=document.createElement('div');w.id='simSheet';w.className='ss-wrap'+(cls?' '+cls:'');
   w.innerHTML='<div class="ss-bg" onclick="simSheetClose()"></div><div class="ss-card" role="dialog"><i class="ss-grip"></i>'+html+'</div>';
@@ -21107,14 +21180,16 @@ async function simHomeRender(){const h=document.getElementById('simHome');if(!h|
     +(nComm?nComm+' Pulvermeldung'+(nComm>1?'en':'')+' auf der Karte ›':'Zur Community ›')+'</button></div>'
     +'<button type="button" class="sh-card sh-fbcard" onclick="rvOpen(\'Allgemein\')"><span class="sh-si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5a2 2 0 0 1-2 2H9l-4.5 3.5V6a2 2 0 0 1 2-2H18a2 2 0 0 1 2 2z"/><path d="M12.25 6.9l.95 1.95 2.15.3-1.55 1.5.37 2.13-1.92-1-1.92 1 .37-2.13-1.55-1.5 2.15-.3z" fill="currentColor" stroke="none"/></svg></span><span><b>Feedback senden</b><small>Was fehlt, was stört, was ist gut? Wir lesen alles.</small></span><i>›</i></button>';
   requestAnimationFrame(()=>{try{simCommMap();}catch(e){}});
-  simToursRender();simAnimStart().then(()=>simLageAnim());simRowsWire();
+  simToursRender();requestAnimationFrame(lgMtnBoot);simAnimStart().then(()=>simLageAnim());simRowsWire();
+  // the crest wind (700 hPa) comes with the extra package: load it, then redo the text
+  try{if(typeof extraNeeded==='function'&&extraNeeded())extraLoad().then(ok=>{if(!ok)return;const lg=h.querySelector('.lg-card');if(lg){const x=simLageHTML(simLage());if(x){lg.outerHTML=x;requestAnimationFrame(lgMtnBoot);}}});}catch(e){}
   // the snow-type pictures need the SNOWPACK frame: fill them in once it is there
   if(!simVaReady()){let n=0;const iv=setInterval(()=>{n++;if(h.hidden||n>20){clearInterval(iv);return;}
     if(simVaReady()){clearInterval(iv);simHomeFill();}},1500);}}
 function simHomeFill(){const h=document.getElementById('simHome');if(!h||h.hidden)return;
   h.querySelectorAll('[data-pv=snowpack]').forEach(e=>{e.outerHTML=simPvImg('snowpack',e.getAttribute('data-cls')||'sh-pv');});
   const rws=document.getElementById('shRows');if(rws&&_simAreaList.length){rws.innerHTML=_simAreaList.map(simAreaRow).join('');simRowsWire();}
-  const lg=h.querySelector('.lg-card');if(lg){const x=simLageHTML(simLage());if(x)lg.outerHTML=x;}
+  const lg=h.querySelector('.lg-card');if(lg){const x=simLageHTML(simLage());if(x){lg.outerHTML=x;requestAnimationFrame(lgMtnBoot);}}
   simAnimStart().then(()=>simLageAnim());}
 _afterFirstPaint(function(){try{let v=null;try{v=localStorage.getItem('ssm_ui');}catch(e){}
   if(v!=='full'){document.body.classList.add('ui-simple');simGo('home');}
@@ -22830,7 +22905,9 @@ function _gotoCountry(){try{map.stop();map.invalidateSize({animate:false});
     const wPx=Math.abs(se.x-nw.x),hPx=Math.abs(se.y-nw.y);
     if(hPx>0){const grow=Math.min(sz.y/hPx,3);z=zFit+Math.log2(grow);}
   }catch(e){}
-  map.setView(bb.getCenter(),Math.min(z,zTall+2.4),{animate:false});
+  const zz=Math.min(z,zTall+2.4);window._zStart=zz;map.setView(bb.getCenter(),zz,{animate:false});
+  // centre the country in the space between the top chips and the bottom bars
+  try{const c=mapChromePad(map),dy=(c.t-c.b)/2;if(Math.abs(dy)>2)map.panBy([0,-dy],{animate:false});}catch(e){}
   map.setMinZoom(Math.min(map.getZoom(),zFit));updateBaseFade();}catch(e){}}
 (function(){const davos=(function(){try{return location.search.indexOf('start=davos')>=0;}catch(e){return false;}})();
   const go=davos?_gotoDavos:_gotoCountry;go();setTimeout(go,400);})();
