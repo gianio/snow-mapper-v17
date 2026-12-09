@@ -5922,6 +5922,14 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .sh-top{align-items:center!important;justify-content:flex-start!important;gap:12px!important}
  .sh-logo{flex:none;width:46px;height:46px;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(16,34,61,.22),0 0 0 2px #fff}
  .sh-logo img{width:100%;height:100%;display:block}
+ .sh-fb{margin-left:auto;align-self:center;flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 11px;border:0;border-radius:999px;
+   background:var(--card,#fff);color:#15202E;font:700 13.5px/1 var(--font-d);box-shadow:0 2px 10px rgba(20,32,46,.12);cursor:pointer}
+ .sh-fb svg{width:18px;height:18px;color:#1259B8}.sh-fb:active{transform:scale(.96)}
+ @media(max-width:360px){.sh-fb span{display:none}.sh-fb{padding:0 10px}}
+ .sh-fbcard{display:flex!important;align-items:center;gap:12px;width:100%;margin-top:22px;padding:14px 16px;border:0;text-align:left;cursor:pointer;color:inherit;font:inherit}
+ .sh-fbcard>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}
+ .sh-fbcard b{font:800 15.5px/1.2 var(--font-d)}.sh-fbcard small{font-size:12.5px;color:var(--fg2)}
+ .sh-fbcard i{font-style:normal;font-size:22px;color:#9AA5B4}
  .lg-card::after{right:auto!important;top:0!important;left:0;width:100%!important;height:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important;
    background:var(--topo-d) 40px -20px/360px 260px repeat;-webkit-mask:linear-gradient(200deg,#000,rgba(0,0,0,.35) 60%);mask:linear-gradient(200deg,#000,rgba(0,0,0,.35) 60%);pointer-events:none}
  .sh-card{border-radius:22px!important;box-shadow:0 1px 2px rgba(20,32,46,.05),0 8px 22px rgba(20,32,46,.06)!important;position:relative;isolation:isolate}
@@ -20197,8 +20205,9 @@ function rvPlace(){RV_TARGETS.forEach(([sel,name,wide])=>{let el=null;try{el=doc
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5a2 2 0 0 1-2 2H9l-4.5 3.5V6a2 2 0 0 1 2-2H18a2 2 0 0 1 2 2z"/><path d="M12.25 6.9l.95 1.95 2.15.3-1.55 1.5.37 2.13-1.92-1-1.92 1 .37-2.13-1.55-1.5 2.15-.3z" fill="currentColor" stroke="none"/></svg><span>Feedback</span>';b.setAttribute('aria-label','Feedback zu '+name);
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();rvOpen(name);});el.appendChild(b);});}
 const rv={f:'',mood:null,stars:null,file:null};
-const RV_AREAS=['Allgemein','Karte & Ebenen','Zeitleiste','Karten-Tipp','Touren','Community','Aufzeichnen','Melden','Webcams','Profil','Anmeldung','Sonstiges'];
+const RV_AREAS=['Allgemein','Startseite','Karte & Ebenen','Zeitleiste','Karten-Tipp','Touren','Community','Aufzeichnen','Melden','Webcams','Profil','Anmeldung','Sonstiges'];
 function rvAuto(){const B=document.body.classList,c=(typeof navCur==='function')?navCur():'map';
+  const hm=document.getElementById('simHome');if(hm&&!hm.hidden&&!B.contains('sim-area'))return 'Startseite';
   if(B.contains('ly-open'))return 'Karte & Ebenen';if(B.contains('insp-open'))return 'Karten-Tipp';if(B.contains('wcv-open'))return 'Webcams';
   if(B.contains('draw-on')||B.contains('rep-open'))return 'Melden';
   return {tours:'Touren',feed:'Community',rec:'Aufzeichnen',you:'Profil'}[c]||'Allgemein';}
@@ -21081,7 +21090,7 @@ async function simHomeRender(){const h=document.getElementById('simHome');if(!h|
       return '<button type="button" class="sh-pic'+(okImg(r)?'':' qr')+'" style="'+bg+'" onclick="simHomeHide();feedOpenAt('+JSON.stringify(String(r.id)).replace(/"/g,'&quot;')+')">'
         +(qt?'<b class="sh-qs">'+qsIc(qt.k,qt.c,'sm')+'</b>':'')+'<span>'+escapeHtml(qt?qt.l+(dep?' · '+dep:''):(r.sub||''))+'</span></button>';}).join('');}catch(e){}
   const nComm=simCommPow(_shDay).length,L=simLage();
-  h.innerHTML='<div class="sh-top"><span class="sh-logo"><img src="icon-192.png?v=2" alt="" width="44" height="44"></span><div><small>'+escapeHtml(date)+'</small><h1>Snowmapper</h1></div></div>'
+  h.innerHTML='<div class="sh-top"><span class="sh-logo"><img src="icon-192.png?v=2" alt="" width="44" height="44"></span><div><small>'+escapeHtml(date)+'</small><h1>Snowmapper</h1></div><button type="button" class="sh-fb" onclick="rvOpen(\'Startseite\')" aria-label="Feedback senden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5a2 2 0 0 1-2 2H9l-4.5 3.5V6a2 2 0 0 1 2-2H18a2 2 0 0 1 2 2z"/><path d="M12.25 6.9l.95 1.95 2.15.3-1.55 1.5.37 2.13-1.92-1-1.92 1 .37-2.13-1.55-1.5 2.15-.3z" fill="currentColor" stroke="none"/></svg><span>Feedback</span></button></div>'
     +simLageHTML(L)
     +'<div class="sh-sec"><h2>'+simSecIc('areas')+(fv.length?'Meine Gebiete':'Gebiete')+simInfoBtn('areas')+'</h2><button type="button" class="sh-add" onclick="simAreaAdd()" aria-label="Gebiet hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>'
     +'<div class="sh-card sh-rows" id="shRows">'+rows+'</div>'
@@ -21095,7 +21104,8 @@ async function simHomeRender(){const h=document.getElementById('simHome');if(!h|
     +'<div class="sh-sec"><h2>'+simSecIc('comm')+'Aus der Community'+simInfoBtn('comm')+'</h2><button type="button" onclick="simGo(\'feed\')">Alle ›</button></div>'
     +(pics?'<div class="sh-pics">'+pics+'</div>':'')
     +'<div class="sh-card sh-cmap"><div class="sa-seg sh-days" id="shDays" role="group" aria-label="Tag">'+simCommDays()+'</div><div id="shMap" class="sh-mapel" aria-label="Beiträge auf der Karte"></div><button type="button" class="sh-cgo" onclick="simCommGo()">'
-    +(nComm?nComm+' Pulvermeldung'+(nComm>1?'en':'')+' auf der Karte ›':'Zur Community ›')+'</button></div>';
+    +(nComm?nComm+' Pulvermeldung'+(nComm>1?'en':'')+' auf der Karte ›':'Zur Community ›')+'</button></div>'
+    +'<button type="button" class="sh-card sh-fbcard" onclick="rvOpen(\'Allgemein\')"><span class="sh-si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5a2 2 0 0 1-2 2H9l-4.5 3.5V6a2 2 0 0 1 2-2H18a2 2 0 0 1 2 2z"/><path d="M12.25 6.9l.95 1.95 2.15.3-1.55 1.5.37 2.13-1.92-1-1.92 1 .37-2.13-1.55-1.5 2.15-.3z" fill="currentColor" stroke="none"/></svg></span><span><b>Feedback senden</b><small>Was fehlt, was stört, was ist gut? Wir lesen alles.</small></span><i>›</i></button>';
   requestAnimationFrame(()=>{try{simCommMap();}catch(e){}});
   simToursRender();simAnimStart().then(()=>simLageAnim());simRowsWire();
   // the snow-type pictures need the SNOWPACK frame: fill them in once it is there
@@ -26045,9 +26055,9 @@ async function profSave(){
   btn.disabled=false;btn.textContent='Speichern';
 }
 async function profSignOut(){bioForget();await pushUnsubscribe();window._pushFor=null;if(sb)sb.auth.signOut();profClose();authUpdateUI(null);}
-function sendFeedback(){try{haptic(8);}catch(e){}
-  const body=encodeURIComponent('\n\n---\nSnowmapper\n'+(navigator.userAgent||''));
-  window.location.href='mailto:gianandrimorf@gmail.com?subject='+encodeURIComponent('Snowmapper Feedback')+'&body='+body;}
+// the in-app feedback sheet (stored in Supabase and mailed on); a mailto
+// link did nothing in the app and lost the context
+function sendFeedback(area){try{haptic(8);}catch(e){}rvOpen(area||rvAuto());}
 // --- View another user's profile ---
 let uvUid=null;
 async function viewUser(uid,username){
