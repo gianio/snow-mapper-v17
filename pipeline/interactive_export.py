@@ -7442,6 +7442,35 @@ body.draw-on #thrFloat,body.ts-open #thrFloat,body.tour-open #thrFloat,body.trk-
 .qs-it{justify-content:flex-start!important;gap:8px!important;padding:0 6px 0 8px!important;text-align:left;font-size:13.5px!important;line-height:1.1}
 .qs-it.on{font-size:14.5px!important}
 .qs-it .qs-ic{width:24px;height:24px;border-radius:50%}.qs-it .qs-ic svg{width:14px;height:14px}
+/* Schnellmeldung als Drehrad */
+.qd{position:fixed;inset:0;z-index:9400;touch-action:none;opacity:0;transition:opacity .16s}
+.qd.on{opacity:1}
+.qd-bg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(243,245,248,0) 0%,rgba(243,245,248,.5) 26%,rgba(243,245,248,.95) 52%)}
+.qd-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:1}
+.qd-svg .qd-end{font:700 10.5px var(--font-d,inherit);fill:#4E6A8C}
+#qdItems{position:absolute;z-index:2;left:0;top:0;pointer-events:none}
+.qd-it{position:absolute;left:0;top:0;width:48px;height:48px;margin:-24px 0 0 -24px;display:grid;place-items:center;will-change:transform}
+.qd-it .qs-ic{width:44px;height:44px;box-shadow:0 2px 6px rgba(20,32,46,.18),inset 0 0 0 1px rgba(0,0,0,.1)}
+.qd-it .qs-ic svg{width:24px;height:24px}
+.qd-it.on .qs-ic{box-shadow:0 0 0 3px #fff,0 0 0 5px #15202E,0 6px 14px rgba(20,32,46,.25)}
+.qd-ok{position:absolute;z-index:4;width:74px;height:74px;margin:-37px 0 0 -37px;border:0;border-radius:50%;background:#1259B8;color:#fff;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:800 11.5px/1 var(--font-d,inherit);
+  box-shadow:0 0 0 5px rgba(255,255,255,.95),0 8px 22px rgba(18,89,184,.45);touch-action:manipulation}
+.qd-ok svg{width:26px;height:26px}.qd-ok:active{transform:scale(.95)}.qd-ok.busy{opacity:.6}
+.qd-top{position:absolute;z-index:3;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 14px;pointer-events:none}
+.qd-row{display:flex;gap:8px;align-items:center;width:100%;max-width:440px;pointer-events:auto}
+.qd-loc{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border:0;border-radius:999px;background:#fff;color:#15202E;
+  box-shadow:0 1px 4px rgba(20,32,46,.12);font:650 12.5px/1.2 var(--font-d,inherit);cursor:pointer;text-align:left}
+.qd-loc svg{width:16px;height:16px;flex:none;color:#1259B8}.qd-loc span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qd-loc i{font-style:normal;font-size:16px;color:#1259B8}
+.qd-more{flex:none;height:40px;padding:0 14px;border:0;border-radius:999px;background:#15202E;color:#fff;font:750 13px/1 var(--font-d,inherit);cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px}
+.qd-more small{font:600 9.5px/1 var(--font-d,inherit);opacity:.75}
+.qd-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#15202E;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(20,32,46,.12)}
+.qd-title{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.qd-title b{font:800 24px/1.1 var(--font-d,inherit);color:#15202E;letter-spacing:-.01em}
+.qd-title span{font:700 15px/1.25 var(--font-d,inherit);color:#1259B8;min-height:1.25em}
+.qd-title small{font-size:12px;color:#4E6A8C}
+body.qd-open #tabBar .tb-mel i{opacity:0}
 .qs-it span{min-width:0;overflow-wrap:anywhere}
 .qs-wheel-w{width:min(300px,86%)!important}
 .qs-lic{display:inline-flex;vertical-align:middle;margin-right:6px}
@@ -20517,7 +20546,7 @@ function simGo(t){simExtras(false);
   if(t==='home'){try{navGo('map');}catch(e){}try{inspClose();}catch(e){}simAreaClose();
     const h=document.getElementById('simHome');if(!h)return;h.hidden=false;document.body.classList.add('sim-home');
     simHomeRender();h.scrollTop=0;try{navSync();}catch(e){}return;}
-  if(t==='report'){try{navGo('map');}catch(e){}try{qsOpen();}catch(e){}return;}
+  if(t==='report'){try{qdOpen();}catch(e){try{navGo('map');qsOpen();}catch(_){}}return;}
   if(t==='map'){try{navGo('map');}catch(e){}simChipsRender();return;}
   try{navGo(t);}catch(e){}}
 function simLayerId(){try{const it=groupItems(curTopic)[curItem];return it&&it.id;}catch(e){return null;}}
@@ -26125,6 +26154,146 @@ async function qsPost(){if(!qs||qs.busy||!qs.ll)return;
     const{error}=await sb.from('reports').insert(row);if(error){if(tour){rptTourSel=tour;rptTourLock=true;}throw error;}
     qs.posted=true;toast('Schnellmeldung gepostet – danke!','ok');try{haptic(12);}catch(e){}qsClose();loadDbReports();
   }catch(e){toast('Posten fehlgeschlagen: '+(e.message||e),'err');if(qs){qs.busy=false;if(btn){btn.disabled=false;btn.textContent='Posten';}}}}
+// ── Schnellmeldung als Drehrad ───────────────────────────────────────────
+// The plus opens a dial around itself. The outer ring holds the snow types
+// and turns under the thumb until the right one sits on top; inside, an arc
+// for the depth and one for how the snow was, also within the thumb's reach;
+// the middle button posts («Stimmt»). It starts on what the model says at
+// the place. «Mehr» opens the full report with everything chosen so far
+// (time, exact place, photo, text, tour …).
+const QD_T=QS_TYPES.map((t,i)=>({t,i})).filter(x=>!x.t.hide);
+let qd=null;
+function qdIdx(){const n=QD_T.length;return ((Math.round(qd.s)%n)+n)%n;}
+function qdType(){return QD_T[qdIdx()].t;}
+function qdArcs(){const t=qdType(),Q=QS_QUAL[t.k],A=[];
+  if(t.depth)A.push('depth');if(Q)A.push('qual');return A;}
+function qdOpen(){
+  if(!sb||!sbUser){authShow();return;}
+  try{navGo('map');}catch(e){}
+  try{if(typeof is3d!=='undefined'&&is3d)close3D();}catch(e){}
+  const c=map.getCenter();
+  qd={s:0,cm:15,qual:{},qualF:{},qualSet:{},ll:[c.lat,c.lng],acc:null,src:'map',touched:false,model:null,busy:false,drag:null};
+  qdSuggest();
+  let el=document.getElementById('qdial');if(el)el.remove();
+  el=document.createElement('div');el.id='qdial';el.className='qd';el.setAttribute('role','dialog');el.setAttribute('aria-label','Schnellmeldung');
+  el.innerHTML='<div class="qd-bg"></div>'
+    +'<div class="qd-top" id="qdTop"><div class="qd-row">'
+    +'<button type="button" class="qd-loc" onclick="qdGps()" aria-label="Ort: mein Standort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="qdLoc"></span><i>⌖</i></button>'
+    +'<button type="button" class="qd-more" onclick="qdMore()">Mehr<small>Zeit, Ort, Foto</small></button>'
+    +'<button type="button" class="qd-x" onclick="qdClose()" aria-label="Schliessen">×</button></div>'
+    +'<div class="qd-title"><b id="qdT"></b><span id="qdV"></span><small id="qdHint"></small></div></div>'
+    +'<svg class="qd-svg" id="qdSvg" aria-hidden="true"></svg><div id="qdItems"></div>'
+    +'<button type="button" class="qd-ok" id="qdOk" onclick="qdPost()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Stimmt</span></button>';
+  document.body.appendChild(el);document.body.classList.add('qd-open');
+  el.querySelector('#qdItems').innerHTML=QD_T.map((x,j)=>'<span class="qd-it" data-j="'+j+'">'+qsIc(x.t.k,x.t.c)+'</span>').join('');
+  const sv=el.querySelector('#qdSvg');
+  sv.addEventListener('pointerdown',qdDown);sv.addEventListener('pointermove',qdMove);
+  sv.addEventListener('pointerup',qdUp);sv.addEventListener('pointercancel',qdUp);
+  qdGeom();qdLoc();qdRender();requestAnimationFrame(()=>el.classList.add('on'));
+  addEventListener('resize',qdGeom);try{haptic(6);}catch(e){}}
+// the model's snow type here as the starting point (only until the user turns)
+function qdSuggest(){if(!qd||qd.touched)return;let m=null;try{m=modelSnowAt(qd.ll[0],qd.ll[1],null);}catch(e){}qd.model=m;if(!m)return;
+  const k=m.k==='kantig'?'pulver':m.k,j=QD_T.findIndex(x=>x.t.k===k);if(j>=0)qd.s=j;
+  if(m.cm>0)qd.cm=Math.max(QS_CM_MIN,Math.min(QS_CM_MAX,m.cm));
+  if(m.k==='kantig'){qd.qual.pulver=2;qd.qualF.pulver=2;qd.qualSet.pulver=true;}}
+function qdGeom(){if(!qd)return;let cx=innerWidth/2,cy=innerHeight-44;
+  try{const b=document.querySelector('#tabBar .tb-mel i');if(b){const r=b.getBoundingClientRect();if(r.width){cx=r.left+r.width/2;cy=r.top+r.height/2;}}}catch(e){}
+  const R1=Math.max(118,Math.min(158,Math.min(cx,innerWidth-cx)-32));
+  qd.g={cx,cy,R1,R2:R1-54,R3:R1-94,RO:36};
+  const top=document.getElementById('qdTop');if(top)top.style.bottom=(innerHeight-cy+R1+40)+'px';
+  const ok=document.getElementById('qdOk');if(ok){ok.style.left=cx+'px';ok.style.top=cy+'px';}
+  qdRender();}
+function qdLoc(){if(!qd)return;const el=document.getElementById('qdLoc');if(!el)return;let d={};try{d=obsDEM(qd.ll[0],qd.ll[1]);}catch(e){}
+  const pk=(()=>{try{return nearestPeak(qd.ll[0],qd.ll[1]);}catch(e){return null;}})();
+  el.textContent=(qd.src==='gps'?'Dein Standort':'Kartenmitte')+(pk?' · '+pk:'')+(d.elev!=null?' · '+d.elev+' m':'')+(d.aspect?' '+d.aspect:'')+(qd.acc?' ±'+Math.round(qd.acc)+' m':'');}
+function qdGps(){if(!qd)return;if(!navigator.geolocation){toast('Standort ist auf diesem Gerät nicht verfügbar','info');return;}
+  const el=document.getElementById('qdLoc');if(el)el.textContent='Standort wird bestimmt …';
+  navigator.geolocation.getCurrentPosition(p=>{if(!qd)return;qd.ll=[p.coords.latitude,p.coords.longitude];qd.acc=p.coords.accuracy;qd.src='gps';
+      try{myLoc=[qd.ll[0],qd.ll[1]];}catch(e){}qdSuggest();qdLoc();qdRender();try{haptic(5);}catch(e){}},
+    ()=>{if(!qd)return;qdLoc();toast('Kein GPS – die Meldung gilt für die Kartenmitte','info');},
+    {enableHighAccuracy:true,timeout:12000,maximumAge:60000});}
+// angle of a point around the centre, and the value of an arc there
+function qdAng(x,y){return Math.atan2(y-qd.g.cy,x-qd.g.cx);}
+function qdArcV(x,y){const a=qdAng(x,y);if(a>0)return a>Math.PI/2?0:1;return (a+Math.PI)/Math.PI;}
+function qdDown(e){if(!qd||qd.busy)return;const g=qd.g,r=Math.hypot(e.clientX-g.cx,e.clientY-g.cy),A=qdArcs();let z=null;
+  if(Math.abs(r-g.R1)<32)z='ring';
+  else if(A[0]&&Math.abs(r-g.R2)<20)z=A[0];
+  else if(A[1]&&Math.abs(r-g.R3)<18)z=A[1];
+  else{const tp=document.getElementById('qdTop'),tr=tp&&tp.getBoundingClientRect();if(tr&&e.clientY<tr.top-8)qdClose();return;}
+  if(!z)return;e.preventDefault();try{e.target.setPointerCapture(e.pointerId);}catch(_){}
+  qd.drag={z,a:qdAng(e.clientX,e.clientY),x:e.clientX,y:e.clientY,moved:0,last:qdIdx()};
+  if(z!=='ring')qdArcSet(z,qdArcV(e.clientX,e.clientY));}
+function qdMove(e){if(!qd||!qd.drag)return;const D=qd.drag;D.moved=Math.max(D.moved,Math.hypot(e.clientX-D.x,e.clientY-D.y));
+  if(D.z==='ring'){const a=qdAng(e.clientX,e.clientY);let d=a-D.a;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;D.a=a;
+    qd.s-=d/qdStep();qd.touched=true;const i=qdIdx();if(i!==D.last){D.last=i;try{haptic(3);}catch(_){}}qdRender();}
+  else qdArcSet(D.z,qdArcV(e.clientX,e.clientY));}
+function qdUp(e){if(!qd||!qd.drag)return;const D=qd.drag;qd.drag=null;
+  if(D.z==='ring'){let target=Math.round(qd.s);
+    if(D.moved<8){// a tap on a type: turn it to the top
+      const g=qd.g,n=QD_T.length;let best=null,bd=1e9;
+      QD_T.forEach((x,j)=>{let rel=((j-qd.s)%n+n)%n;if(rel>n/2)rel-=n;const th=-Math.PI/2+rel*qdStep(),px=g.cx+g.R1*Math.cos(th),py=g.cy+g.R1*Math.sin(th),dd=Math.hypot(px-e.clientX,py-e.clientY);if(dd<bd){bd=dd;best=qd.s+rel;}});
+      if(best!=null&&bd<34){target=Math.round(best);qd.touched=true;}}
+    qdAnim(target);}}
+function qdStep(){return Math.min(Math.PI/5.2,Math.PI*1.15/(QD_T.length/2));}
+function qdAnim(target){const s0=qd.s,t0=performance.now(),dur=180;
+  const f=t=>{if(!qd)return;const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);qd.s=s0+(target-s0)*e;qdRender();if(k<1)requestAnimationFrame(f);else{qd.s=target;qdRender();try{haptic(4);}catch(_){}}};
+  requestAnimationFrame(f);}
+function qdArcSet(z,v){const t=qdType();qd.touched=true;
+  if(z==='depth'){const cm=Math.round(QS_CM_MIN+v*(QS_CM_MAX-QS_CM_MIN));if(cm!==Math.round(qd.cm)&&cm%5===0){try{haptic(2);}catch(_){}}qd.cm=cm;}
+  else{const Q=QS_QUAL[t.k];if(!Q)return;const m=Q.l.length,f=Math.max(0,Math.min(m-1,v*m-.5)),i=Math.round(f),was=qd.qual[t.k];
+    qd.qualF[t.k]=f;qd.qual[t.k]=i;qd.qualSet[t.k]=true;if(i!==was){try{haptic(3);}catch(_){}}}
+  qdRender();}
+function qdArcPath(r,v0,v1){const g=qd.g,a0=Math.PI+v0*Math.PI,a1=Math.PI+v1*Math.PI;
+  const p=a=>(g.cx+r*Math.cos(a)).toFixed(1)+' '+(g.cy+r*Math.sin(a)).toFixed(1);
+  return 'M'+p(a0)+' A'+r+' '+r+' 0 0 1 '+p(a1);}
+function qdRender(){if(!qd||!qd.g)return;const g=qd.g,t=qdType(),Q=QS_QUAL[t.k],A=qdArcs(),n=QD_T.length,st=qdStep();
+  const sv=document.getElementById('qdSvg');if(!sv)return;
+  let h='<circle cx="'+g.cx+'" cy="'+g.cy+'" r="'+g.R1+'" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="62"/>'
+    +'<circle cx="'+g.cx+'" cy="'+g.cy+'" r="'+(g.R1+31)+'" fill="none" stroke="rgba(20,32,46,.08)" stroke-width="1"/>'
+    // the pointer: the type under it is the one chosen
+    +'<path d="M'+(g.cx-9)+' '+(g.cy-g.R1-36)+' L'+(g.cx+9)+' '+(g.cy-g.R1-36)+' L'+g.cx+' '+(g.cy-g.R1-27)+'Z" fill="#15202E"/>';
+  const arc=(r,kind,w)=>{let seg='',val=0,end=['',''];
+    if(kind==='depth'){const span=QS_CM_MAX-QS_CM_MIN;QS_DEPTH.forEach(d=>{const lo=Math.max(QS_CM_MIN,d[0]),hi=Math.min(QS_CM_MAX,d[1]==null?QS_CM_MAX:d[1]);if(hi<=lo)return;
+        seg+='<path d="'+qdArcPath(r,(lo-QS_CM_MIN)/span,(hi-QS_CM_MIN)/span)+'" fill="none" stroke="'+d[2]+'" stroke-width="'+w+'"/>';});
+      val=(qd.cm-QS_CM_MIN)/span;end=['1 cm','70+'];}
+    else{const m=Q.l.length;Q.c.forEach((c,j)=>{seg+='<path d="'+qdArcPath(r,j/m,(j+1)/m)+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"/>';});
+      const f=qd.qualSet[t.k]?(qd.qualF[t.k]!=null?qd.qualF[t.k]:qd.qual[t.k]):(m-1)/2;val=(f+.5)/m;end=[Q.s[0],Q.s[m-1]];}
+    const a=Math.PI+val*Math.PI,kx=g.cx+r*Math.cos(a),ky=g.cy+r*Math.sin(a),set=kind==='depth'||qd.qualSet[t.k];
+    seg+='<circle cx="'+kx.toFixed(1)+'" cy="'+ky.toFixed(1)+'" r="'+(w/2+6)+'" fill="#fff" stroke="#15202E" stroke-width="'+(set?2.5:1.2)+'"'+(set?'':' stroke-dasharray="3 3"')+'/>';
+    seg+='<text x="'+(g.cx-r)+'" y="'+(g.cy+18)+'" class="qd-end" text-anchor="middle">'+escapeHtml(end[0])+'</text><text x="'+(g.cx+r)+'" y="'+(g.cy+18)+'" class="qd-end" text-anchor="middle">'+escapeHtml(end[1])+'</text>';
+    return seg;};
+  if(A[0])h+=arc(g.R2,A[0],15);
+  if(A[1])h+=arc(g.R3,A[1],11);
+  sv.innerHTML=h;
+  // the types on the ring: the one on top big, the others smaller and fading
+  document.querySelectorAll('#qdItems .qd-it').forEach(el=>{const j=+el.dataset.j;let rel=((j-qd.s)%n+n)%n;if(rel>n/2)rel-=n;
+    const th=-Math.PI/2+rel*st,x=g.cx+g.R1*Math.cos(th),y=g.cy+g.R1*Math.sin(th),d=Math.abs(rel*st);
+    const vis=d<Math.PI*.62,sel=Math.abs(rel)<.5;
+    el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) scale('+(sel?1.22:Math.max(.72,1-d*.25)).toFixed(2)+')';
+    el.style.opacity=vis?Math.max(.18,1-d*.55).toFixed(2):'0';el.classList.toggle('on',sel);});
+  // words: type, depth and state, and where the start came from
+  const T_=document.getElementById('qdT'),V=document.getElementById('qdV'),H=document.getElementById('qdHint');
+  if(T_)T_.textContent=t.l;
+  if(V){const p=[];if(t.depth)p.push(qsCmText(qd.cm));if(Q)p.push(qd.qualSet[t.k]?Q.l[qd.qual[t.k]]:Q.t+' – Bogen ziehen');V.textContent=p.join(' · ');}
+  if(H)H.textContent=!qd.touched&&qd.model?'Vorschlag vom Modell – passt es, einfach «Stimmt»':'Ring drehen · Bögen ziehen · Mitte = posten';}
+function qdClose(){if(!qd)return;removeEventListener('resize',qdGeom);qd=null;const el=document.getElementById('qdial');document.body.classList.remove('qd-open');
+  if(el){el.classList.remove('on');setTimeout(()=>el.remove(),180);}}
+async function qdPost(){if(!qd||qd.busy)return;qd.busy=true;const ok=document.getElementById('qdOk');if(ok){ok.disabled=true;ok.classList.add('busy');}
+  const it=QD_T[qdIdx()];
+  qs={type:it.i,cm:qd.cm,ll:qd.ll.slice(),acc:qd.acc,moved:false,noGps:qd.src!=='gps',photos:[],comment:'',busy:false,tracks:null,
+      qual:Object.assign({},qd.qual),qualSet:Object.assign({},qd.qualSet),model:qd.model};
+  try{await qsPost();}catch(e){}
+  if(!qs||qs.posted){qdClose();return;}
+  qs=null;if(qd){qd.busy=false;if(ok){ok.disabled=false;ok.classList.remove('busy');}}}
+// «Mehr»: the full report, filled with what the dial has
+function qdMore(){if(!qd)return;const st=qd,it=QD_T[qdIdx()];qdClose();
+  try{qsOpen();}catch(e){return;}
+  setTimeout(()=>{if(!qs)return;try{if(st.src==='gps')qsPlace(st.ll[0],st.ll[1],st.acc);
+    qsPick(it.i);if(it.t.depth)qsDepth(st.cm);
+    if(st.qualSet[it.t.k])qsQualSet(st.qualF[it.t.k]!=null?st.qualF[it.t.k]:st.qual[it.t.k]);}catch(e){}},60);
+  // the wheel only scrolls once the sheet is laid out: pick again then, so a
+  // scroll clamped during the opening animation does not leave a neighbour
+  setTimeout(()=>{if(qs&&qs.type!==it.i){const w=document.getElementById('qsWheel');if(w)w.scrollTo({top:it.i*QS_ROW});qs.type=it.i;qsSync();}},500);}
 // ── Bestes Pulver in deiner Nähe ─────────────────────────────────────────
 // The three tours within 30 km (of you once the position is known, else of
 // the map centre) with the most powder on the descent, from the same
