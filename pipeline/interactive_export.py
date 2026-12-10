@@ -5912,7 +5912,7 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .sd-wr{width:48px;height:48px;display:block;overflow:visible}.sd-wr text{font:800 10.5px var(--font-d)}
  .sh-sec .sa-seg{align-self:center}
  .sa-mtn{display:block;width:100%;height:270px;touch-action:pan-y;cursor:grab}
- .lg-mtn{display:block;width:100%;height:236px;touch-action:pan-y;cursor:grab}
+ .lg-mtn{display:block;width:100%;height:272px;touch-action:pan-y;cursor:grab}
  body.ui-simple #map{background:#fff!important}
  body.ui-simple .leaflet-overlay-pane{opacity:calc(1 - .22*var(--far,0))}
  body.ui-simple .leaflet-tile-pane{filter:saturate(calc(1 - .5*var(--far,0)))}
@@ -6032,6 +6032,13 @@ body.desk #tsRadBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .lg-regs::-webkit-scrollbar{display:none}
  .lg-regs button{flex:none;border:0;border-radius:999px;padding:7px 12px;font:700 12.5px/1 var(--font-d);color:#4E6A8C;background:#EDF1F6;cursor:pointer}
  .lg-regs button.on{background:#1259B8;color:#fff}
+ .lg-peak{display:flex;align-items:center;gap:8px;width:100%;margin:2px 0 0;padding:9px 12px;border:0;border-radius:14px;background:#EDF1F6;color:#15202E;font:inherit;cursor:pointer;text-align:left;position:relative;z-index:1}
+ .lg-peak svg{width:18px;height:18px;color:#1259B8;flex:none}.lg-peak b{font:800 14.5px/1.2 var(--font-d)}.lg-peak em{font-style:normal;font-size:12.5px;color:#4E6A8C}
+ .lg-peak i{margin-left:auto;font-style:normal;font:700 12.5px var(--font-d);color:#1259B8}
+ .pk-h{margin:2px 0 10px;font:800 18px var(--font-d)}.pk-q{width:100%;margin-bottom:8px}
+ .pk-list{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column}
+ .pk-r{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:11px 4px;border:0;border-bottom:1px solid var(--hair,#EEF2F7);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+ .pk-r b{font-weight:700}.pk-r span{font-size:12.5px;color:#7A8899}.pk-map b{color:#1259B8}
  .lg-txt{margin:10px 0 0;font-size:14.5px;line-height:1.5;color:#2B3A4C;position:relative;z-index:1}.lg-txt b{color:#1259B8}
  .lg-more{position:relative;z-index:1}.lg-more summary{color:#1259B8!important;margin-top:8px!important}
  .lg-tb{width:100%;margin-top:8px;border-collapse:collapse;font-size:12.5px;color:#2B3A4C}
@@ -9055,6 +9062,7 @@ body.desk .fc-wrap:has(.fc-nav) .fc-nav{display:flex}
     <div class="set-rows">
       <button id="setSimple" role="switch" aria-checked="false" onclick="setClose();simSet(!simIs())"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 9v11"/></svg>Komplexe Ansicht (alle Funktionen)<span class="st"></span></button>
       <button id="setDemo" onclick="demoToggle()" title="Standardmässig zeigt die App aktuelle Live-Wetterdaten. Ausschalten zeigt die Demo-Daten vom 1. April 2026."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>Live-Wetterdaten verwenden<span class="st"></span></button>
+      <button id="setAnon" role="switch" aria-checked="true" onclick="anToggle()" title="Welche Bildschirme und Knöpfe genutzt werden und wie lange – ohne Konto, Ort oder Text. Hilft, die App zu verbessern und Gerätefehler zu finden."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Anonyme Nutzungsstatistik</button>
       <button id="setFeedback" onclick="setClose();rvOpen('Allgemein')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 6.6l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.2-2.3 1.2.5-2.5-1.8-1.7 2.5-.3z"/></svg>Feedback senden</button>
     </div>
     <span class="lbl-micro">Sprache</span>
@@ -20502,7 +20510,7 @@ function simSet(on){try{localStorage.setItem('ssm_ui',on?'simple':'full');}catch
   if(on){try{for(const k in _legSel)delete _legSel[k];legSave();legApply();}catch(e){}simGo('home');}
   else{simHomeHide();simAreaClose();try{navGo('map');}catch(e){}}
   try{setSimSync();}catch(e){}try{navSync();}catch(e){}}
-function setSimSync(){const b=document.getElementById('setSimple');if(!b)return;const on=!simIs();b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));
+function setSimSync(){try{const an=document.getElementById('setAnon');if(an&&typeof AN!=='undefined'){const on=!AN.off();an.classList.toggle('on',on);an.setAttribute('aria-checked',String(on));}}catch(e){}const b=document.getElementById('setSimple');if(!b)return;const on=!simIs();b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));
   const q=b.querySelector('.st');if(q)q.textContent=on?'an':'aus';}
 function simHomeHide(){const h=document.getElementById('simHome');if(h)h.hidden=true;document.body.classList.remove('sim-home');}
 function simGo(t){simExtras(false);
@@ -21028,7 +21036,7 @@ const SIM_LIC={snow:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',wind:'
 // Regions for the mountain: a few well-known places each (CH_RESORTS names)
 const SIM_REG=[['Alle',null],['Wallis',['Zermatt','Saas-Fee','Verbier','Crans-Montana','Leukerbad','Grächen','Fiesch','Arolla','Champéry','Evolène']],
   ['Berner Oberland',['Grindelwald','Adelboden','Lauterbrunnen','Kandersteg','Gstaad','Meiringen','Zweisimmen']],
-  ['Zentralschweiz',['Engelberg','Andermatt','Disentis','Airolo','Beckenried']],
+  ['Zentralschweiz',['Engelberg','Andermatt','Disentis','Beckenried','Meiringen']],
   ['Graubünden',['Davos','Arosa','Laax','Flims','Lenzerheide','Klosters Serneus']],
   ['Engadin',['St. Moritz','Pontresina','Scuol','Zuoz','Celerina']]];
 function simRegPts(name){const all=SIM_REG.filter(r=>r[1]).flatMap(r=>r[1]),want=(SIM_REG.find(r=>r[0]===name)||SIM_REG[0])[1]||all;
@@ -21058,17 +21066,11 @@ function topoURI(col,seed){let z=seed||7;const R=()=>(z=(z*16807)%2147483647)/21
   return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="1"/></svg>')+'")';}
 try{const de=document.documentElement.style;de.setProperty('--topo-l',topoURI('rgba(18,89,184,.13)',11));de.setProperty('--topo-d',topoURI('rgba(170,205,255,.13)',23));de.setProperty('--topo-c',topoURI('rgba(18,89,184,.07)',5));}catch(e){}
 let _lgSer=null,_lgKey='',_lgT=0,_lgI=0;
-async function simLageAnim(){const cur=simVaReady();if(!cur||!vaPk||!vaEng)return;
-  if(_lgKey!==cur){_lgKey=cur;_lgSer=null;const dt=simDayTags();if(!dt.length)return;const out=[];let last=null;
-    for(const x of dt){let R=null;if(x.tag){try{const f=await vaPkFrame(x.tag);if(f){vaEng.setFrame(f.vals,f.ok);R={};for(const g of SIM_REG)R[g[0]]=simAggRose(simRegPts(g[0]));}}catch(e){}}
-      if(!R)R=last;out.push({d:x.d,R});if(R)last=R;}
-    try{simVaReady();}catch(e){}_lgSer=out;}
-  simLageDay(_lgI);}
+async function simLageAnim(){if(!simVaReady()||!vaPk||!vaEng)return;peakDay(_lgI);}
 // the user picks the day of the Alps rose (Heute, Di, Mi …)
 async function simLageDay(i){_lgI=i;const hm=document.getElementById('simHome');if(!hm)return;
   hm.querySelectorAll('.lg-days button').forEach((b,ix)=>{b.classList.toggle('on',ix===i);b.setAttribute('aria-pressed',ix===i?'true':'false');});
-  if(!_lgSer){await simLageAnim();return;}
-  const f=_lgSer[Math.min(i,_lgSer.length-1)];if(f&&f.R&&f.R[_lgReg])_lgD=f.R[_lgReg];lgMtnBoot();}
+  peakDay(i);}
 let _lgReg=(()=>{try{const v=localStorage.getItem('ssm_lg_reg');return SIM_REG.some(r=>r[0]===v)?v:'Alle';}catch(e){return 'Alle';}})();
 function simLageReg(name){_lgReg=name;try{localStorage.setItem('ssm_lg_reg',name);}catch(e){}try{haptic(3);}catch(e){}
   document.querySelectorAll('.lg-regs button').forEach(b=>{const on=b.dataset.r===name;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
@@ -21086,9 +21088,10 @@ function simLageHTML(L){if(!L)return '';
   const days=fpDays().filter(d=>d.rel>=0).slice(0,7),r=v=>Math.round(v);
   const leg='<span><i class="lg-pw"></i>Pulver 5–40+ cm</span>'+[[12,'Gesetzt'],[1,'Hart'],[2,'Kruste'],[6,'Sulz'],[7,'Nass']].map(x=>'<span><i style="background:rgb('+(VA_PALETTE.ski6[x[0]]||[150,150,150]).slice(0,3).join(',')+')"></i>'+x[1]+'</span>').join('');
   const regs='<div class="lg-regs" role="group" aria-label="Region">'+SIM_REG.map(r=>'<button type="button" data-r="'+escapeHtml(r[0])+'" class="'+(r[0]===_lgReg?'on':'')+'" aria-pressed="'+(r[0]===_lgReg)+'" onclick="simLageReg(this.dataset.r)">'+escapeHtml(r[0])+'</button>').join('')+'</div>';
-  const mx=D?regs+'<div class="lg-rose"><canvas class="lg-mtn" id="lgMtn" aria-label="Schneetyp nach Höhe und Exposition, als Berg; mit dem Finger drehen"></canvas>'
+  const pkb='<button type="button" class="lg-peak" onclick="pkPick()" aria-label="Berg wählen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg><b>'+escapeHtml(_pk.n)+'</b><em>'+(_pk.e?_pk.e+' m':'')+'</em><i>ändern</i></button>';
+  const mx=D?pkb+'<div class="lg-rose"><canvas class="lg-mtn" id="lgMtn" aria-label="Schneetyp nach Höhe und Exposition, als Berg; mit dem Finger drehen"></canvas>'
     +'<div class="lg-days" role="group" aria-label="Tag wählen">'+days.map((d,ix)=>'<button type="button" class="'+(ix===_lgI?'on':'')+'" aria-pressed="'+(ix===_lgI)+'" onclick="simLageDay('+ix+')">'+escapeHtml(d.rel===0?'Heute':WD()[d.wd].slice(0,2))+'</button>').join('')+'</div>'
-    +'<div class="lg-leg">'+leg+'</div><small>Schneetyp an einem 32°-Hang, Farben wie auf der Karte · Gipfel über 2800 m, Fuss unter 1800 m</small></div>':'';
+    +'<div class="lg-leg">'+leg+'</div><small>4 × 4 km Gelände um den Gipfel · jeder Hang wie auf der Karte · mit dem Finger drehen</small></div>':'';
   const H=(L.hist||[]);
   const hist=H.length?'<details class="lg-more"><summary>Verlauf</summary><table class="lg-tb"><thead><tr><th></th><th>Neuschnee</th><th>Wind Kamm</th><th>0 °C</th></tr></thead><tbody>'
     +H.map(x=>'<tr class="'+(x.d.rel===0?'now':x.d.rel>0?'fut':'')+'"><th>'+escapeHtml(simHistLbl(x.d,true))+'</th><td>'+(x.snow>=1?r(x.snow)+' cm':'–')+'</td><td>'
@@ -21096,7 +21099,117 @@ function simLageHTML(L){if(!L)return '';
     +'</tbody></table></details>':'';
   return '<div class="lg-card"><div class="lg-k">Lage heute<button type="button" class="lg-ib" onclick="simInfo(\'lage\')" aria-label="Wie entsteht das?">i</button></div><h2 class="lg-h">'+escapeHtml(L.head)+'</h2>'
     +mx+'<p class="lg-txt">'+escapeHtml(L.text||'')+(L.tip?' <b>Tipp:</b> '+escapeHtml(L.tip):'')+'</p>'+hist+'</div>';}
-function lgMtnBoot(){const cv=document.getElementById('lgMtn');if(cv&&!cv._mtn&&cv.clientWidth)mtnRender(cv,()=>_lgD);}
+// «Lage heute» shows one real mountain: a 4 x 4 km patch of terrain around
+// the chosen summit (Terrarium tiles, ~25 m), every point coloured with the
+// snow type the model gives that point's own height, slope and aspect --
+// the same evaluation and colours as the map. The summit is the user's
+// choice (search, or the middle of the map) and stays the default.
+const PK_DEF={n:'Flüela Wisshorn',lat:46.7490,lng:9.9490,e:3085};
+let _pk=(()=>{try{const v=JSON.parse(localStorage.getItem('ssm_lg_peak')||'null');if(v&&isFinite(v.lat)&&isFinite(v.lng))return v;}catch(e){}return PK_DEF;})();
+const PK_G=60,PK_HALF=2000;           // grid points per side, half width [m]
+let _pkGeo=null,_pkCur=null,_pkDay=0,_pkBusy=0;const _pkCol=new Map();
+function pkList(){const out=[],seen=new Set(),add=(n,lat,lng,e)=>{if(!n||seen.has(n))return;seen.add(n);out.push({n,lat,lng,e:e||null});};
+  try{PEAKS.forEach(p=>add(p.n,p.lat,p.lng,p.e));}catch(e){}
+  try{SWISS_PEAKS.forEach(p=>add(p[2],p[0],p[1],null));}catch(e){}
+  try{SIM_PEAKS.forEach(p=>add(p[1],p[2],p[3],p[4]));}catch(e){}
+  add(PK_DEF.n,PK_DEF.lat,PK_DEF.lng,PK_DEF.e);
+  return out.filter(p=>!/Region/.test(p.n)).sort((a,b)=>a.n.localeCompare(b.n,'de'));}
+async function pkGeom(pk){const key=pk.lat.toFixed(4)+','+pk.lng.toFixed(4);if(_pkGeo&&_pkGeo.key===key)return _pkGeo;
+  const n=PK_G,mLat=110540,mLng=111320*Math.cos(pk.lat*Math.PI/180),N=n*n;
+  const LAT=new Float64Array(N),LNG=new Float64Array(N),Z=new Float32Array(N),S=new Float32Array(N),A=new Float32Array(N),X=new Float32Array(N),Y=new Float32Array(N),keys=new Set();
+  for(let jy=0;jy<n;jy++)for(let ix=0;ix<n;ix++){const q=jy*n+ix,x=-PK_HALF+2*PK_HALF*ix/(n-1),y=PK_HALF-2*PK_HALF*jy/(n-1);
+    X[q]=x;Y[q]=y;LAT[q]=pk.lat+y/mLat;LNG[q]=pk.lng+x/mLng;const t=terrXY(LAT[q],LNG[q],TERR_FZ);keys.add(TERR_FZ+'/'+Math.floor(t[0])+'/'+Math.floor(t[1]));}
+  await Promise.all([...keys].map(k=>terrFineLoad(k).catch(()=>null)));
+  let zmin=1e9,zmax=-1e9,top=0,ok=0;
+  for(let q=0;q<N;q++){const t=terrXY(LAT[q],LNG[q],TERR_FZ),tx=Math.floor(t[0]),ty=Math.floor(t[1]),el=terrFine.get(TERR_FZ+'/'+tx+'/'+ty);
+    let z=null,sl=null,as=null;
+    if(el){const st=terrStats(el,(t[0]-tx)*256,(t[1]-ty)*256,LAT[q],TERR_FZ);z=st.elev;sl=st.slope;as=st.aspect;}
+    if(!(z>0)){z=fineElev(LAT[q],LNG[q]);sl=fineSlope(LAT[q],LNG[q]);as=fineAspectDeg(LAT[q],LNG[q]);}
+    if(!(z>0)){Z[q]=NaN;continue;}ok++;Z[q]=z;S[q]=sl||0;A[q]=as||0;if(z<zmin)zmin=z;if(z>zmax){zmax=z;top=q;}}
+  const G={key,n,N,LAT,LNG,Z,S,A,X,Y,zmin,zmax,top,ok};
+  // terrain not there yet (tiles / height raster still loading): do not keep the miss
+  if(ok>=N/2)_pkGeo=G;return G;}
+const PK_PB=[1,5,10,15,20,30,40,50,75,100];
+function pkColOf(v){const grey=[226,231,238];if(!v||!(v.k>0))return grey;
+  if(SIM_PW_K.includes(v.k)){const t=(vaEng&&vaEng.pk&&vaEng.pk.rgba&&vaEng.pk.rgba.powder&&vaEng.pk.rgba.powder.length>10)?vaEng.pk.rgba.powder
+      :[[0,0,0],[215,253,209],[215,253,209],[173,238,183],[173,238,183],[112,186,160],[80,148,177],[48,110,171],[32,77,135],[88,15,49],[70,10,17]];
+    let j=0;while(j<PK_PB.length&&(v.pw||0)>=PK_PB[j])j++;return t[Math.max(1,Math.min(10,j))];}
+  return VA_PALETTE.ski6[v.k]||grey;}
+// colours of the patch for day i (the frame the day buttons use), cached
+async function pkDayColors(i){const g=_pkGeo;if(!g)return null;const dt=simDayTags(),x=dt[Math.min(i,dt.length-1)];
+  const tag=x&&x.tag||simVaReady();if(!tag)return null;const ck=g.key+'|'+tag;if(_pkCol.has(ck))return _pkCol.get(ck);
+  const f=await vaPkFrame(tag);if(!f)return null;vaEng.setFrame(f.vals,f.ok);
+  const C=new Uint8Array(g.N*3),cnt={};
+  for(let q=0;q<g.N;q++){if(!(g.Z[q]>0))continue;let v=null;try{v=simVa(g.LAT[q],g.LNG[q],g.Z[q],g.S[q],g.A[q]);}catch(e){}
+    const c=pkColOf(v);C[q*3]=c[0];C[q*3+1]=c[1];C[q*3+2]=c[2];const k=v&&v.k>0?(SIM_PW_K.includes(v.k)?'P':v.k):0;cnt[k]=(cnt[k]||0)+1;}
+  try{simVaReady();}catch(e){}
+  const res={C,cnt};_pkCol.set(ck,res);if(_pkCol.size>24)_pkCol.delete(_pkCol.keys().next().value);return res;}
+let _pkRetry=0;
+async function peakDay(i){_pkDay=i;const my=++_pkBusy;
+  try{const G=await pkGeom(_pk);if(my!==_pkBusy)return;
+    if(G.ok<G.N/2){if(_pkRetry++<12)setTimeout(()=>{if(my===_pkBusy)peakDay(i);},2500);}
+    else{_pkRetry=0;const r=await pkDayColors(i);if(my!==_pkBusy)return;_pkCur=r;}}catch(e){}
+  peakBoot();}
+function peakBoot(){const cv=document.getElementById('lgMtn');if(cv&&!cv._pk&&cv.clientWidth)peakRender(cv);}
+function peakRender(cv){if(cv._pk)cancelAnimationFrame(cv._pk.raf);const st={yaw:2.4,drag:false,raf:0,last:0};cv._pk=st;
+  const dpr=Math.min(3,window.devicePixelRatio||1),W0=cv.clientWidth||320,H0=cv.clientHeight||260;cv.width=W0*dpr;cv.height=H0*dpr;
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const pit=.5,cp=Math.cos(pit),sp=Math.sin(pit),EX=1.1,L0=[-.45,.5,.74],Ln=Math.hypot(...L0);
+  function draw(){g.clearRect(0,0,W0,H0);const G=_pkGeo,ff=getComputedStyle(document.body).fontFamily;
+    if(!G||!G.ok||!_pkCur){g.fillStyle='#7A8899';g.font='600 13px '+ff;g.textAlign='center';g.fillText(_pkRetry>12?'Kein Gelände für diesen Ort':'Gelände lädt …',W0/2,H0/2);return;}
+    const R=PK_HALF*1.42,zr=Math.max(300,(G.zmax-G.zmin)*EX);
+    const sc=Math.min((W0/2-16)/(R*1.06),(H0-26)/(zr*cp+2*R*1.06*sp)),cx=W0/2,cy=12+sc*(zr*cp+R*1.06*sp);
+    const cyw=Math.cos(st.yaw),syw=Math.sin(st.yaw),n=G.n,P=new Float32Array(G.N*3);
+    for(let q=0;q<G.N;q++){const x=G.X[q],y=G.Y[q],z=((G.Z[q]||G.zmin)-G.zmin)*EX,X=x*cyw-y*syw,Y=x*syw+y*cyw;
+      P[q*3]=cx+X*sc;P[q*3+1]=cy-(z*cp+Y*sp)*sc;P[q*3+2]=Y*cp-z*sp;}
+    // compass letters behind the patch first
+    const CMP=[['N',0],['O',90],['S',180],['W',270]].map(c=>{const a=c[1]*Math.PI/180,x=R*1.0*Math.sin(a),y=R*1.0*Math.cos(a),X=x*cyw-y*syw,Y=x*syw+y*cyw;return [c[0],cx+X*sc,cy-Y*sp*sc,Y];});
+    g.textAlign='center';g.font='800 12.5px '+ff;g.fillStyle='rgba(70,84,106,.42)';CMP.forEach(c=>{if(c[3]>0)g.fillText(c[0],c[1],c[2]+4.5);});
+    g.fillStyle='rgba(20,32,46,.07)';g.beginPath();g.ellipse(cx,cy,R*.9*sc,R*.9*sc*sp,0,0,Math.PI*2);g.fill();
+    const F=[],C=_pkCur.C;
+    for(let jy=0;jy<n-1;jy++)for(let ix=0;ix<n-1;ix++){const a=jy*n+ix,b=a+1,c=a+n+1,d=a+n;
+      if(!(G.Z[a]>0&&G.Z[b]>0&&G.Z[c]>0&&G.Z[d]>0))continue;
+      const ux=G.X[c]-G.X[a],uy=G.Y[c]-G.Y[a],uz=(G.Z[c]-G.Z[a])*EX,vx=G.X[b]-G.X[d],vy=G.Y[b]-G.Y[d],vz=(G.Z[b]-G.Z[d])*EX;
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nz<0){nx=-nx;ny=-ny;nz=-nz;}const nl=Math.hypot(nx,ny,nz)||1;
+      // light fixed to the viewer: rotate the normal with the patch
+      const rx=nx*cyw-ny*syw,ry=nx*syw+ny*cyw,sh=.6+.45*Math.max(0,(rx*L0[0]+ry*L0[1]+nz*L0[2])/nl/Ln);
+      F.push([a,b,c,d,(P[a*3+2]+P[b*3+2]+P[c*3+2]+P[d*3+2])/4,sh]);}
+    F.sort((x,y)=>y[4]-x[4]);
+    for(const f of F){let r=0,gg=0,bb=0;for(let k=0;k<4;k++){const q=f[k];r+=C[q*3];gg+=C[q*3+1];bb+=C[q*3+2];}
+      const sh=f[5]/4,col='rgb('+Math.min(255,r*sh|0)+','+Math.min(255,gg*sh|0)+','+Math.min(255,bb*sh|0)+')';
+      g.beginPath();g.moveTo(P[f[0]*3],P[f[0]*3+1]);for(let k=1;k<4;k++)g.lineTo(P[f[k]*3],P[f[k]*3+1]);g.closePath();
+      g.fillStyle=col;g.fill();g.strokeStyle=col;g.lineWidth=.6;g.stroke();}
+    // the summit: marker and name
+    const t=G.top,tx=P[t*3],ty=P[t*3+1];g.fillStyle='#15202E';g.beginPath();g.moveTo(tx,ty-3);g.lineTo(tx-5,ty-11);g.lineTo(tx+5,ty-11);g.closePath();g.fill();
+    g.font='750 11.5px '+ff;g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.95)';const lab=Math.round(G.zmax)+' m';
+    g.strokeText(lab,tx,ty-15);g.fillText(lab,tx,ty-15);
+    g.font='800 12.5px '+ff;g.fillStyle='#1B2635';CMP.forEach(c=>{if(c[3]<=0)g.fillText(c[0],c[1],c[2]+4.5);});}
+  function loop(ts){if(cv._pk!==st)return;if(!cv.isConnected)return;
+    const r=cv.getBoundingClientRect(),vis=!document.hidden&&r.bottom>0&&r.top<innerHeight&&r.width>0;
+    if(vis){if(!st.drag&&st.last)st.yaw+=Math.min(.1,(ts-st.last)/1000)*.22;draw();}
+    st.last=ts;st.raf=requestAnimationFrame(loop);}
+  let px=0,py=0,dx=false;
+  cv.onpointerdown=e=>{st.drag=true;dx=false;px=e.clientX;py=e.clientY;};
+  cv.onpointermove=e=>{if(!st.drag)return;const d=e.clientX-px;
+    if(!dx&&Math.abs(d)>6&&Math.abs(d)>Math.abs(e.clientY-py)){dx=true;try{cv.setPointerCapture(e.pointerId);}catch(_){}}
+    if(dx){st.yaw+=d*.012;px=e.clientX;}};
+  cv.onpointerup=cv.onpointercancel=()=>{st.drag=false;};
+  st.raf=requestAnimationFrame(loop);}
+function pkSet(pk){_pk=pk;try{localStorage.setItem('ssm_lg_peak',JSON.stringify(pk));}catch(e){}_pkGeo=null;_pkCur=null;
+  const b=document.querySelector('.lg-peak b');if(b)b.textContent=pk.n;const e=document.querySelector('.lg-peak em');if(e)e.textContent=pk.e?pk.e+' m':'';
+  simSheetClose();try{haptic(6);}catch(e){}peakDay(_pkDay);}
+function pkPick(){const L=pkList();
+  const row=(p,i)=>'<button type="button" class="pk-r" onclick="pkPickI('+i+')"><b>'+escapeHtml(p.n)+'</b>'+(p.e?'<span>'+p.e+' m</span>':'')+'</button>';
+  window._pkL=L;
+  simSheet('<h3 class="pk-h">Berg wählen</h3><input class="sh-q pk-q" type="search" placeholder="Gipfel suchen …" oninput="pkFilter(this.value)" autocomplete="off">'
+    +'<button type="button" class="pk-r pk-map" onclick="pkFromMap()"><b>Mitte der Karte</b><span>der Ausschnitt, der zuletzt auf der Karte war</span></button>'
+    +'<div class="pk-list" id="pkList">'+L.map(row).join('')+'</div>','pk-sheet');}
+function pkFilter(q){const L=window._pkL||[],el=document.getElementById('pkList');if(!el)return;q=(q||'').toLowerCase().trim();
+  el.innerHTML=L.map((p,i)=>[p,i]).filter(x=>!q||x[0].n.toLowerCase().includes(q)).map(x=>'<button type="button" class="pk-r" onclick="pkPickI('+x[1]+')"><b>'+escapeHtml(x[0].n)+'</b>'+(x[0].e?'<span>'+x[0].e+' m</span>':'')+'</button>').join('')||'<div class="sh-empty">Nichts gefunden</div>';}
+function pkPickI(i){const p=(window._pkL||[])[i];if(p)pkSet(p);}
+function pkFromMap(){try{const c=map.getCenter(),nm=nearestPeak(c.lat,c.lng);pkSet({n:nm||'Kartenmitte',lat:+c.lat.toFixed(4),lng:+c.lng.toFixed(4),e:null});}catch(e){}}
+function lgMtnBoot(){peakDay(_lgI);}
+
 // ── a sheet over the home screen: info texts, the place search, actions ──
 function simSheet(html,cls){simSheetClose();const w=document.createElement('div');w.id='simSheet';w.className='ss-wrap'+(cls?' '+cls:'');
   w.innerHTML='<div class="ss-bg" onclick="simSheetClose()"></div><div class="ss-card" role="dialog"><i class="ss-grip"></i>'+html+'</div>';
@@ -23036,6 +23149,83 @@ async function sbFetch(input,init){const res=await fetch(input,init);
     return new Response(out,{status:res.status,statusText:res.statusText,headers:h});
   }catch(e){return res;}}
 try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:sbFetch}});}catch(e){console.warn('Supabase SDK not loaded',e);}
+// ── Anonyme Nutzungsstatistik + Diagnose ─────────────────────────────────
+// Which screens are used and how long, which buttons are tapped, and -- for
+// fixing device problems -- whether the map layer is really drawn, plus
+// script errors. Pseudonymous: a random id per install (sid) and per session
+// (ssn), never the account, no coordinates, no typed text, no user names.
+// Batched to Supabase (table app_events, insert-only). Off in Einstellungen
+// («Anonyme Nutzungsstatistik») or with the browser's Global Privacy Control.
+const AN=(function(){
+  const LS=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},LW=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+  const rid=n=>{const a=new Uint8Array(n);try{crypto.getRandomValues(a);}catch(e){for(let i=0;i<n;i++)a[i]=Math.random()*256|0;}return [...a].map(x=>x.toString(16).padStart(2,'0')).join('');};
+  const st={q:[],sid:LS('ssm_an_sid'),ssn:rid(8),scr:null,scrT:0,fgT:0,fgMs:0,lay:null,last:0,diagDone:{},errs:0};
+  if(!st.sid){st.sid=rid(10);LW('ssm_an_sid',st.sid);}
+  const off=()=>LS('ssm_an_off')==='1'||navigator.globalPrivacyControl===true;
+  const app=(()=>{try{return window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?Capacitor.getPlatform():'web';}catch(e){return 'web';}})();
+  const ver=(()=>{try{return String(M.version||M.generated||'').slice(0,40);}catch(e){return '';}})();
+  const cut=(v,n)=>v==null?null:String(v).replace(/\s+/g,' ').trim().slice(0,n);
+  function push(kind,name,extra){if(off())return;const e={sid:st.sid,ssn:st.ssn,kind,name:cut(name,80),screen:cut(st.scr,40),app,ver};
+    if(extra){if(extra.ms!=null)e.ms=Math.max(0,Math.min(86400000,Math.round(extra.ms)));if(extra.meta)e.meta=extra.meta;if(extra.screen)e.screen=cut(extra.screen,40);}
+    st.q.push(e);if(st.q.length>=40)flush();}
+  function flush(){if(!st.q.length||off()){st.q.length=0;return;}const b=st.q.splice(0,50);
+    try{fetch(SB_URL+'/rest/v1/app_events',{method:'POST',keepalive:true,
+      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+      body:JSON.stringify(b)}).catch(()=>{});}catch(e){}}
+  // the screen: home / area / map / feed / tours / you / rec, plus open sheets
+  function screen(){const B=document.body.classList;let s='map';
+    try{const h=document.getElementById('simHome');if(h&&!h.hidden)s=B.contains('sim-area')?'area':'home';else s=navCur();}catch(e){}
+    if(B.contains('ly-open'))s+='/ebenen';else if(B.contains('insp-open'))s+='/punkt';else if(B.contains('wcv-open'))s+='/webcam';
+    else if(B.contains('three-open'))s+='/3d';
+    try{const rv=document.getElementById('rvSheet');if(rv&&rv.classList.contains('open'))s+='/feedback';}catch(e){}
+    return s;}
+  function fgStop(now){if(st.fgT){const d=now-st.fgT;st.fgMs+=d;if(st.scr)push('time',null,{ms:now-st.scrT});st.fgT=0;}}
+  function tick(){if(document.hidden)return;const now=Date.now(),s=screen();
+    if(s!==st.scr){if(st.scr)push('time',null,{ms:now-st.scrT,screen:st.scr});st.scr=s;st.scrT=now;push('screen',s);}
+    let l=null;try{l=typeof simLayerId==='function'?simLayerId():null;}catch(e){}
+    if(l&&l!==st.lay){st.lay=l;push('layer',l);setTimeout(()=>diag('layer:'+l),3500);}}
+  // what the map layer looks like on this device (to find device-only problems)
+  function diag(tag){if(off()||st.diagDone[tag])return;st.diagDone[tag]=1;
+    try{const m={tag},el=raster&&raster.getElement&&raster.getElement();
+      m.layer=typeof layer!=='undefined'?layer:null;m.vaKey=typeof vaKey!=='undefined'?vaKey:null;m.z=+map.getZoom().toFixed(2);
+      m.rasterOn=!!(raster&&map.hasLayer(raster));m.cv=cv.width+'x'+cv.height;
+      if(el){const r=el.getBoundingClientRect(),cs=getComputedStyle(el);m.el=el.tagName+' '+Math.round(r.width)+'x'+Math.round(r.height);m.disp=cs.display;m.op=cs.opacity;m.vis=cs.visibility;}
+      const op=document.querySelector('.leaflet-overlay-pane');if(op){const cs=getComputedStyle(op);m.paneOp=cs.opacity;m.paneDisp=cs.display;m.paneKids=op.children.length;}
+      // is anything coloured on the raster canvas?
+      try{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let nz=0;for(let i=3;i<d.length;i+=4*53)if(d[i])nz++;m.cvAlpha=nz;}catch(e){m.cvAlpha='err:'+cut(e.message,30);}
+      const vc=[...document.querySelectorAll('.leaflet-overlay-pane canvas')];m.paneCanvases=vc.length;
+      let big=0;document.querySelectorAll('canvas').forEach(c=>big+=c.width*c.height);m.canvasMPx=+(big/1e6).toFixed(1);
+      m.dpr=window.devicePixelRatio||1;m.vw=innerWidth+'x'+innerHeight;m.ua=cut(navigator.userAgent,120);
+      m.simple=document.body.classList.contains('ui-simple');m.dc=!!window.DecompressionStream;m.osc=typeof OffscreenCanvas!=='undefined';
+      try{m.vaTiles=!!vaTilesActive();m.vaDead=!!vaTilesDead;m.vaOk=typeof vaSrvOk!=='undefined'?vaSrvOk:null;m.vaErr=typeof vaSrvErr!=='undefined'?vaSrvErr:null;}catch(e){}
+      push('diag',tag,{meta:m});}catch(e){push('error','diag:'+cut(e.message,60));}}
+  function start(){if(off())return;st.fgT=Date.now();st.scrT=st.fgT;
+    push('session_start',null,{meta:{simple:document.body.classList.contains('ui-simple'),lang:typeof LANG!=='undefined'?LANG:null,vw:innerWidth+'x'+innerHeight,dpr:window.devicePixelRatio||1}});
+    tick();setTimeout(()=>diag('start'),9000);}
+  document.addEventListener('visibilitychange',()=>{const now=Date.now();
+    if(document.hidden){fgStop(now);push('session_end',null,{ms:st.fgMs});flush();}
+    else{if(now-st.last>30*60e3){st.ssn=rid(8);st.fgMs=0;st.scr=null;push('session_start',null,{meta:{resume:true}});}
+      st.fgT=now;st.scrT=now;tick();}
+    st.last=now;});
+  addEventListener('pagehide',()=>{if(!document.hidden){fgStop(Date.now());push('session_end',null,{ms:st.fgMs});}flush();});
+  // taps: a short, stable name -- id, data-an, aria-label, title, or the
+  // button's own short label; never text from the feed, profiles or lists of people
+  document.addEventListener('click',e=>{if(off())return;try{
+    const el=e.target.closest('button,a,[role=button],[role=tab],[role=switch],[onclick],summary,.leaflet-interactive');
+    if(!el){if(e.target.closest('#map'))push('click','map:tap');return;}
+    const priv=el.closest('#feedPage .feed-card,.fl-r,#profModal .pv-,.us-row,#uvModal,.cmt,.dm-,#authOverlay');
+    let n=el.id||el.dataset.an||el.getAttribute('aria-label')||el.getAttribute('title')||'';
+    if(!n&&!priv){const t=(el.textContent||'').replace(/\s+/g,' ').trim();if(t&&t.length<=28)n=t;}
+    if(!n)n=(el.className&&typeof el.className==='string'?el.className.split(' ')[0]:el.tagName.toLowerCase());
+    if(priv&&!el.id&&!el.dataset.an)n='['+(el.className&&typeof el.className==='string'?el.className.split(' ')[0]:'item')+']';
+    push('click',n.replace(/\d{3,}/g,'#'));}catch(_){}} ,true);
+  addEventListener('error',e=>{if(st.errs++>20)return;push('error',cut(e.message,80),{meta:{src:cut((e.filename||'').split('/').pop(),40),line:e.lineno||0}});});
+  addEventListener('unhandledrejection',e=>{if(st.errs++>20)return;const r=e.reason;push('error',cut('promise: '+(r&&r.message||r),80));});
+  setInterval(tick,1000);setInterval(flush,20000);
+  setTimeout(start,1500);
+  return {push,flush,diag,off,set(on){LW('ssm_an_off',on?'0':'1');if(on){st.ssn=rid(8);start();}},sid:()=>st.sid};})();
+function anToggle(){const on=AN.off();AN.set(on);try{setSimSync();}catch(e){}
+  try{toast(AN.off()?'Nutzungsstatistik aus':'Nutzungsstatistik an – danke!','info');}catch(e){}}
 // ── Posts wait for a connection ────────────────────────────────────────────
 // On a weak or missing connection a post no longer fails (and no longer
 // leaves the sheet hanging): the photos and the report are kept on the
