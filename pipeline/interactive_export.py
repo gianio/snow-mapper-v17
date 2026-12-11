@@ -7443,17 +7443,29 @@ body.draw-on #thrFloat,body.ts-open #thrFloat,body.tour-open #thrFloat,body.trk-
 .qs-it.on{font-size:14.5px!important}
 .qs-it .qs-ic{width:24px;height:24px;border-radius:50%}.qs-it .qs-ic svg{width:14px;height:14px}
 /* Schnellmeldung als Drehrad */
-.qd{position:fixed;inset:0;z-index:9400;touch-action:none;opacity:0;transition:opacity .16s}
+/* simple view: no «N Beiträge hier im Feed» pill; feedback round, top right under the profile picture */
+body.ui-simple #feedHereBtn{display:none!important}
+html body.ui-simple.nav-vis:not(.nav-screen):not(.sim-home):not(.ly-open):not(.insp-open):not(.qd-open):not(.three-open):not(.trk-open):not(.draw-on) #rvFab{display:grid!important;place-items:center;position:fixed;left:auto!important;right:14px;
+  top:calc(env(safe-area-inset-top,0px) + 62px)!important;width:38px;height:38px;padding:0!important;border-radius:50%!important;border:0!important;background:var(--card,#fff);box-shadow:0 1px 4px rgba(20,32,46,.18)}
+html body.ui-simple #rvFab span{display:none}
+html body.ui-simple #rvFab svg{width:19px;height:19px}
+.rk-ort{font-style:normal;font-weight:600;color:var(--md-on-surface-var,#4E6A8C)}
+body.ui-simple .tsh-rec{display:none!important}
+.frm{width:100%;margin:2px 0 8px;text-align:center}.frm svg{width:100%;max-width:420px;height:auto;display:block;margin:0 auto}
+.frm path{cursor:pointer;transition:fill .15s}.frm small{display:block;font-size:11.5px;color:var(--md-on-surface-var,#4E6A8C);margin-top:2px}
+.qd{position:fixed;inset:0;z-index:9400;pointer-events:none;opacity:0;transition:opacity .16s}
 .qd.on{opacity:1}
-.qd-bg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(243,245,248,0) 0%,rgba(243,245,248,.5) 26%,rgba(243,245,248,.95) 52%)}
-.qd-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:1}
+.qd-bg{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(243,245,248,0) 0%,rgba(243,245,248,0) 33%,rgba(243,245,248,.78) 44%,rgba(243,245,248,.96) 56%)}
+.qd-cross{position:absolute;z-index:2;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
+.qd-cross svg{width:100%;height:100%}
+.qd-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:1;pointer-events:none}
 .qd-svg .qd-end{font:700 10.5px var(--font-d,inherit);fill:#4E6A8C}
 #qdItems{position:absolute;z-index:2;left:0;top:0;pointer-events:none}
 .qd-it{position:absolute;left:0;top:0;width:48px;height:48px;margin:-24px 0 0 -24px;display:grid;place-items:center;will-change:transform}
 .qd-it .qs-ic{width:44px;height:44px;box-shadow:0 2px 6px rgba(20,32,46,.18),inset 0 0 0 1px rgba(0,0,0,.1)}
 .qd-it .qs-ic svg{width:24px;height:24px}
 .qd-it.on .qs-ic{box-shadow:0 0 0 3px #fff,0 0 0 5px #15202E,0 6px 14px rgba(20,32,46,.25)}
-.qd-ok{position:absolute;z-index:4;width:74px;height:74px;margin:-37px 0 0 -37px;border:0;border-radius:50%;background:#1259B8;color:#fff;cursor:pointer;
+.qd-ok{position:absolute;z-index:4;pointer-events:auto;width:74px;height:74px;margin:-37px 0 0 -37px;border:0;border-radius:50%;background:#1259B8;color:#fff;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:800 11.5px/1 var(--font-d,inherit);
   box-shadow:0 0 0 5px rgba(255,255,255,.95),0 8px 22px rgba(18,89,184,.45);touch-action:manipulation}
 .qd-ok svg{width:26px;height:26px}.qd-ok:active{transform:scale(.95)}.qd-ok.busy{opacity:.6}
@@ -8299,7 +8311,10 @@ html body.ui-simple:not(.desk) #brandTop{left:10px!important}html body.ui-simple
 html body.ui-simple:not(.desk) #simChips{top:calc(env(safe-area-inset-top,0px) + 10px)!important;left:50px!important;right:48px!important;padding:0 2px!important;gap:3px!important}
 html body.ui-simple:not(.desk) #simChips button{height:34px!important;padding:0 8.5px!important;font-size:12px!important;letter-spacing:-.015em}
 html body.ui-simple:not(.desk) #simChips .sim-i{width:32px!important;padding:0!important}
-html body.ui-simple:not(.desk) #simChips .sim-i{position:sticky;right:0;z-index:2;box-shadow:-8px 0 10px -4px rgba(243,245,248,.95),0 1px 4px rgba(20,32,46,.14)!important}
+html body.ui-simple:not(.desk) #simChips .sim-i{position:static;flex:none;box-shadow:0 1px 4px rgba(20,32,46,.14)!important}
+#simChips{overflow:visible!important}
+#simChips .sim-sc{display:flex;flex:1;min-width:0;gap:inherit;overflow-x:auto;scrollbar-width:none;padding:2px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+#simChips .sim-sc::-webkit-scrollbar{display:none}
 html body.ui-simple:not(.desk) #simChips button:last-child{margin-right:0!important}
 html body.ui-simple:not(.desk) #simChips button:first-child{margin-left:0!important}
 html body.ui-simple:not(.desk) #tabBar{left:50%!important;right:auto!important;width:min(300px,calc(100vw - 48px))!important;transform:translateX(-50%)!important;
@@ -8581,6 +8596,9 @@ html.cap-ios body:not(.nav-screen):not(.trk-open):not(.wcv-open):not(.rp-open) #
 .pt-rep{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px 0 9px;margin-left:2px;border-radius:999px!important;
   background:var(--md-secondary-container,#D7E3F8)!important;color:var(--md-on-secondary-container,#101C2B)!important;font:600 13px/1 var(--font)}
 .pt-rep svg{width:16px;height:16px}
+/* «+» alone (aria-label says Melden): the value keeps the room */
+.pt-rep{width:38px;height:38px;padding:0!important;justify-content:center;margin-left:4px}.pt-rep svg{width:19px;height:19px}
+.pt-v>b{max-width:min(46vw,220px)}
 /* quick report: the model's suggestion -- an M3 outlined card with one tonal action */
 .qs-model{display:flex;align-items:center;gap:10px;margin:-2px 0 12px;padding:10px 10px 10px 12px;border-radius:16px;
   border:1px solid var(--md-outline-variant,#C3C7CF);background:var(--md-surface,#fff)}
@@ -12348,7 +12366,7 @@ function vaProfAvailable(){
 const VA_PALETTE={
   // powder in the SLF snow-depth colours (the map draws it in those bands
   // zoomed in; the coarse frames, tours and pens follow)
-  ski6:{1:[72,82,100,190],2:[219,39,119,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[245,166,35,225],7:[146,84,44,230],8:[80,148,177,240],9:[48,110,171,240],10:[226,220,206,235],11:[173,238,182,240],12:[160,174,194,215]},
+  ski6:{1:[72,82,100,190],2:[219,39,119,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[245,166,35,225],7:[146,84,44,230],8:[80,148,177,240],9:[48,110,171,240],10:[226,220,206,235],11:[173,238,182,240],12:[186,172,96,225]},
   wind:{1:[72,82,100,190],2:[186,170,236,205],3:[112,72,200,230]}};
 // Nur Pulver on an export without its own powder layer: the three ski6 powder
 // classes, coloured like the nearest SLF snow-depth bands.
@@ -12601,7 +12619,7 @@ function vaHiEngine(){
   // a class switched off on the legend: snow of another kind, faint grey
   E.OFF=[198,202,209,72];
   E.POW=[[0,0,0,0],[215,253,209,250],[215,253,209,250],[173,238,183,235],[173,238,183,235],[112,186,160,235],[80,148,177,235],[48,110,171,235],[32,77,135,235],[88,15,49,235],[70,10,17,235]];
-  E.PAL={ski6:{1:[72,82,100,190],2:[219,39,119,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[245,166,35,225],7:[146,84,44,230],8:[80,148,177,240],9:[48,110,171,240],10:[226,220,206,235],11:[173,238,182,240],12:[160,174,194,215]},
+  E.PAL={ski6:{1:[72,82,100,190],2:[219,39,119,220],3:[215,253,209,245],4:[173,238,183,240],5:[112,186,160,240],6:[245,166,35,225],7:[146,84,44,230],8:[80,148,177,240],9:[48,110,171,240],10:[226,220,206,235],11:[173,238,182,240],12:[186,172,96,225]},
     wind:{1:[72,82,100,190],2:[186,170,236,205],3:[112,72,200,230]}};
   E.init=function(pk,shade,forest,precip){
     E.pk=pk;E.nm=pk.mets.length;E.mi={};
@@ -13143,6 +13161,11 @@ const VA_TERR='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
 // map heavy to pan). The server's tiles, in an export's old colours, did not
 // match either nor the point card.
 const VA_HI_Z=9, VA_TERR_Z=12;
+// Pulverqualität and Dichte: the 250 m frame judges slopes by cell averages
+// and came out patchy zoomed out -- the device draws them from zoom 7 on
+// (there are only a few tiles then); Schneetyp keeps its frame / service tiles.
+function vaHiZ(){try{return (vaKey==='pquality'||vaKey==='density')?7:VA_HI_Z;}catch(e){return VA_HI_Z;}}
+function vaHiZSync(){if(!vaHi)return;const z=vaHiZ();if(vaHi.options.minZoom!==z){vaHi.options.minZoom=z;try{if(vaHi._map)vaHi.redraw();}catch(e){}}}
 // tile canvas size: the terrain tile's own detail zoomed out (one terrain
 // pixel per canvas pixel at 192 of 256), 128 at zoom 10-11, 192 at 12
 function vaTileS(z){return z>=VA_TERR_Z?192:z>=10?128:192;}
@@ -13455,6 +13478,16 @@ function vaHiFallback(t,c,S){
 // Paint (or re-paint) one tile canvas. The old picture stays until the new
 // one is ready, and a stale render never overwrites a newer one.
 let vaHiPend=0;
+// Zoomed far out a terrain pixel is ~600 m: flat-looking cells drop out and
+// Pulverqualität / Dichte came out as specks. Small gaps are filled from the
+// neighbours (a few dilation steps), so the overview reads as areas.
+function vaFillGaps(px,S,n){let a=new Uint8ClampedArray(px),b=new Uint8ClampedArray(px.length);
+  for(let it=0;it<n;it++){b.set(a);let ch=0;
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const o=(y*S+x)*4;if(a[o+3])continue;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=S||Y>=S)continue;const q=(Y*S+X)*4;
+        if(a[q+3]){b[o]=a[q];b[o+1]=a[q+1];b[o+2]=a[q+2];b[o+3]=a[q+3];ch=1;break;}}}
+    const t=a;a=b;b=t;if(!ch)break;}
+  return a;}
 function vaHiPaint(t,done,tries){
   const c=t._vaC,S=t.width,gen=t._vaGen=(t._vaGen||0)+1,tag=vaHiTag,layer=vaRenderLayer();
   vaHiPend++;
@@ -13484,6 +13517,7 @@ function vaHiPaint(t,done,tries){
   vaHiTile(c,S,tag,layer,lo?0.5:0,stale).then(px=>{
     full=true;
     if(t._vaGen!==gen)return fin();
+    if(px&&px.length===S*S*4&&c.z<VA_HI_Z&&(vaKey==='pquality'||vaKey==='density'))px=vaFillGaps(px,S,4);
     if(px&&px.length===S*S*4){try{t.getContext('2d').putImageData(new ImageData(px,S,S),0,0);}catch(e){fb();}}
     else fb();
     fin();
@@ -13519,8 +13553,8 @@ function vaHiMake(){
   vaHi.on('load',()=>{vaHiReady=true;vaHiEver=true;vaHiReadyZ=vaTileZ();vaSyncOpacity();});
   return vaHi;
 }
-function vaHiActive(){
-  return !!(vaHi&&vaPk&&vaHiTag&&map&&map.getZoom&&map.getZoom()>=VA_HI_Z);
+function vaHiActive(){vaHiZSync();
+  return !!(vaHi&&vaPk&&vaHiTag&&map&&map.getZoom&&map.getZoom()>=vaHiZ());
 }
 // The sharp tiles of this view exist, so the coarse frame steps aside. While
 // the frame changes they stay up and are replaced tile by tile (old picture
@@ -13533,7 +13567,7 @@ async function vaHiSync(){
   if(!ovOn.variantA||!vaAvailable())return;
   if(vaTilesActive())return;   // the tile service draws it (or, at night, nothing)
   // Zoomed out the coarse frames are the whole layer: no pack decoding.
-  if(!map||map.getZoom()<VA_HI_Z){vaSyncOpacity();vaPrefetchSoon();return;}
+  vaHiZSync();if(!map||map.getZoom()<vaHiZ()){vaSyncOpacity();vaPrefetchSoon();return;}
   if(!(await vaPkLoad()))return;
   const tag=vaMan.tags[vaTagIndex()];
   if(tag===vaHiTag){vaSyncOpacity();return;}
@@ -14069,7 +14103,7 @@ function vaPointPix(lat,lon){
   if(!vaEng||!vaPk||!map||layer!=='snowpack'||!ovOn.variantA)return null;
   // the tile layer: the zoom-12 tile the service rendered, same size
   const srvM=vaTilesActive();if(srvM&&!vaSrvActive())return null;
-  const z=srvM?VA_TERR_Z:vaTileZ();if(z==null||z<VA_HI_Z)return null;
+  const z=srvM?VA_TERR_Z:vaTileZ();if(z==null||z<(srvM?VA_HI_Z:vaHiZ()))return null;
   const tag=srvM?vaSrvTag():(vaMan.tags||[])[vaTagIndex()],fr=tag&&vaPkFrames.get(tag);if(!fr)return null;
   const lk=vaRenderLayer(),S=srvM?256:vaTileS(z),n=Math.pow(2,z),sn=Math.sin(lat*Math.PI/180);
   const gx=(lon+180)/360*n,gy=(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*n,x=Math.floor(gx),y=Math.floor(gy);
@@ -15093,7 +15127,7 @@ function tourSheetRender(t,r){
     +'<button type="button" onclick="tourShowReports()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>Meldungen'+(nRep?' <b>'+nRep+'</b>':'')+'</button>'
     +'<button type="button" class="pri" onclick="tourReportPowder()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.2c-.4.5 0 1.3.6 1.3H11l-1.4 7.2c-.1.7.8 1.1 1.2.5L20 11.5c.4-.5 0-1.3-.6-1.3H13l1.3-7.7c.1-.7-.8-1.1-1.3-.5z"/></svg>Melden</button>'
     +'<button type="button" onclick="tourGpx()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>GPX</button>'
-    +'<button type="button" onclick="trkFromTour()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>Aufzeichnen</button>'
+    +'<button type="button" class="tsh-rec" onclick="trkFromTour()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>Aufzeichnen</button>'
     +'</div>'+warn
     +'<div class="tour-sulz" id="tourSulzWin"></div>'
     +'<div class="tour-when">'+(va?'Pulver-Anteil der Abfahrt · Modell '+escapeHtml(r.when||''):'Powder-Modell im Zeitfenster')+' · Modell, kein Lawinenbulletin</div>'+sheetAttr()
@@ -16966,7 +17000,9 @@ function tsSet(k,v){
   if(k==='focus'){tourFocus=v;}
   try{haptic(3);}catch(e){}
   clearTimeout(tsSet._t);tsSet._t=setTimeout(()=>tsRender(),40);}
-function tsGainTxt(){return tsF.gainMin+'–'+(tsF.gainMax>=2500?'2500+':tsF.gainMax)+' Hm';}
+function tsGainTxt(){const mx=tsF.gainMax>=2500?'2500+':tsF.gainMax;
+  // no «0» at the start: «alle», «bis 1200 Hm», «ab 800 Hm» or «800–1200 Hm»
+  return !tsF.gainMin?(tsF.gainMax>=2500?'alle Höhenmeter':'bis '+mx+' Hm'):tsF.gainMax>=2500?'ab '+tsF.gainMin+' Hm':tsF.gainMin+'–'+mx+' Hm';}
 function tsSliderSync(){
   const r=document.getElementById('tsVR');if(r)r.textContent=tsF.radius+' km';
   const rb=document.getElementById('tsRadV');if(rb)rb.textContent=tsF.radius+' km';
@@ -17029,7 +17065,7 @@ function tsRender(onlyMap){
     return '<button type="button" class="tn-row" data-tid="'+escapeHtml(String(o.t.id))+'" onclick="tsPick('+i+')"><span class="tn-sc" style="--sc:'+tourColor(r)+'">'+(r?(tourValTxt(r)==='–'?'–':tourValTxt(r)+'%'):'…')+'</span>'
       +'<span class="tn-t"><b>'+(g.avMax?'<i class="tn-av" style="--avc:'+AV_COLORS[g.avMax]+'" title="Lawinengefahr '+g.avMax+' – '+AV_LABELS[g.avMax]+' (SLF)">'+g.avMax+'</i>':'')
       +escapeHtml(o.nv>1?(o.t.pname||o.t.name):(o.t.name||'Skitour'))+'</b><span>'+(o.nv>1?o.nv+' Varianten · ':'')+(Math.round(o.d/100)/10)+' km · '
-      +(g.gain!=null?g.gain+' Hm · ':'')+'bis '+g.maxSlope+'°'+(g.hi.el!=null?' · '+Math.round(g.hi.el)+' m':'')+'</span>'
+      +(g.gain>0?g.gain+' Hm · ':'')+(g.maxSlope>0?'bis '+g.maxSlope+'°':'')+(g.hi.el!=null?' · '+Math.round(g.hi.el)+' m':'')+'</span>'
       +(function(){let v='';try{v=tourSheetVerdict(o.t,r);}catch(e){}return v?'<em class="tn-v">'+escapeHtml(v)+'</em>':'';})()+'</span>'
       +'<span class="tn-w'+(nw?' on':'')+'" title="schauen gerade">'+(nw?(nw>10?'10+':nw):'')+'</span></button>';}).join('')
     +(list.length>tsShowN?'<button type="button" class="tn-more" onclick="tsMore()">Mehr anzeigen <small>('+(list.length-tsShowN)+' weitere)</small></button>':'');
@@ -18713,7 +18749,15 @@ function _renderRaster(){
   const _hid=legHideFn(layer);
   // 3x finer bands on a coarse grid, 2x on the national one (scrub speed)
   if(layer=="snow"){const R=winRaw(SNOW,'snow'),sc=NS_SC,nv=_nsV||(_nsV=new Float32Array(NP));
-    for(let p=0;p<NP;p++)nv[p]=R.su[p]*sc;
+    // The snowfall is summed as it falls (fresh, loose); the snow height comes
+    // from SNOWPACK, settled, partly melted and corrected with the IMIS
+    // stations. More new snow than snow on the ground cannot be right, so the
+    // new snow shown is capped at the snow height at the end of the window.
+    let va=false;try{va=!!(typeof hsvWant==='function'&&HS0&&hsvWant(b));}catch(e){}
+    const cb=b*NP,hc=typeof cum!=='undefined'&&cum&&cum.length>=cb+NP;
+    for(let p=0;p<NP;p++){let v=R.su[p]*sc,h=null;
+      try{if(va)h=hsvAt(p,b);}catch(e){}if(h==null&&hc)h=cum[cb+p];
+      if(h!=null&&h===h&&v>h)v=Math.max(0,h);nv[p]=v;}
     _nsHid=_hid;setRasterIso(p=>{const v=nv[p];return _hid&&_hid(v)?null:v;},NS_ALPHA,NP>50000?2:3);}
   else if(layer=="depth"){try{if(!HS0&&!_hs0Busy)vaDepthInit();}catch(e){}const cb2=b*NP,va=hsvWant(b);
     // bare cells stay in the field as 0 (no colour below 1 cm): as a gap
@@ -20615,12 +20659,12 @@ function simLayer(id){
   simChipsRender();try{if(document.body.classList.contains('leg-open'))legInfoRender();}catch(e){}}
 function simChipsRender(){const el=document.getElementById('simChips');if(!el)return;let none=false;try{none=lyNoneOn();}catch(e){}const cur=none?'none':simLayerId();
   // «Karte» first: only the map, no layer (the detailed colour map)
-  const h=[['none','Karte']].concat(SIM_LAYERS.filter(l=>{try{return Object.keys(GROUPS).some(g=>groupItems(g).some(it=>it.id===l[0]));}catch(e){return true;}}))
-    .map(l=>'<button type="button" role="tab" aria-selected="'+(cur===l[0])+'" onclick="simLayer(\''+l[0]+'\')">'+l[1]+'</button>').join('')
+  const h='<div class="sim-sc">'+[['none','Karte']].concat(SIM_LAYERS.filter(l=>{try{return Object.keys(GROUPS).some(g=>groupItems(g).some(it=>it.id===l[0]));}catch(e){return true;}}))
+    .map(l=>'<button type="button" role="tab" aria-selected="'+(cur===l[0])+'" onclick="simLayer(\''+l[0]+'\')">'+l[1]+'</button>').join('')+'</div>'
     +'<button type="button" class="sim-i" onclick="legInfoToggle(event)" aria-label="Legende"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg></button>';
   if(el._h!==h){el._h=h;el.innerHTML=h;}}
 // the extras behind one side button: webcams, stations, routes, slope ...
-const SIM_EXTRAS=[['webcams','Webcams'],['xstn','Messstationen'],['avalanche','Lawinenbulletin'],['skitourVec','Skitouren'],
+const SIM_EXTRAS=[['webcams','Webcams'],['xstn','Messstationen'],['avalanche','Lawinenbulletin'],['skitourVec','Skitouren'],['wildlife','Wildruhezonen'],
   ['slope','Hangneigung'],['reports','Meldungen']];
 function simExtras(open){const el=document.getElementById('simX');if(!el)return;
   if(open==null)open=el.hidden;el.hidden=!open;document.body.classList.toggle('simx-open',!!open);if(!open)return;
@@ -20783,7 +20827,7 @@ let _simAreaList=[];
 function simAreaRow(A,i){const wk=simWeek(A.lat,A.lon,A.elev),tot=wk.reduce((s2,x)=>s2+x.v,0);
   let rose='';try{const D=simRoseData(A.lat,A.lon);if(D)rose=simRoseSVG(D,54,false);}catch(e){}
   return '<button type="button" class="sh-row sh-arow" data-i="'+i+'" onclick="simAreaOpen('+i+')"><span class="sh-n"><b>'+escapeHtml(A.nm)+'</b>'
-    +'<span class="sh-tot'+(tot>=1?'':' z')+'">'+(tot>=1?'+'+Math.round(tot)+'<small> cm</small>':'0<small> cm</small>')+'<em>Neuschnee in 7 Tagen</em></span>'+simWeekHTML(wk)+'</span>'
+    +'<span class="sh-tot'+(tot>=1?'':' z')+'">'+(tot>=1?'+'+Math.round(tot)+'<small> cm</small>':'0<small> cm</small>')+'<em>Neuschnee 7 Tage · ab heute 0 Uhr</em></span>'+simWeekHTML(wk)+'</span>'
     +(rose?'<span class="sh-rmini" data-ai="'+i+'">'+rose+'<small>Heute</small></span>':'')+'<span class="sh-chev">›</span></button>';}
 // snow types for the next days: the SNOWPACK frame closest to each day's noon
 function simTagTs(g){return Date.parse(String(g).replace(/T(\d{2})(\d{2})$/,'T$1:$2')+':00Z');}
@@ -20855,7 +20899,7 @@ function simDayList(A){const days=fpDays().filter(d=>d.rel>=0).slice(0,7);if(!da
         +'<small class="sd-sl">'+(x.sl===x.sl&&x.s2>=.5?'Grenze '+Math.max(0,Math.round(x.sl/50)*50)+' m':'&nbsp;')+'</small></span>'
       +'<span class="sd-t">'+(x.mn<1e8?'<small>'+fmt(x.mn)+'</small><em><u style="left:'+x0.toFixed(0)+'%;width:'+Math.max(8,x1-x0).toFixed(0)+'%;background:linear-gradient(90deg,'+(x.mn>=0?'#F28B50':'#5B9BEA')+','+(x.mx>=0?'#F28B50':'#5B9BEA')+')"></u></em><small>'+fmt(x.mx)+'</small>':'–')+'</span>'
       +(wk>=0?'<span class="sd-w">'+simWindRing(x.wmean,x.gust,x.dir)+'<small>Böen '+Math.round(x.gust)+'</small></span>':'')+'</div>';}).join('');
-  return '<div class="sh-card sd-card"><div class="sd-sum"><b>'+(tot>=1?'+'+Math.round(tot):'0')+'<small> cm</small></b><span>Neuschnee in 7 Tagen<br><em>Wind: das Blatt zeigt, woher er bläst · Zahl = Mittel km/h</em></span></div>'+rows+'</div>';}
+  return '<div class="sh-card sd-card"><div class="sd-sum"><b>'+(tot>=1?'+'+Math.round(tot):'0')+'<small> cm</small></b><span>Neuschnee 7 Tage · ab heute 0 Uhr<br><em>Wind: das Blatt zeigt, woher er bläst · Zahl = Mittel km/h</em></span></div>'+rows+'</div>';}
 // ── the mountain in 3D: the same bands and aspects as the rose on a cone,
 // turning by itself, draggable ──
 let _simMtn=null;
@@ -20982,22 +21026,27 @@ const SIM_CITIES=[['Zürich',47.377,8.540],['Bern',46.948,7.447],['Basel',47.558
 let _shDay=0;
 function simIsPowder(r){const cd=r.condition_data||{};if(cd.draw)return false;const k=feedSnowOf(r);
   if(k)return k==='pulver';return /pulver|powder/i.test(String(r.sub||r.subtype||cd.title||''))||(r.cat==='snow'&&+cd.powderAmountCm>0);}
-function simCommPow(day){const t0=new Date();t0.setHours(0,0,0,0);const a=t0.getTime()-day*864e5,b=a+864e5;
-  return simCommList().filter(r=>{const t=rptTimeMs(r);return t>=a&&t<b&&simIsPowder(r);});}
-function simCommSVG(){const {w,h}=simPvDims(),list=simCommPow(_shDay),k=w/360;
+// all reports of the day (not only powder): coloured by snow type, the hotspots from powder
+function simCommPow(day,pow){const t0=new Date();t0.setHours(0,0,0,0);const a=t0.getTime()-day*864e5,b=a+864e5;
+  return simCommList().filter(r=>{const t=rptTimeMs(r);return t>=a&&t<b&&(!pow||simIsPowder(r));});}
+function simCommCol(r){try{const k=feedSnowOf(r),t=k&&QS_TYPES.find(x=>x.k===k);if(t&&typeof t.c==='string'&&t.c.indexOf('url')<0)return t.c;
+  if(simIsPowder(r))return '#42a5f5';const c=r.cat;return c==='avalanche'?'#E5484D':c==='whumpf'||c==='wind_slab'?'#0d9488':'#6B7A8F';}catch(e){return '#6B7A8F';}}
+function simCommSVG(){const {w,h}=simPvDims(),list=simCommPow(_shDay),pw=list.filter(simIsPowder),k=w/360;
   const city=SIM_CITIES.map(c=>{const P=simXY(c[1],c[2]);return '<circle cx="'+P[0].toFixed(1)+'" cy="'+P[1].toFixed(1)+'" r="'+(1.8*k).toFixed(1)+'" fill="#4A5868"/><text x="'+(P[0]+4*k).toFixed(1)+'" y="'+(P[1]+3.5*k).toFixed(1)+'" class="shm-c" style="font-size:'+(10*k).toFixed(1)+'px">'+escapeHtml(c[0])+'</text>';}).join('');
-  const P=list.map(r=>simXY(r.lat,r.lng)),D=18*k;   // ~15 km on the small map
+  const P=pw.map(r=>simXY(r.lat,r.lng)),D=18*k;   // ~15 km on the small map; hotspots from powder
   // hotspots: every report with at least one neighbour adds a soft blob; overlaps add up
   let heat='';P.forEach((p,i)=>{let n=0;P.forEach((q,j)=>{if(i!==j&&Math.hypot(p[0]-q[0],p[1]-q[1])<D)n++;});
     if(n)heat+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+((14+Math.min(5,n)*5)*k).toFixed(1)+'" fill="url(#shHeat)" opacity="'+Math.min(.95,.35+n*.15).toFixed(2)+'"/>';});
-  const dots=P.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(3.6*k).toFixed(1)+'" fill="#42a5f5" stroke="#fff" stroke-width="'+(1.3*k).toFixed(1)+'"/>').join('');
+  const dots=list.map(r=>{const p=simXY(r.lat,r.lng);return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(3.6*k).toFixed(1)+'" fill="'+simCommCol(r)+'" stroke="#fff" stroke-width="'+(1.3*k).toFixed(1)+'"/>';}).join('');
   return '<svg viewBox="0 0 '+w+' '+h+'" class="shm-svg" aria-hidden="true"><defs><radialGradient id="shHeat"><stop offset="0" stop-color="#E5484D" stop-opacity=".85"/><stop offset=".45" stop-color="#F59E0B" stop-opacity=".55"/><stop offset="1" stop-color="#FDE68A" stop-opacity="0"/></radialGradient></defs>'
     +'<g style="mix-blend-mode:multiply">'+heat+'</g>'+city+dots+'</svg>';}
 function simCommDays(){return [0,1,2].map(d=>'<button type="button" aria-pressed="'+(d===_shDay)+'" onclick="simCommDay('+d+')">'+['Heute','Gestern','Vorgestern'][d]+'<em>'+simCommPow(d).length+'</em></button>').join('');}
 function simCommDay(d){_shDay=d;try{haptic(3);}catch(e){}const s=document.getElementById('shDays');if(s)s.innerHTML=simCommDays();simCommMap();}
 function simCommMap(){const el=document.getElementById('shMap');if(!el)return;const n=simCommPow(_shDay).length;
-  el.innerHTML=simPvImg('relief','shm-img')+simCommSVG()+(n?'':'<span class="shm-none">Keine Pulvermeldungen '+['heute','gestern','vorgestern'][_shDay]+'</span>');el.onclick=simCommGo;
-  const g=document.querySelector('.sh-cgo');if(g)g.textContent=n?n+' Pulvermeldung'+(n>1?'en':'')+' auf der Karte ›':'Zur Community ›';}
+  el.innerHTML=simPvImg('relief','shm-img')+simCommSVG()+(n?'':'<span class="shm-none">Keine Meldungen '+['heute','gestern','vorgestern'][_shDay]+'</span>');el.onclick=simCommGo;
+  const g=document.querySelector('.sh-cgo');if(g)g.textContent=n?n+' Meldung'+(n>1?'en':'')+' auf der Karte ›':'Zur Community ›';}
+// new reports loaded: the home map and its day counts follow at once
+function simCommRefresh(){try{const s=document.getElementById('shDays');if(s)s.innerHTML=simCommDays();simCommMap();}catch(e){}}
 function simCommGo(){const list=simCommPow(_shDay);if(!list.length){simGo('feed');return;}
   try{_feedMapAll=list.slice();}catch(e){}try{feedMapOpen();}catch(e){simGo('feed');}}
 // ── new snow by ski area, measured where it counts: on the peak the area is
@@ -21026,11 +21075,16 @@ function simNsBoard(){const n=Math.max(0,Math.min(T-1,nowIdx)),a=n,b=Math.min(T,
   const mx=Math.max(10,...L.map(x=>x.hi));
   return seg+'<div class="rk-list">'+L.map((x,i)=>{const w=x.v/mx*100,l0=x.lo/mx*100,l1=x.hi/mx*100;
     return '<button type="button" class="rk-r'+(x.fav?' fav':'')+'" onclick="simGo(\'map\');try{map.setView(['+x.p[2]+','+x.p[3]+'],12)}catch(e){};simLayer(\'newsnow\')">'
-      +'<span class="rk-n"><b>'+(x.fav?'<i class="rk-st">★</i>':'')+escapeHtml(x.p[0])+'</b><small>'+escapeHtml(x.p[1])+' · '+x.p[4]+' m</small></span>'
+      // the summit is what counts: its name first, the resort in brackets
+      +'<span class="rk-n"><b>'+(x.fav?'<i class="rk-st">★</i>'+escapeHtml(x.p[0]):escapeHtml(x.p[1])+' <em class="rk-ort">('+escapeHtml(x.p[0])+')</em>')+'</b><small>'+(x.fav?'Mein Gebiet · ':'Gipfel · ')+x.p[4]+' m</small></span>'
       +'<span class="rk-b"><u style="width:'+w.toFixed(1)+'%;background:linear-gradient(90deg,'+fpSnowCol(Math.max(1,x.v*.4))+','+fpSnowCol(x.v)+')"></u>'
       +'<s style="left:'+l0.toFixed(1)+'%;width:'+Math.max(.5,l1-l0).toFixed(1)+'%"></s></span>'
       +'<span class="rk-v'+(i===0?' top':'')+'">'+Math.round(x.v)+'<small> cm</small></span></button>';}).join('')+'</div>'
-    +'<p class="rk-cap">Balken: erwarteter Neuschnee am Gipfel bzw. in deinem Gebiet (★) · Linie: Spannweite in der Umgebung und 300 m tiefer.</p>';}
+    +'<p class="rk-cap">Balken: erwarteter Neuschnee <b>ab jetzt</b> am Gipfel bzw. in deinem Gebiet (★) – Schnee, der heute schon gefallen ist, zählt hier nicht · Linie: Spannweite in der Umgebung und 300 m tiefer.'+simStandTxt()+'</p>';}
+// when the weather data was computed (shown under the ranking)
+// (CSS) the resort in brackets, lighter
+function simStandTxt(){try{const g=(window.__dataLj&&window.__dataLj.lj&&window.__dataLj.lj.generated)||(typeof vaMan!=='undefined'&&vaMan&&vaMan.generated)||M.generated||null;if(!g)return '';const d=new Date(/Z$|[+-]\d\d:?\d\d$/.test(g)?g:g+'Z');if(isNaN(d))return '';
+  return '<br>Wettermodell gerechnet '+d.toLocaleString('de-CH',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · Prognose, nicht gemessen';}catch(e){return '';}}
 function simNsBoardRender(){const el=document.getElementById('shBoard');if(el)el.innerHTML=simNsBoard();}
 // ── «Lage»: what a snow person would say, from the model over the reference
 // areas: new snow behind and ahead, wind and drift, freezing level, sun, and
@@ -21232,6 +21286,19 @@ async function pkDayColors(i){const g=_pkGeo;if(!g)return null;const dt=simDayTa
   for(let q=0;q<g.N;q++){if(!(g.Z[q]>0))continue;let v=null;try{v=simVa(g.LAT[q],g.LNG[q],g.Z[q],g.S[q],g.A[q]);}catch(e){}
     const c=pkColOf(v);C[q*3]=c[0];C[q*3+1]=c[1];C[q*3+2]=c[2];const k=v&&v.k>0?(SIM_PW_K.includes(v.k)?'P':v.k):0;cnt[k]=(cnt[k]||0)+1;}
   try{simVaReady();}catch(e){}
+  // calmer like the map: single cells of another class go (3x3 majority),
+  // then the borders between classes are blended softly (two light blurs)
+  {const n=g.n,ok=q=>g.Z[q]>0,M=new Uint8Array(C);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){const q=y*n+x;if(!ok(q))continue;const tl=new Map();let best=q,bc=0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=n||Y>=n)continue;const r=Y*n+X;if(!ok(r))continue;
+        const k=(C[r*3]<<16)|(C[r*3+1]<<8)|C[r*3+2],c=(tl.get(k)||0)+(r===q?1.5:1);tl.set(k,c);if(c>bc){bc=c;best=r;}}
+      M[q*3]=C[best*3];M[q*3+1]=C[best*3+1];M[q*3+2]=C[best*3+2];}
+    let A=M;for(let it=0;it<2;it++){const B=new Uint8Array(A);
+      for(let y=0;y<n;y++)for(let x=0;x<n;x++){const q=y*n+x;if(!ok(q))continue;let w=4,r=A[q*3]*4,gg=A[q*3+1]*4,bb=A[q*3+2]*4;
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=n||Y>=n)continue;const o=Y*n+X;if(!ok(o))continue;
+          r+=A[o*3];gg+=A[o*3+1];bb+=A[o*3+2];w++;}
+        B[q*3]=r/w;B[q*3+1]=gg/w;B[q*3+2]=bb/w;}A=B;}
+    C.set(A);}
   const res={C,cnt};_pkCol.set(ck,res);if(_pkCol.size>24)_pkCol.delete(_pkCol.keys().next().value);return res;}
 let _pkRetry=0;
 async function peakDay(i){_pkDay=i;const my=++_pkBusy;
@@ -21699,8 +21766,10 @@ function ptLayerValue(lat,lon){const p=ptCell(lat,lon);if(p<0)return null;
       if(st==='loading')return {ic:ic(id),v:'Skiqualität',s:'lädt …',c:'#C9D0DA',pd:1};
       if(st){const pow=[3,4,5,8,9].includes(st.k6);
         // the whole depth as well, and how much of it is powder
-        const hsT=st.hs>=1?'Schneehöhe '+Math.round(st.hs)+' cm':'';
-        return {ic:ic(id),v:pow&&st.pw>=1?'Pulver '+st.pw+' cm':st.k6===11&&st.opw>=1?'Altpulver '+st.opw+' cm':st.lbl,p:st.p,s:[hsT?(pow&&st.pw>=1?'von '+Math.round(st.hs)+' cm Schneehöhe':hsT):'',pow?(st.thin?'dünne Unterlage – Steine möglich':st.why):st.why].filter(Boolean).join(' · '),
+        // always both numbers: powder depth and the snow height it lies on
+        let hsv=st.hs;if(!(hsv>=1)){try{const e=obsDEM(lat,lon).elev;const h=depthHere(p,b,e);if(h===h&&h>=1)hsv=h;}catch(e){}}
+        const HS=hsv>=1?Math.round(hsv):0,hsT='Schneehöhe '+HS+' cm';
+        return {ic:ic(id),v:pow?'Pulver '+(st.pw>=1?st.pw:'<1')+' cm':st.k6===11&&st.opw>=1?'Altpulver '+st.opw+' cm':st.lbl,p:st.p,s:[pow||(st.k6===11&&st.opw>=1)?'von '+HS+' cm Schneehöhe':hsT,pow?(st.thin?'dünne Unterlage':st.why):st.why].filter(Boolean).join(' · '),
           c:st.c,pd:1};}}
     if(id==='powder'||id==='snowpack'){const r=computePowder(p,a,b),why=pdWhy(r);
       if(r.powdered)return {ic:ic(id),v:'Pulver '+Math.round(r.newSnow||0)+' cm',s:(r.quality==='reduced'?'gesetzt':'gut')+(why?' · '+why:''),c:fpSnowCol(r.newSnow||0),pd:1};
@@ -21714,7 +21783,7 @@ function ptChipOpen(lat,lon){ptChipClose();const v=ptLayerValue(lat,lon);if(!v){
   const pop=L.marker([lat,lon],{icon:L.divIcon({className:'pt-chip-wrap',iconSize:null,iconAnchor:[0,0],
     html:'<div class="pt-chip" role="group" aria-label="Wert hier"><button type="button" class="pt-v" onclick="ptChipMore()"><i style="background:'+v.c+'"></i>'+v.ic+'<b>'+escapeHtml(v.v)+'</b>'+(v.p!=null?'<em class="pt-p" title="Wahrscheinlichkeit, dass ein Beobachter hier diese Schneeart findet (kalibriert an SLF-Profilen)">'+v.p+' %</em>':'')+(v.s?'<small>'+escapeHtml(v.s)+'</small>':'')+'</button>'
       // snow type: "is it so?" -- one tap to the quick report, the model's class pre-filled
-      +(v.pd?'<button type="button" class="pt-rep" onclick="ptChipReport()" aria-label="Schnee hier melden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Melden</button>':'')
+      +(v.pd?'<button type="button" class="pt-rep" onclick="ptChipReport()" aria-label="Schnee hier melden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>':'')
       +'<button type="button" class="pt-more" onclick="ptChipMore()" aria-label="Mehr Informationen zu diesem Punkt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>'
       +'<button type="button" class="pt-x" onclick="ptChipClose()" aria-label="Schliessen">×</button></div>'}),zIndexOffset:2100,keyboard:false}).addTo(map);
   _ptChip={lat,lon,m,pop};try{haptic(3);}catch(e){}
@@ -21800,6 +21869,7 @@ map.on('popupopen',function(e){
   if(document.body.classList.contains('feed-side')){map.closePopup(e.popup);feedClose();return;}
   // one card at a time: a report / station popup replaces the point card
   if(document.body.classList.contains('insp-open'))inspClose();
+  try{ptChipClose();}catch(_){}
 });
 let inspLast=null;
 // Dragging the timeslider re-renders the open popup in place (new depth/
@@ -23521,7 +23591,7 @@ function onbRender(){const el=document.getElementById('onbCard');if(!el)return;c
   else if(k==='disc'){const ok=!!onb.disc;
     h='<div class="onb-hero warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>'
       +'<h1>Haftungsausschluss</h1><p><b>Experimentelle Modelldaten.</b> Snowmapper zeigt modellierte Schnee-, Pulver- und Skiqualitäts-Schätzungen sowie Meldungen anderer Nutzer. Die App ist <b>kein Lawinenbulletin</b> und ersetzt nicht die Beurteilung des SLF. Entscheidungen im Gelände triffst du auf <b>eigenes Risiko</b>.</p>'
-      +'<p class="onb-fine">Datenschutz: Für Konto, Meldungen und Fotos werden E-Mail, Standort und Bilddaten bei Supabase (EU) gespeichert. Du kannst Konto und Beiträge jederzeit löschen.</p>'
+      +'<p class="onb-fine">Datenschutz: Für Konto, Meldungen und Fotos werden E-Mail, Standort und Bilddaten bei Supabase (EU) gespeichert. Meldungen dürfen ohne Namen zur Verbesserung und zum Training der Schneemodelle verwendet werden. Du kannst Konto und Beiträge jederzeit löschen.</p>'
       +'<label class="onb-chk"><input type="checkbox" '+(ok?'checked':'')+' onchange="onb.disc=this.checked;onbRender()"><span>Ich habe verstanden, dass dies experimentelle Daten sind und kein Lawinenbulletin ersetzt.</span></label>'
       +'<button class="onb-pri" '+(ok?'':'disabled')+' onclick="try{localStorage.setItem(\'ssm_disclaimer_v\'+DISC_VER,\'1\')}catch(e){};onbNext()">Akzeptieren</button>';}
   else if(k==='lock'){const on=!!(lockGet()&&lockGet().on);
@@ -24283,7 +24353,7 @@ async function loadDbReports(opts){
     }).filter(Boolean);
     if(opts.uid){const have=new Set(allReports.map(x=>String(x.id)));
       allReports=allReports.map(x=>dbR.find(y=>String(y.id)===String(x.id))||x).concat(dbR.filter(x=>!have.has(String(x.id))));return;}
-    allReports=demoActive()?[...dbR,...DEMO_REPORTS]:dbR;loadReportMarkers();
+    allReports=demoActive()?[...dbR,...DEMO_REPORTS]:dbR;loadReportMarkers();try{simCommRefresh();}catch(e){}
     // The line above is the first point allReports is actually complete --
     // the powfind/prog renders a few lines up ran on whatever was there
     // before this fetch, so a report-driven layer needs a second pass now.
@@ -25158,13 +25228,37 @@ function sanitizeBio(t){
 }
 function profBioInput(){const ta=document.getElementById('profBio');const words=ta.value.trim().split(/\s+/).filter(Boolean).length;
   const cnt=document.getElementById('profBioCnt');cnt.textContent=words+'/200';cnt.classList.toggle('over',words>200);}
+// The own picture as a small data URL on the device: shown at once (profile,
+// account button), no waiting for the profile query or a large download.
+// A picture that was saved full size (once 6 MB, when shrinking failed) is
+// replaced once by a 256-px copy, so it loads quickly for everyone.
+const MYAV_K='ssm_my_av';
+function myAvCached(){try{const o=JSON.parse(localStorage.getItem(MYAV_K)||'null');return o&&sbUser&&o.id===sbUser.id&&o.data?o:null;}catch(e){return null;}}
+function myAvShow(src){if(!src)return;try{const av=document.getElementById('profAv');if(av){av.classList.add('has-img');av.style.backgroundImage=cssUrl(src);}}catch(e){}}
+function myAvRefresh(url){if(!url||!sbUser)return;const c=myAvCached(),uid=sbUser.id;if(c&&c.url===url)return;
+  const im=new Image();im.crossOrigin='anonymous';
+  im.onload=async()=>{try{const w=im.naturalWidth,h=im.naturalHeight,s=Math.min(w,h);if(!s)return;
+      const mk=S=>{const cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,(w-s)/2,(h-s)/2,s,s,0,0,S,S);return cv;};
+      const data=mk(160).toDataURL('image/jpeg',.85);
+      try{localStorage.setItem(MYAV_K,JSON.stringify({id:uid,url,data}));}catch(e){}
+      if(!sbUser||sbUser.id!==uid)return;myAvShow(data);try{updateAccountBtn(data);}catch(e){}
+      if(Math.max(w,h)>1024){const blob=await new Promise(r=>mk(256).toBlob(r,'image/jpeg',.85));if(!blob)return;
+        const path='avatars/'+uid+'_'+Date.now()+'.jpg';
+        const{error}=await sb.storage.from('report-images').upload(path,blob,{cacheControl:'31536000',contentType:'image/jpeg'});if(error)return;
+        const{data:pu}=sb.storage.from('report-images').getPublicUrl(path);if(!pu||!pu.publicUrl)return;
+        const{error:e2}=await sb.from('profiles').update({avatar_url:pu.publicUrl}).eq('id',uid);if(e2)return;
+        avatarPut(uid,pu.publicUrl);if(typeof profAvatarUrl!=='undefined')profAvatarUrl=pu.publicUrl;
+        try{localStorage.setItem(MYAV_K,JSON.stringify({id:uid,url:pu.publicUrl,data}));}catch(e){}}}catch(e){}};
+  im.src=url;}
 async function loadMyProfileAvatar(){if(!sb||!sbUser)return;
+  {const c=myAvCached();if(c){try{updateAccountBtn(c.data);}catch(e){}}}
   try{const{data}=await sb.from('profiles').select('avatar_url').eq('id',sbUser.id).single();
     const url=(data&&data.avatar_url)||null;
     avatarPut(sbUser.id,url);
     if(url){const av=document.getElementById('userPillAv');if(av){av.style.backgroundImage=cssUrl(url);av.style.backgroundSize='cover';av.style.backgroundPosition='center';const sp=av.querySelector('span');if(sp)sp.style.display='none';}}
     // always, so signing in as someone without a picture clears the last one
-    updateAccountBtn(url);}catch(e){updateAccountBtn(null);}}
+    const c=myAvCached();updateAccountBtn(c&&c.url===url?c.data:url);if(url)myAvRefresh(url);else{try{localStorage.removeItem(MYAV_K);}catch(e){}}}
+  catch(e){const c=myAvCached();updateAccountBtn(c?c.data:null);}}
 async function openProfile(){
   setTimeout(()=>{try{trkProfRender();}catch(e){}},0);
   if(!sb||!sbUser){authShow();return;}
@@ -25179,6 +25273,7 @@ async function openProfile(){
   document.getElementById('profEndo').textContent='… Trust Score';
   ['profStatReports','profStatFollowers'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='–';});
   profAvatarFile=null;profLoadPosts();profRenderPrefs();
+  {const c=myAvCached();if(c){myAvShow(c.data);profAvatarUrl=c.url;}}
   try{const d=document.getElementById('profDisplay');if(d)d.value=name;}catch(e){}
   try{const md=sbUser.user_metadata||{};[['profFirst','first_name'],['profLast','last_name'],['profPhone','phone']].forEach(([id,k])=>{const el=document.getElementById(id);if(el)el.value=md[k]||'';});}catch(e){}
   try{
@@ -25187,7 +25282,7 @@ async function openProfile(){
     document.getElementById('profBio').value=data?.bio||'';profBioInput();
     document.getElementById('profBioView').textContent=data?.bio||'';
     const av=document.getElementById('profAv');
-    if(data?.avatar_url){av.classList.add('has-img');av.style.backgroundImage=cssUrl(data.avatar_url);profAvatarUrl=data.avatar_url;avatarPut(sbUser.id,data.avatar_url);}
+    if(data?.avatar_url){const c=myAvCached();av.classList.add('has-img');av.style.backgroundImage=cssUrl(c&&c.url===data.avatar_url?c.data:data.avatar_url);profAvatarUrl=data.avatar_url;avatarPut(sbUser.id,data.avatar_url);myAvRefresh(data.avatar_url);}
     else{av.classList.remove('has-img');av.style.backgroundImage='';}
     document.getElementById('profPush').classList.toggle('on',!!data?.push_enabled);
   }catch(e){myProfile={};}
@@ -25864,7 +25959,7 @@ const QS_TYPES=[
   {k:'trieb',l:'Triebschnee',c:'#0d9488',q:30,depth:true,cat:'wind_slab'},
   // pressed by the wind at the surface (no fresh deposit): from skiable
   // wind-packed snow to wind crust and sastrugi -- not a melt crust
-  {k:'windgepresst',l:'Windgepresst',c:'rgb(104,128,160)',q:22},
+  {k:'windgepresst',l:'Windgepresst',c:'rgb(104,128,160)',q:22,depth:true},
   {k:'sulz',l:'Sulz (Firn)',c:'rgb(245,166,35)',q:55},
   {k:'nass',l:'Nass / faul',c:'rgb(146,84,44)',q:45},
   // rained on: soaked through, sticky, freezes to a crust later
@@ -26242,6 +26337,7 @@ function qdOpen(){
     +'<button type="button" class="qd-more" onclick="qdMore()">Mehr<small>Zeit, Ort, Foto</small></button>'
     +'<button type="button" class="qd-x" onclick="qdClose()" aria-label="Schliessen">×</button></div>'
     +'<div class="qd-title"><b id="qdT"></b><span id="qdV"></span><small id="qdHint"></small></div></div>'
+    +'<div class="qd-cross" id="qdCross" aria-hidden="true"><svg viewBox="0 0 46 46" fill="none" stroke="#15202E" stroke-width="2.4" stroke-linecap="round"><circle cx="23" cy="23" r="9"/><path d="M23 2v11M23 33v11M2 23h11M33 23h11"/><circle cx="23" cy="23" r="1.6" fill="#E5484D" stroke="none"/></svg></div>'
     +'<svg class="qd-svg" id="qdSvg" aria-hidden="true"></svg><div id="qdItems"></div>'
     +'<button type="button" class="qd-ok" id="qdOk" onclick="qdPost()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Stimmt</span></button>';
   document.body.appendChild(el);document.body.classList.add('qd-open');
@@ -26249,8 +26345,15 @@ function qdOpen(){
   const sv=el.querySelector('#qdSvg');
   sv.addEventListener('pointerdown',qdDown);sv.addEventListener('pointermove',qdMove);
   sv.addEventListener('pointerup',qdUp);sv.addEventListener('pointercancel',qdUp);
-  qdGeom();qdLoc();qdRender();requestAnimationFrame(()=>el.classList.add('on'));
+  qdGeom();{const ll=qdCrossLL();if(ll){qd.ll=ll;qdSuggest();}}qdLoc();qdRender();requestAnimationFrame(()=>el.classList.add('on'));
+  map.on('move',qdMapMove);map.on('moveend',qdMapEnd);map.on('dragstart',qdMapDrag);
   addEventListener('resize',qdGeom);try{haptic(6);}catch(e){}}
+// the place is under the crosshair: moving the map moves it (GPS until the map is dragged)
+function qdCrossLL(){const g=qd&&qd.g;if(!g||g.ky==null)return null;try{const r=map.getContainer().getBoundingClientRect(),ll=map.containerPointToLatLng([g.kx-r.left,g.ky-r.top]);return [ll.lat,ll.lng];}catch(e){return null;}}
+function qdMapMove(){if(!qd||qd.src==='gps')return;const ll=qdCrossLL();if(!ll)return;qd.ll=ll;
+  if(!qd._lr)qd._lr=requestAnimationFrame(()=>{if(!qd)return;qd._lr=0;qdLoc();});}
+function qdMapEnd(){if(!qd||qd.src==='gps')return;qdMapMove();qdSuggest();qdLoc();qdRender();}
+function qdMapDrag(){if(qd&&qd.src==='gps'){qd.src='map';qd.acc=null;}}
 // the model's snow type here as the starting point (only until the user turns)
 function qdSuggest(){if(!qd||qd.touched)return;let m=null;try{m=modelSnowAt(qd.ll[0],qd.ll[1],null);}catch(e){}qd.model=m;if(!m)return;
   const k=m.k==='kantig'?'pulver':m.k,j=QD_T.findIndex(x=>x.t.k===k);if(j>=0)qd.s=j;
@@ -26262,13 +26365,19 @@ function qdGeom(){if(!qd)return;let cx=innerWidth/2,cy=innerHeight-44;
   qd.g={cx,cy,R1,R2:R1-54,R3:R1-94,RO:36};
   const top=document.getElementById('qdTop');if(top)top.style.bottom=(innerHeight-cy+R1+40)+'px';
   const ok=document.getElementById('qdOk');if(ok){ok.style.left=cx+'px';ok.style.top=cy+'px';}
+  // the crosshair: in the middle of the map between the layer chips and the dial
+  try{const tr=top.getBoundingClientRect(),ch=document.getElementById('simChips'),cr=ch&&ch.offsetParent!==null?ch.getBoundingClientRect():null,y0=cr&&cr.height?cr.bottom:70;
+    qd.g.kx=innerWidth/2;qd.g.ky=Math.round((y0+tr.top)/2);const k=document.getElementById('qdCross');if(k){k.style.left=qd.g.kx+'px';k.style.top=qd.g.ky+'px';}}catch(e){}
   qdRender();}
 function qdLoc(){if(!qd)return;const el=document.getElementById('qdLoc');if(!el)return;let d={};try{d=obsDEM(qd.ll[0],qd.ll[1]);}catch(e){}
   const pk=(()=>{try{return nearestPeak(qd.ll[0],qd.ll[1]);}catch(e){return null;}})();
-  el.textContent=(qd.src==='gps'?'Dein Standort':'Kartenmitte')+(pk?' · '+pk:'')+(d.elev!=null?' · '+d.elev+' m':'')+(d.aspect?' '+d.aspect:'')+(qd.acc?' ±'+Math.round(qd.acc)+' m':'');}
+  el.textContent=(qd.src==='gps'?'Dein Standort':'Fadenkreuz')+(pk?' · '+pk:'')+(d.elev!=null?' · '+d.elev+' m':'')+(d.aspect?' '+d.aspect:'')+(qd.acc?' ±'+Math.round(qd.acc)+' m':'');}
 function qdGps(){if(!qd)return;if(!navigator.geolocation){toast('Standort ist auf diesem Gerät nicht verfügbar','info');return;}
   const el=document.getElementById('qdLoc');if(el)el.textContent='Standort wird bestimmt …';
   navigator.geolocation.getCurrentPosition(p=>{if(!qd)return;qd.ll=[p.coords.latitude,p.coords.longitude];qd.acc=p.coords.accuracy;qd.src='gps';
+      // the map follows: your position under the crosshair
+      try{const r=map.getContainer().getBoundingClientRect(),sz=map.getSize(),z=Math.max(map.getZoom(),13),pp=map.project(L.latLng(qd.ll[0],qd.ll[1]),z);
+        map.setView(map.unproject(pp.add(L.point(sz.x/2-(qd.g.kx-r.left),sz.y/2-(qd.g.ky-r.top))),z),z,{animate:true});}catch(e){}
       try{myLoc=[qd.ll[0],qd.ll[1]];}catch(e){}qdSuggest();qdLoc();qdRender();try{haptic(5);}catch(e){}},
     ()=>{if(!qd)return;qdLoc();toast('Kein GPS – die Meldung gilt für die Kartenmitte','info');},
     {enableHighAccuracy:true,timeout:12000,maximumAge:60000});}
@@ -26279,7 +26388,7 @@ function qdDown(e){if(!qd||qd.busy)return;const g=qd.g,r=Math.hypot(e.clientX-g.
   if(Math.abs(r-g.R1)<32)z='ring';
   else if(A[0]&&Math.abs(r-g.R2)<20)z=A[0];
   else if(A[1]&&Math.abs(r-g.R3)<18)z=A[1];
-  else{const tp=document.getElementById('qdTop'),tr=tp&&tp.getBoundingClientRect();if(tr&&e.clientY<tr.top-8)qdClose();return;}
+  else return;
   if(!z)return;e.preventDefault();try{e.target.setPointerCapture(e.pointerId);}catch(_){}
   qd.drag={z,a:qdAng(e.clientX,e.clientY),x:e.clientX,y:e.clientY,moved:0,last:qdIdx()};
   if(z!=='ring')qdArcSet(z,qdArcV(e.clientX,e.clientY));}
@@ -26308,7 +26417,8 @@ function qdArcPath(r,v0,v1){const g=qd.g,a0=Math.PI+v0*Math.PI,a1=Math.PI+v1*Mat
   return 'M'+p(a0)+' A'+r+' '+r+' 0 0 1 '+p(a1);}
 function qdRender(){if(!qd||!qd.g)return;const g=qd.g,t=qdType(),Q=QS_QUAL[t.k],A=qdArcs(),n=QD_T.length,st=qdStep();
   const sv=document.getElementById('qdSvg');if(!sv)return;
-  let h='<circle cx="'+g.cx+'" cy="'+g.cy+'" r="'+g.R1+'" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="62"/>'
+  let h='<circle cx="'+g.cx+'" cy="'+g.cy+'" r="'+(g.R1+36)+'" fill="rgba(0,0,0,0)" style="pointer-events:all"/>'
+    +'<circle cx="'+g.cx+'" cy="'+g.cy+'" r="'+g.R1+'" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="62"/>'
     +'<circle cx="'+g.cx+'" cy="'+g.cy+'" r="'+(g.R1+31)+'" fill="none" stroke="rgba(20,32,46,.08)" stroke-width="1"/>'
     // the pointer: the type under it is the one chosen
     +'<path d="M'+(g.cx-9)+' '+(g.cy-g.R1-36)+' L'+(g.cx+9)+' '+(g.cy-g.R1-36)+' L'+g.cx+' '+(g.cy-g.R1-27)+'Z" fill="#15202E"/>';
@@ -26336,7 +26446,7 @@ function qdRender(){if(!qd||!qd.g)return;const g=qd.g,t=qdType(),Q=QS_QUAL[t.k],
   if(T_)T_.textContent=t.l;
   if(V){const p=[];if(t.depth)p.push(qsCmText(qd.cm));if(Q)p.push(qd.qualSet[t.k]?Q.l[qd.qual[t.k]]:Q.t+' – Bogen ziehen');V.textContent=p.join(' · ');}
   if(H)H.textContent=!qd.touched&&qd.model?'Vorschlag vom Modell – passt es, einfach «Stimmt»':'Ring drehen · Bögen ziehen · Mitte = posten';}
-function qdClose(){if(!qd)return;removeEventListener('resize',qdGeom);qd=null;const el=document.getElementById('qdial');document.body.classList.remove('qd-open');
+function qdClose(){if(!qd)return;removeEventListener('resize',qdGeom);try{map.off('move',qdMapMove);map.off('moveend',qdMapEnd);map.off('dragstart',qdMapDrag);}catch(e){}qd=null;const el=document.getElementById('qdial');document.body.classList.remove('qd-open');
   if(el){el.classList.remove('on');setTimeout(()=>el.remove(),180);}}
 async function qdPost(){if(!qd||qd.busy)return;qd.busy=true;const ok=document.getElementById('qdOk');if(ok){ok.disabled=true;ok.classList.add('busy');}
   const it=QD_T[qdIdx()];
@@ -28857,6 +28967,16 @@ function feedFiltMark(){
   const b=document.getElementById('feedFiltFab');if(!b)return;
   b.classList.toggle('on',!!feedRegion||!feedTxtOn()||feedFriendsOn());
 }
+// The SLF main areas as a small map above the chips: a tap picks the area.
+let _frmPaths=null;
+const FRM_COL={'1':'#8fb6dd','2':'#9fd3c0','3':'#c3b7e6','4':'#f0c48f','5':'#a7c7ef','6':'#f2a9a0','7':'#b8dca0','8':'#d9cfa5','9':'#d5dbe3'};
+function feedRegMap(){const W=320,B=[45.8,5.9,47.85,10.55],k=Math.cos(46.8*Math.PI/180),sx=W/((B[3]-B[1])*k),H=Math.round((B[2]-B[0])*sx);
+  if(!_frmPaths){_frmPaths={};SLF_REG.forEach(r=>{const d=r.rings.map(R=>'M'+R.map(([x,y])=>((x-B[1])*k*sx).toFixed(1)+' '+((B[2]-y)*sx).toFixed(1)).join('L')+'Z').join('');
+      (_frmPaths[r.area]=_frmPaths[r.area]||[]).push(d);});}
+  const sel=(feedRegion||'').replace(/^slf/,'');
+  return '<div class="frm" style="flex-basis:100%"><svg viewBox="0 0 '+W+' '+H+'" role="group" aria-label="Region auf der Karte wählen">'
+    +Object.keys(_frmPaths).map(a=>'<path d="'+_frmPaths[a].join('')+'" fill="'+(sel===a?'#1259B8':(FRM_COL[a]||'#dde3ea'))+'" stroke="#fff" stroke-width="'+(sel===a?1.2:.8)+'" onclick="feedRegionSet(\'slf'+a+'\',true);feedFilterClose()"><title>'+escapeHtml(SLF_AREAS[a]||'')+'</title></path>').join('')
+    +'</svg><small>Region antippen</small></div>';}
 function feedRegionsRender(){const el=document.getElementById('feedFilter');if(!el)return;
   const chip=(id,label)=>'<button class="'+(feedRegion===id?'active':'')+'" onclick="feedRegionSet(\''+id+'\',true);feedFilterClose()">'+label+'</button>';
   const F=favs||[];
@@ -28865,6 +28985,7 @@ function feedRegionsRender(){const el=document.getElementById('feedFilter');if(!
     +(sbUser?(F.length?chip('fav','★ Meine Favoriten')+F.slice(0,12).map(f=>chip('fav:'+f.id,'★ '+escapeHtml(f.name))).join('')
        :'<button onclick="toast(\'Noch keine Favoriten: Tippe bei einer Tour oder auf der Karte (langes Drücken) auf ☆.\',\'info\')">★ Favoriten</button>'):'')
     +FEED_REGIONS.map(g=>chip(g.id,escapeHtml(g.label))).join('');
+  try{el.insertAdjacentHTML('afterbegin',feedRegMap());}catch(e){}
   if(sbUser&&!favs)favLoad().then(()=>{if(favs&&favs.length)feedRegionsRender();});}
 // «Beiträge hier im Feed»: with the community reports on the map, a pill
 // opens the feed on exactly the posts of the map view.

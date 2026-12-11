@@ -1032,7 +1032,7 @@ SKI6_RGBA = {0: (0, 0, 0, 0),
              11: (164, 148, 214, 225),
              # settled / compact: no powder, no crust, not hard yet -- a light
              # cool blue-grey between powder and the slate of "hart"
-             12: (160, 174, 194, 215)}
+             12: (186, 172, 96, 225)}
 SK_POWDER_MIN = 5.0      # cm -- less loose snow than this skis like what is under it (was 2)
 SK_DENSE_MAX = 180.0     # kg/m3 -- a denser surface is settled or wind-packed, not powder
 DENS_BANDS = (("dens_0_20", 0.0, 20.0), ("dens_20_40", 20.0, 40.0), ("dens_40_60", 40.0, 60.0))
