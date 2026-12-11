@@ -13318,6 +13318,8 @@ async function _vaPkLoad(){
 // and a job for a frame the slider has already left is dropped before it
 // starts instead of holding up the current one.
 const vaHiWs=[];
+// what goes wrong in the device renderer (reported by the anonymous diagnostics)
+const vaHiErr={n:0,ok:0,last:'',terr:0};
 function vaHiWorkerInit(pk,sh,fo,pr){
   if(vaHiWs.length||typeof Worker==='undefined'||typeof Blob==='undefined')return;
   // one per core but one (the map and the UI keep theirs), up to 4: a
@@ -13413,10 +13415,10 @@ async function vaHiRun(W,job){
     }
     if(tb){W.sent.delete(key);W.sent.add(key);if(W.sent.size>20)W.sent.delete(W.sent.values().next().value);}
     const id=++vaHiSeq;
-    const cb=(px,err)=>{if(!px){W.sent.delete(key);if(err==='noframe')W.frames=W.frames.filter(t=>t!==tag);}job.res(px);};
+    const cb=(px,err)=>{if(px)vaHiErr.ok++;else{vaHiErr.n++;vaHiErr.last=String(err||'null').slice(0,60);}if(!px){W.sent.delete(key);if(err==='noframe')W.frames=W.frames.filter(t=>t!==tag);}job.res(px);};
     cb._w=W;vaHiCb[id]=cb;
     W.w.postMessage({t:'render',id,tag,q});
-  }catch(e){if(W)W.busy=false;job.res(null);vaHiPump();}
+  }catch(e){vaHiErr.n++;vaHiErr.last='run:'+String(e&&e.message||e).slice(0,55);if(W)W.busy=false;job.res(null);vaHiPump();}
 }
 function vaHiPump(){
   const ws=vaHiAlive();
@@ -18376,8 +18378,11 @@ function isoHiRender(){const V=_isoV;
     const f=edge?.72:1,ab=bq<2?Math.min(255,al+30):al;d[o]=c[0]*f;d[o+1]=c[1]*f;d[o+2]=c[2]*f;d[o+3]=(edge?Math.min(255,ab+40):ab)*fa;}
   g.putImageData(img,0,0);
   const bounds=L.latLngBounds(map.containerPointToLatLng([x0,y1]),map.containerPointToLatLng([x1,y0]));
-  if(!isoHi)isoHi=L.svgOverlay(isoHiCv,bounds,{opacity:raster.options.opacity,interactive:false,className:'raster-smooth'});
-  else isoHi.setBounds(bounds);
+  // tiles, like the coarse layer: a single canvas element stretched over the
+  // view was never drawn by Safari on iOS (the layer flashed while the slider
+  // moved -- the coarse tiles -- and was gone once this sharp one took over)
+  if(!isoHi)isoHi=new CvTiles(isoHiCv,bounds,{opacity:raster.options.opacity,className:'raster-smooth',bounds:undefined});
+  else isoHi.setSource(isoHiCv,bounds);
   isoHi.setOpacity(raster.options.opacity);if(!map.hasLayer(isoHi))isoHi.addTo(map);
   const e=isoHi.getElement();if(e)e.style.visibility='';
   const re=raster.getElement();if(re)re.style.visibility='hidden';}
@@ -18419,8 +18424,8 @@ function tempHiRender(){const V=_tmpV;
       const c=tempCol(t),o=(Y*w+X)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=205;}}
   g.putImageData(img,0,0);
   const bounds=L.latLngBounds(map.containerPointToLatLng([x0,y1]),map.containerPointToLatLng([x1,y0]));
-  if(!tempHi)tempHi=L.svgOverlay(tempHiCv,bounds,{opacity:raster.options.opacity,interactive:false,className:'raster-smooth'});
-  else tempHi.setBounds(bounds);
+  if(!tempHi)tempHi=new CvTiles(tempHiCv,bounds,{opacity:raster.options.opacity,className:'raster-smooth',bounds:undefined});
+  else tempHi.setSource(tempHiCv,bounds);
   tempHi.setOpacity(raster.options.opacity);if(!map.hasLayer(tempHi))tempHi.addTo(map);
   const e=tempHi.getElement();if(e)e.style.visibility='';
   const re=raster.getElement();if(re)re.style.visibility='hidden';}
@@ -18758,8 +18763,15 @@ function _renderRaster(){
     // the part of the window that is past: forced towards what the SLF / IMIS
     // stations measured (see nsForce); the forecast part stays the model's
     let F=null;try{F=nsForce(a,b);}catch(e){F=null;}
+    // and a little into the forecast: the ratio of the last 3 days, half of it
+    // in log space at first, fading over ~a day (the model's local bias --
+    // orography, a wet or dry valley -- tends to persist for a while)
+    let Fr=null;const n0=typeof nowIdx==='number'?nowIdx:b;try{if(b>n0)Fr=nsForce(Math.max(0,n0-72),n0);}catch(e){Fr=null;}
     for(let p=0;p<NP;p++){let v=R.su[p]*sc,h=null;
       if(F&&F.r[p]!==1){const vp=F.past[p];v=Math.max(0,v-vp+vp*F.r[p]);}
+      if(Fr&&Fr.r[p]!==1){const lr=Math.log(Fr.r[p]);let add=0;
+        for(let t=Math.max(a,n0);t<b&&t<n0+72;t++){const v0=SNOW[t*NP+p];if(v0)add+=v0*sc*(Math.exp(.5*lr*Math.exp(-(t-n0)/24))-1);}
+        v=Math.max(0,v+add);}
       try{if(va)h=hsvAt(p,b);}catch(e){}if(h==null&&hc)h=cum[cb+p];
       if(h!=null&&h===h&&v>h)v=Math.max(0,h);nv[p]=v;}
     _nsHid=_hid;setRasterIso(p=>{const v=nv[p];return _hid&&_hid(v)?null:v;},NS_ALPHA,NP>50000?2:3);}
@@ -18886,10 +18898,10 @@ function renderWind(){windArr.clearLayers();}
 // difference (~600 m) and fading out where no station is near -- and the past
 // part of each cell is scaled with it (x0.4 .. x2.5). The forecast part is
 // left as the model has it. Ratios in log space, so 2x and 0.5x weigh the same.
-let _nsF=null,_nsFK='';
+let _nsF=null,_nsFK='';const _nsFC=new Map();
 function nsForce(a0,b0){const tp=Math.min(b0,(typeof nowIdx==='number'?nowIdx:b0));
   if(tp-a0<3||!M.stations||!M.stations.length)return null;
-  const key=a0+'|'+tp+'|'+NP;if(_nsFK===key)return _nsF;_nsFK=key;_nsF=null;
+  const key=a0+'|'+tp+'|'+NP;if(_nsFK===key)return _nsF;if(_nsFC.has(key)){_nsFK=key;return _nsF=_nsFC.get(key);}_nsFK=key;_nsF=null;
   const st=[];
   for(const s of M.stations){if(!s.hs||s.lat==null)continue;let o=0,have=0;
     for(let t=a0+1;t<tp;t++){const h0=s.hs[t-1],h1=s.hs[t];if(h0!=null&&h1!=null){have++;if(h1-h0>0.5)o+=h1-h0;}}
@@ -18905,7 +18917,7 @@ function nsForce(a0,b0){const tp=Math.min(b0,(typeof nowIdx==='number'?nowIdx:b0
     for(const q of st){const dx=(q.lon-lo)*kx,dy=(q.lat-la)*ky,d2=dx*dx+dy*dy;if(d2>2500)continue;
       const dz=(q.z-z)/600,w=Math.exp(-d2/225-dz*dz);sw+=w;sl+=w*q.lr;}
     if(sw>1e-3){R[p]=Math.exp(sl/(sw+0.35));past[p]=nsAt(p,a0,tp);}}
-  return _nsF={r:R,past,n:st.length};}
+  _nsF={r:R,past,n:st.length};_nsFC.set(key,_nsF);if(_nsFC.size>4)_nsFC.delete(_nsFC.keys().next().value);return _nsF;}
 function newSnowInt(s){if(!s.hs)return null;let sum=0,have=false;for(let t=a+1;t<b;t++){const h0=s.hs[t-1],h1=s.hs[t];if(h0!=null&&h1!=null){if(h1-h0>0.5)sum+=h1-h0;have=true;}}return have?sum:null;}
 // Detail tiers by zoom: 0 = tiny dot, 1 = simple value pill, 2 = full multi-value card
 function detailTier(){const z=map.getZoom();if(z<9.4)return 0;if(z<11.2||isMobile)return 1;return 2;}
@@ -21314,7 +21326,7 @@ function pkColOf(v){const grey=[226,231,238];if(!v||!(v.k>0))return grey;
 async function pkDayColors(i){const g=_pkGeo;if(!g)return null;const dt=simDayTags(),x=dt[Math.min(i,dt.length-1)];
   const tag=x&&x.tag||simVaReady();if(!tag)return null;const ck=g.key+'|'+tag;if(_pkCol.has(ck))return _pkCol.get(ck);
   const f=await vaPkFrame(tag);if(!f)return null;vaEng.setFrame(f.vals,f.ok);
-  const C=new Uint8Array(g.N*3),cnt={};
+  const C=new Uint8Array(g.N*3),cnt={};let C0=null;
   for(let q=0;q<g.N;q++){if(!(g.Z[q]>0))continue;let v=null;try{v=simVa(g.LAT[q],g.LNG[q],g.Z[q],g.S[q],g.A[q]);}catch(e){}
     const c=pkColOf(v);C[q*3]=c[0];C[q*3+1]=c[1];C[q*3+2]=c[2];const k=v&&v.k>0?(SIM_PW_K.includes(v.k)?'P':v.k):0;cnt[k]=(cnt[k]||0)+1;}
   try{simVaReady();}catch(e){}
@@ -21330,8 +21342,8 @@ async function pkDayColors(i){const g=_pkGeo;if(!g)return null;const dt=simDayTa
         for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=n||Y>=n)continue;const o=Y*n+X;if(!ok(o))continue;
           r+=A[o*3];gg+=A[o*3+1];bb+=A[o*3+2];w++;}
         B[q*3]=r/w;B[q*3+1]=gg/w;B[q*3+2]=bb/w;}A=B;}
-    C.set(A);}
-  const res={C,cnt};_pkCol.set(ck,res);if(_pkCol.size>24)_pkCol.delete(_pkCol.keys().next().value);return res;}
+    C0=new Uint8Array(C);C.set(A);}
+  const res={C,cnt,C0};_pkCol.set(ck,res);if(_pkCol.size>24)_pkCol.delete(_pkCol.keys().next().value);return res;}
 let _pkRetry=0;
 async function peakDay(i){_pkDay=i;const my=++_pkBusy;
   try{const G=await pkGeom(_pk);if(my!==_pkBusy)return;
@@ -21339,6 +21351,27 @@ async function peakDay(i){_pkDay=i;const my=++_pkBusy;
     else{_pkRetry=0;const r=await pkDayColors(i);if(my!==_pkBusy)return;_pkCur=r;}}catch(e){}
   peakBoot();}
 function peakBoot(){const cv=document.getElementById('lgMtn');if(cv&&!cv._pk&&cv.clientWidth)peakRender(cv);}
+// the low-poly mesh of a peak (cached per terrain and day colours)
+function pkLowPoly(G,cur){if(cur._lp&&cur._lp.g===G)return cur._lp;
+  const n=G.n,k=3,m=Math.floor((n-1)/k),n2=m+1,X=new Float32Array(n2*n2),Y=new Float32Array(n2*n2),Z=new Float32Array(n2*n2);
+  for(let j=0;j<n2;j++)for(let i=0;i<n2;i++){const q=(j*k)*n+i*k,o=j*n2+i;X[o]=G.X[q];Y[o]=G.Y[q];
+    let su=0,w=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=j*k+dy,xx=i*k+dx;if(yy<0||xx<0||yy>=n||xx>=n)continue;const z=G.Z[yy*n+xx];if(z>0){const ww=dx||dy?1:2;su+=z*ww;w+=ww;}}
+    Z[o]=w?su/w:0;}
+  const T=[],R=Math.max(...Array.from(X).map(Math.abs))*.98,C=cur.C0||cur.C;
+  // towards the rim the terrain sinks to the base: a mountain standing on its
+  // disc instead of a cut-out block (the middle keeps its real faces)
+  for(let o=0;o<n2*n2;o++){if(!(Z[o]>0))continue;const r=Math.hypot(X[o],Y[o])/R,u=Math.max(0,Math.min(1,(r-.5)/.5)),f=1-.88*u*u*(3-2*u);
+    Z[o]=G.zmin+(Z[o]-G.zmin)*f;}
+  // the snow type most cells of a block have
+  const maj=(i,j,tri)=>{const t=new Map();let best=null,bc=0;
+    for(let dy=0;dy<=k;dy++)for(let dx=0;dx<=k;dx++){if(tri===0?dx<dy:dx>dy)continue;const yy=j*k+dy,xx=i*k+dx;if(yy>=n||xx>=n)continue;const q=yy*n+xx;if(!(G.Z[q]>0))continue;
+      const key=(C[q*3]<<16)|(C[q*3+1]<<8)|C[q*3+2],v=(t.get(key)||0)+1;t.set(key,v);if(v>bc){bc=v;best=[C[q*3],C[q*3+1],C[q*3+2]];}}
+    return best||[200,206,214];};
+  for(let j=0;j<m;j++)for(let i=0;i<m;i++){const a=j*n2+i,b=a+1,c=a+n2+1,d=a+n2;
+    if(!(Z[a]>0&&Z[b]>0&&Z[c]>0&&Z[d]>0))continue;
+    const mx=(X[a]+X[c])/2,my=(Y[a]+Y[c])/2;if(Math.hypot(mx,my)>R)continue;      // cut round
+    T.push({v:[a,b,c],c:maj(i,j,0)});T.push({v:[a,c,d],c:maj(i,j,1)});}
+  return cur._lp={g:G,X,Y,Z,T};}
 function peakRender(cv){if(cv._pk)cancelAnimationFrame(cv._pk.raf);const st={yaw:2.4,drag:false,raf:0,last:0};cv._pk=st;
   const dpr=Math.min(3,window.devicePixelRatio||1),W0=cv.clientWidth||320,H0=cv.clientHeight||260;cv.width=W0*dpr;cv.height=H0*dpr;
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
@@ -21354,19 +21387,23 @@ function peakRender(cv){if(cv._pk)cancelAnimationFrame(cv._pk.raf);const st={yaw
     const CMP=[['N',0],['O',90],['S',180],['W',270]].map(c=>{const a=c[1]*Math.PI/180,x=R*1.0*Math.sin(a),y=R*1.0*Math.cos(a),X=x*cyw-y*syw,Y=x*syw+y*cyw;return [c[0],cx+X*sc,cy-Y*sp*sc,Y];});
     g.textAlign='center';g.font='800 12.5px '+ff;g.fillStyle='rgba(70,84,106,.42)';CMP.forEach(c=>{if(c[3]>0)g.fillText(c[0],c[1],c[2]+4.5);});
     g.fillStyle='rgba(20,32,46,.07)';g.beginPath();g.ellipse(cx,cy,R*.9*sc,R*.9*sc*sp,0,0,Math.PI*2);g.fill();
-    const F=[],C=_pkCur.C;
-    for(let jy=0;jy<n-1;jy++)for(let ix=0;ix<n-1;ix++){const a=jy*n+ix,b=a+1,c=a+n+1,d=a+n;
-      if(!(G.Z[a]>0&&G.Z[b]>0&&G.Z[c]>0&&G.Z[d]>0))continue;
-      const ux=G.X[c]-G.X[a],uy=G.Y[c]-G.Y[a],uz=(G.Z[c]-G.Z[a])*EX,vx=G.X[b]-G.X[d],vy=G.Y[b]-G.Y[d],vz=(G.Z[b]-G.Z[d])*EX;
+    // Abstract, but the real mountain: the terrain of the chosen peak on a
+    // coarse grid (every 3rd point, heights smoothed), cut round, drawn as flat
+    // facets. Each facet takes the snow type most of the model cells under it
+    // have -- so the slopes are the peak's real faces (aspect, steepness,
+    // height), not made-up sectors, and the colours stay readable.
+    const LP=pkLowPoly(G,_pkCur);
+    const F=[];
+    for(const t of LP.T){const [a,b,c]=t.v;
+      const ux=LP.X[b]-LP.X[a],uy=LP.Y[b]-LP.Y[a],uz=(LP.Z[b]-LP.Z[a])*EX,vx=LP.X[c]-LP.X[a],vy=LP.Y[c]-LP.Y[a],vz=(LP.Z[c]-LP.Z[a])*EX;
       let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nz<0){nx=-nx;ny=-ny;nz=-nz;}const nl=Math.hypot(nx,ny,nz)||1;
-      // light fixed to the viewer: rotate the normal with the patch
-      const rx=nx*cyw-ny*syw,ry=nx*syw+ny*cyw,sh=.6+.45*Math.max(0,(rx*L0[0]+ry*L0[1]+nz*L0[2])/nl/Ln);
-      F.push([a,b,c,d,(P[a*3+2]+P[b*3+2]+P[c*3+2]+P[d*3+2])/4,sh]);}
-    F.sort((x,y)=>y[4]-x[4]);
-    for(const f of F){let r=0,gg=0,bb=0;for(let k=0;k<4;k++){const q=f[k];r+=C[q*3];gg+=C[q*3+1];bb+=C[q*3+2];}
-      const sh=f[5]/4,col='rgb('+Math.min(255,r*sh|0)+','+Math.min(255,gg*sh|0)+','+Math.min(255,bb*sh|0)+')';
-      g.beginPath();g.moveTo(P[f[0]*3],P[f[0]*3+1]);for(let k=1;k<4;k++)g.lineTo(P[f[k]*3],P[f[k]*3+1]);g.closePath();
-      g.fillStyle=col;g.fill();g.strokeStyle=col;g.lineWidth=.6;g.stroke();}
+      const rx=nx*cyw-ny*syw,ry=nx*syw+ny*cyw,sh=.62+.48*Math.max(0,(rx*L0[0]+ry*L0[1]+nz*L0[2])/nl/Ln);
+      const pr=k=>{const x=LP.X[k],y=LP.Y[k],z=((LP.Z[k]||G.zmin)-G.zmin)*EX,X=x*cyw-y*syw,Y=x*syw+y*cyw;return [cx+X*sc,cy-(z*cp+Y*sp)*sc,Y*cp-z*sp];};
+      const A=pr(a),B=pr(b),Cc=pr(c);F.push([A,B,Cc,(A[2]+B[2]+Cc[2])/3,sh,t.c]);}
+    F.sort((x,y)=>y[3]-x[3]);
+    for(const f of F){const c=f[5],sh=f[4],col='rgb('+Math.min(255,c[0]*sh|0)+','+Math.min(255,c[1]*sh|0)+','+Math.min(255,c[2]*sh|0)+')';
+      g.beginPath();g.moveTo(f[0][0],f[0][1]);g.lineTo(f[1][0],f[1][1]);g.lineTo(f[2][0],f[2][1]);g.closePath();
+      g.fillStyle=col;g.fill();g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=.5;g.stroke();}
     // the summit: marker and name
     const t=G.top,tx=P[t*3],ty=P[t*3+1];g.fillStyle='#15202E';g.beginPath();g.moveTo(tx,ty-3);g.lineTo(tx-5,ty-11);g.lineTo(tx+5,ty-11);g.closePath();g.fill();
     g.font='750 11.5px '+ff;g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.95)';const lab=Math.round(G.zmax)+' m';
@@ -23374,7 +23411,7 @@ const AN=(function(){
   function tick(){if(document.hidden)return;const now=Date.now(),s=screen();
     if(s!==st.scr){if(st.scr)push('time',null,{ms:now-st.scrT,screen:st.scr});st.scr=s;st.scrT=now;push('screen',s);}
     let l=null;try{l=typeof simLayerId==='function'?simLayerId():null;}catch(e){}
-    if(l&&l!==st.lay){st.lay=l;push('layer',l);setTimeout(()=>diag('layer:'+l),3500);}}
+    if(l&&l!==st.lay){st.lay=l;push('layer',l);setTimeout(()=>diag('layer:'+l),3500);setTimeout(()=>{diag('layer12:'+l);flush();},12000);}}
   // what the map layer looks like on this device (to find device-only problems)
   function diag(tag){if(off()||st.diagDone[tag])return;st.diagDone[tag]=1;
     try{const m={tag},el=raster&&raster.getElement&&raster.getElement();
@@ -23388,7 +23425,16 @@ const AN=(function(){
       let big=0;document.querySelectorAll('canvas').forEach(c=>big+=c.width*c.height);m.canvasMPx=+(big/1e6).toFixed(1);
       m.dpr=window.devicePixelRatio||1;m.vw=innerWidth+'x'+innerHeight;m.ua=cut(navigator.userAgent,120);
       m.simple=document.body.classList.contains('ui-simple');m.dc=!!window.DecompressionStream;m.osc=typeof OffscreenCanvas!=='undefined';
+      // the device-rendered tiles (Dichte, Pulverqualität ...): there, painted, visible?
+      try{if(typeof vaHi!=='undefined'&&vaHi){const c=vaHi.getContainer&&vaHi.getContainer(),T=vaHi._tiles||{};let n=0,full=0;
+          for(const k in T){const el=T[k].el;if(!el||!el.getContext)continue;n++;if(n>6)continue;try{const d=el.getContext('2d').getImageData(0,0,el.width,el.height).data;for(let i=3;i<d.length;i+=4*97)if(d[i]){full++;break;}}catch(e){}}
+          m.hi={on:map.hasLayer(vaHi),inGrp:!!(vaGrp&&vaGrp.hasLayer(vaHi)),op:vaHi.options.opacity,mz:vaHi.options.minZoom,tiles:n,painted:full,
+            cOp:c?getComputedStyle(c).opacity:null,cDisp:c?getComputedStyle(c).display:null,ready:typeof vaHiReady!=='undefined'?vaHiReady:null,
+            act:vaHiActive(),cov:vaHiCovers(),tag:vaHiTag,pk:!!vaPk,ws:vaHiAlive().length,q:vaHiQ.length,err:vaHiErr};}
+        m.ov=typeof vaOv!=='undefined'&&vaOv?{op:vaOv.options.opacity,on:map.hasLayer(vaOv)}:null;m.ovOn=!!ovOn.variantA;
+        m.iso=typeof isoHi!=='undefined'&&isoHi?{on:map.hasLayer(isoHi),vis:isoHi.getElement()&&isoHi.getElement().style.visibility}:null;}catch(e){m.hiErr=cut(e.message,40);}
       try{m.vaTiles=!!vaTilesActive();m.vaDead=!!vaTilesDead;m.vaOk=typeof vaSrvOk!=='undefined'?vaSrvOk:null;m.vaErr=typeof vaSrvErr!=='undefined'?vaSrvErr:null;}catch(e){}
+      if(JSON.stringify(m).length>1700)delete m.ua;if(JSON.stringify(m).length>1800){delete m.hi;delete m.iso;}
       push('diag',tag,{meta:m});}catch(e){push('error','diag:'+cut(e.message,60));}}
   function start(){if(off())return;st.fgT=Date.now();st.scrT=st.fgT;
     push('session_start',null,{meta:{simple:document.body.classList.contains('ui-simple'),lang:typeof LANG!=='undefined'?LANG:null,vw:innerWidth+'x'+innerHeight,dpr:window.devicePixelRatio||1}});
