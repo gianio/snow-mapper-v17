@@ -29983,7 +29983,7 @@ const CD_PCAT={powder:['Pulver','#4A90D9'],crust:['Kruste','#C4486C'],wet:['nass
 function cdProfRows(){const V=vaMan&&vaMan.validation;return ((V&&V.slf_profile_rows)||[]).slice().sort((a,b)=>String(b.t).localeCompare(String(a.t)));}
 function cdProfHTML(){const V=vaMan&&vaMan.validation,S=V&&V.slf_profiles,R=cdProfRows();
   if(!vaMan)return '<p class="cd-empty">Das Schneedeckenmodell lädt …</p>';
-  if(!S||!S.profiles)return '<p class="cd-empty">Noch keine SLF-Schneeprofile im Modellzeitraum verglichen – das passiert in jedem Modelllauf (einmal täglich).</p>';
+  if(!S||!S.profiles)return '<p class="cd-empty">Noch keine SLF-Schneeprofile im Modellzeitraum verglichen – das passiert in jedem Modelllauf (zweimal täglich).</p>';
   const pc=x=>x==null?'–':Math.round(x*100)+' %',tone=x=>x==null?'':x>=.75?'g':x>=.55?'m':'b',hs=(S.hs_flat&&S.hs_flat.n)?S.hs_flat:(S.hs||{}),pw=S.powder_cm||{};
   const kpi='<div class="cd-kpis">'
     +'<div class="cd-kpi '+tone(S.hit)+'"><span>Schneeart getroffen</span><b>'+pc(S.hit)+'</b><em>'+S.profiles+' Profil'+(S.profiles>1?'e':'')+'</em></div>'
