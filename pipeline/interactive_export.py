@@ -18755,7 +18755,11 @@ function _renderRaster(){
     // new snow shown is capped at the snow height at the end of the window.
     let va=false;try{va=!!(typeof hsvWant==='function'&&HS0&&hsvWant(b));}catch(e){}
     const cb=b*NP,hc=typeof cum!=='undefined'&&cum&&cum.length>=cb+NP;
+    // the part of the window that is past: forced towards what the SLF / IMIS
+    // stations measured (see nsForce); the forecast part stays the model's
+    let F=null;try{F=nsForce(a,b);}catch(e){F=null;}
     for(let p=0;p<NP;p++){let v=R.su[p]*sc,h=null;
+      if(F&&F.r[p]!==1){const vp=F.past[p];v=Math.max(0,v-vp+vp*F.r[p]);}
       try{if(va)h=hsvAt(p,b);}catch(e){}if(h==null&&hc)h=cum[cb+p];
       if(h!=null&&h===h&&v>h)v=Math.max(0,h);nv[p]=v;}
     _nsHid=_hid;setRasterIso(p=>{const v=nv[p];return _hid&&_hid(v)?null:v;},NS_ALPHA,NP>50000?2:3);}
@@ -18874,6 +18878,34 @@ function windStat(k){let mn=1e9,mx=-1e9,su=0,c=0,ss=0,sc=0;
     mn=Math.min(mn,v);mx=Math.max(mx,v);su+=v;c++;ss+=Math.sin(dd);sc+=Math.cos(dd);}
   return{v:(stat=="max"?mx:stat=="min"?mn:su/Math.max(1,c)),dir:(Math.atan2(ss,sc)*180/Math.PI+360)%360};}
 function renderWind(){windArr.clearLayers();}
+// ── Neuschnee an die Messungen angleichen ──────────────────────────────────
+// For the hours of the window that are past, every IMIS / SLF snow station
+// says how much new snow really came (the sum of its hourly snow-height gains,
+// as newSnowInt). The ratio measured : model at the station's own height is
+// spread to the cells around it -- weighted by distance (~15 km) and height
+// difference (~600 m) and fading out where no station is near -- and the past
+// part of each cell is scaled with it (x0.4 .. x2.5). The forecast part is
+// left as the model has it. Ratios in log space, so 2x and 0.5x weigh the same.
+let _nsF=null,_nsFK='';
+function nsForce(a0,b0){const tp=Math.min(b0,(typeof nowIdx==='number'?nowIdx:b0));
+  if(tp-a0<3||!M.stations||!M.stations.length)return null;
+  const key=a0+'|'+tp+'|'+NP;if(_nsFK===key)return _nsF;_nsFK=key;_nsF=null;
+  const st=[];
+  for(const s of M.stations){if(!s.hs||s.lat==null)continue;let o=0,have=0;
+    for(let t=a0+1;t<tp;t++){const h0=s.hs[t-1],h1=s.hs[t];if(h0!=null&&h1!=null){have++;if(h1-h0>0.5)o+=h1-h0;}}
+    if(have<(tp-a0)*0.6)continue;const p=tourCell(s.lat,s.lon);if(p<0)continue;
+    let m=0;try{m=nsAtHeight(p,nsAt(p,a0,tp),(s.elev||0)-melevv(p));}catch(e){continue;}
+    if(o<2&&m<2)continue;                           // no snow on either side: nothing to learn
+    const r=Math.max(0.4,Math.min(2.5,(o+3)/(m+3)));
+    st.push({lat:s.lat,lon:s.lon,z:s.elev||0,lr:Math.log(r)});}
+  if(!st.length)return null;
+  const R=new Float32Array(NP).fill(1),past=new Float32Array(NP),kx=Math.cos(46.8*Math.PI/180)*111,ky=111;
+  for(let p=0;p<NP;p++){const y=(p/W)|0,x=p%W,la=laMax-(laMax-laMin)*y/Math.max(1,H-1),lo=loMin+(loMax-loMin)*x/Math.max(1,W-1);
+    let z=0;try{z=melevv(p);}catch(e){}let sw=0,sl=0;
+    for(const q of st){const dx=(q.lon-lo)*kx,dy=(q.lat-la)*ky,d2=dx*dx+dy*dy;if(d2>2500)continue;
+      const dz=(q.z-z)/600,w=Math.exp(-d2/225-dz*dz);sw+=w;sl+=w*q.lr;}
+    if(sw>1e-3){R[p]=Math.exp(sl/(sw+0.35));past[p]=nsAt(p,a0,tp);}}
+  return _nsF={r:R,past,n:st.length};}
 function newSnowInt(s){if(!s.hs)return null;let sum=0,have=false;for(let t=a+1;t<b;t++){const h0=s.hs[t-1],h1=s.hs[t];if(h0!=null&&h1!=null){if(h1-h0>0.5)sum+=h1-h0;have=true;}}return have?sum:null;}
 // Detail tiers by zoom: 0 = tiny dot, 1 = simple value pill, 2 = full multi-value card
 function detailTier(){const z=map.getZoom();if(z<9.4)return 0;if(z<11.2||isMobile)return 1;return 2;}
