@@ -15,16 +15,17 @@
 #             pass; the deploy picks the newest one, so a bad cycle simply
 #             leaves the previous good one online.
 name: Variant A live
-# a cycle meant as the one a day -- GitHub's cron or the Cloudflare
+# a cycle meant as one of the two a day -- GitHub's cron or the Cloudflare
 # cron (input "cron") -- carries this title; the guard looks for it
 run-name: ${{ (github.event_name == 'schedule' || inputs.cron) && 'Variant A live · scheduled' || 'Variant A live' }}
 
 on:
   schedule:
-    # Once a day, 03:00 UTC (04:00 Swiss winter time, 05:00 in summer; cron has
-    # no time zone): on the 00 UTC ICON run, ready before the skiers are up.
+    # Twice a day: 03:00 UTC on the 00 UTC ICON run (ready before the skiers
+    # are up, 04:00 Swiss winter time) and 15:00 UTC on the 12 UTC run (16:00,
+    # for the evening and the next day). cron has no time zone.
     # Keep in step with tiles/worker/wrangler.toml.
-    - cron: "0 3 * * *"
+    - cron: "0 3,15 * * *"
   workflow_dispatch:
     inputs:
       limit:

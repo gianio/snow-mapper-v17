@@ -18,7 +18,7 @@ Examples
     python run_variant_a.py --date 2026-04-01 --points-csv <points.csv> --runs-dir <dir>
 """
 from __future__ import annotations
-import argparse, csv
+import argparse, csv, os
 from datetime import datetime, timedelta
 
 from variant_a import config, subregions, select_points, forcing, snowpack_runner
@@ -525,8 +525,15 @@ def _main_matrix(args, grid, win, _t, _t0, _time):
             stations = imis.fetch()
             rows, summary = imis.compare(stations, wps, runs, results, layer_ts, METS,
                                          collect=collected)
-            if args.live:
+            # The factor learns once a day (the morning cycle): the gains it
+            # learns from are daily sums, so a second cycle the same day would
+            # learn the same snowfall twice. LEARN=1 / 0 forces it.
+            _learn = os.environ.get("VA_LEARN")
+            _learn = (_learn == "1") if _learn in ("0", "1") else datetime.utcnow().hour < 14
+            if args.live and _learn:
                 new_factors = imis.update_factors(rows, factors)
+            elif args.live:
+                print("IMIS: factors kept (learnt in the morning cycle only)")
             print(f"IMIS: {summary}")
         except Exception as e:
             print(f"IMIS unavailable: {type(e).__name__}: {e}")
