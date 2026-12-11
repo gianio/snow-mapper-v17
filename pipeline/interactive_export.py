@@ -7882,7 +7882,7 @@ body.desk #toastWrap{bottom:24px!important;left:auto!important;right:24px!import
 /* tour profile labels */
 .tour-prof .tp-cm{font:700 11px var(--font);fill:var(--md-on-surface)}
 /* «Keine Ebene» */
-body.ly-none :is(.raster-smooth,.va-hi,.ly-data,.ns-lab){display:none!important}
+body.ly-none :is(.raster-smooth,.va-hi,.va-srv,.va-ovt,.ly-data,.ns-lab,.ns-edge,.ink-tiles){display:none!important}
 body.ly-none :is(#miniLegend,#thrFloat){display:none!important}
 .ly-none-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 14px;padding:0 14px;border:1px solid var(--md-outline-var);
   border-radius:var(--md-shape-full);background:transparent;color:var(--md-on-surface-var);font:600 14px/1 var(--font);cursor:pointer}
@@ -11896,28 +11896,53 @@ const reliefBase=L.tileLayer(swissTile('ch.swisstopo.swissalti3d-reliefschattier
   {maxZoom:17,crossOrigin:true,keepBuffer:KB_,updateWhenZooming:false,zIndex:0,className:'relief-base'}).addTo(map);
 try{base.setZIndex(1);}catch(e){}
 const _ramp=(z,z0,z1)=>Math.max(0,Math.min(1,(z-z0)/(z1-z0)));
+// ── The map ON the data layer (like WhiteRisk) ───────────────────────────────
+// With a layer on, the national map in grey lies ABOVE the colours: names,
+// roads, rock and contour lines stay readable on the layer, so a place is
+// easy to find. Each grey tile becomes black ink whose transparency is its
+// brightness (white = clear) -- the same as «multiply», without a blend mode
+// on the whole page. The colour map underneath goes away meanwhile.
+// «Nur Karte» (no layer): the full colour map, from zoom 16 the 1:10'000.
+map.createPane('inkPane');
+map.getPane('inkPane').style.zIndex=450;              // above the layers, below names and markers
+map.getPane('inkPane').style.pointerEvents='none';
+const InkLayer=L.TileLayer.extend({createTile(co,done){const t=document.createElement('canvas');t.width=t.height=256;
+  const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{try{const g=t.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,256,256);
+      const d=g.getImageData(0,0,256,256),q=d.data;
+      for(let i=0;i<q.length;i+=4){const v=q[i]*.3+q[i+1]*.59+q[i+2]*.11;q[i]=q[i+1]=q[i+2]=0;q[i+3]=255-v;}
+      g.putImageData(d,0,0);}catch(e){}done(null,t);};
+  im.onerror=e=>done(e,t);im.src=this.getTileUrl(co);return t;}});
+const inkMap=new InkLayer(swissTile('ch.swisstopo.pixelkarte-grau'),{pane:'inkPane',maxZoom:19,maxNativeZoom:19,
+  keepBuffer:KB_,updateWhenZooming:false,className:'ink-tiles',opacity:0});
+const lk10=L.tileLayer(swissTile('ch.swisstopo.landeskarte-farbe-10','png'),{minZoom:16,maxZoom:19,maxNativeZoom:19,
+  crossOrigin:true,keepBuffer:KB_,updateWhenZooming:false,zIndex:2,className:'lk10-tiles'});
+function _lyShow(l,on){try{if(on&&!map.hasLayer(l))l.addTo(map);else if(!on&&map.hasLayer(l))map.removeLayer(l);}catch(e){}}
 function updateBaseFade(force){
   const t=baseFadeT(),z=map.getZoom();
   // widest view: mostly the abstract country shape and relief; the map
   // comes in as you zoom
   // (more abstract than before: the map only from zoom 9.2, fully at 11.5;
   // the relief soft far out, the snow layers softened into areas)
-  const op=0.94*_ramp(z,9.2,11.5);
-  base.setOpacity(op);
-  try{osmTopo.setOpacity(op);}catch(e){}
   // far out: whiter and plainer, the relief only a hint; it firms up towards zoom 9
   // (relative to the start view, which depends on the screen)
   const zs=window._zStart||7.6,far=1-_ramp(z,zs+.1,zs+1.5);document.documentElement.style.setProperty('--far',far.toFixed(3));
-  try{reliefBase.setOpacity((0.3+0.62*(1-far))*(1-_ramp(z,Math.max(9.2,zs+1.6),13)));}catch(e){}
+  const none=document.body.classList.contains('ly-none');
+  // layer on: the grey map as ink on top, the colour map gone; no layer: the colour map
+  const op=none?_ramp(z,zs+.3,zs+1.3):0,ink=none?0:.25+.75*_ramp(z,zs+.15,zs+1.2);
+  base.setOpacity(op);_lyShow(base,op>0);_lyShow(lk10,none);
+  try{inkMap.setOpacity(ink);}catch(e){}_lyShow(inkMap,ink>0);
+  try{osmTopo.setOpacity(none?op:.9*_ramp(z,zs+.15,zs+1.2));}catch(e){}
+  try{reliefBase.setOpacity((0.3+0.62*(1-far))*(1-_ramp(z,Math.max(9.2,zs+1.6),13))*(none?1:1-.85*_ramp(z,zs+.15,zs+1.2)));}catch(e){}
   try{simPlaceLabels();}catch(e){}
-  document.documentElement.style.setProperty('--base-gray',(1-_ramp(z,11.6,13)).toFixed(3));
+  document.documentElement.style.setProperty('--base-gray',none?'0':(1-_ramp(z,11.6,13)).toFixed(3));
   if(!force&&Math.abs(op-_lastFadeOp)<_FADE_EPS)return;
   // Coalesce to one restyle per frame even if several zoom events land.
   if(_fadeRaf)return;
   _fadeRaf=requestAnimationFrame(function(){
     _fadeRaf=0;
     const t2=baseFadeT();
-    const op2=0.94*_ramp(map.getZoom(),9.2,11.5);
+    const op2=document.body.classList.contains('ly-none')?_ramp(map.getZoom(),(window._zStart||7.6)+.3,(window._zStart||7.6)+1.3):.94*_ramp(map.getZoom(),9.2,11.5);
     _lastFadeOp=op2;
     _applyVectorFade(op2,t2);
   });
@@ -17219,7 +17244,39 @@ const aspectGrid=new AspectGrid({opacity:.78,tileSize:256});
 const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
 // The canvas itself is the overlay element (Leaflet's element overlay):
 // a redraw is putImageData, with no PNG encode + decode per timeline step.
-let raster=L.svgOverlay(cv,[[laMin,loMin],[laMax,loMax]],{opacity:.94,className:'raster-smooth',interactive:false}).addTo(map);
+// A canvas shown through 256-px tiles instead of ONE element stretched over
+// the map. Zoomed in, the stretched element became tens of thousands of
+// pixels wide (Switzerland at zoom 12: 13'500 CSS px, x3 on an iPhone) --
+// Safari on iOS then drew the layer very late or not at all (the empty
+// «Neuschnee» on the phone). Each tile copies its part of the canvas, so
+// nothing on screen is ever bigger than a tile. A change to the canvas only
+// repaints the tiles that are there (refresh).
+const CvTiles=L.GridLayer.extend({
+  initialize(src,bounds,opts){this._src=src;this._bnds=L.latLngBounds(bounds);
+    L.GridLayer.prototype.initialize.call(this,Object.assign({tileSize:256,pane:'overlayPane',updateWhenZooming:false,keepBuffer:KB_,bounds:this._bnds},opts||{}));},
+  getElement(){return this._container||null;},
+  getBounds(){return this._bnds;},
+  setSource(src,bounds){this._src=src;if(bounds){this._bnds=L.latLngBounds(bounds);this.options.bounds=this._bnds;}this.refresh();return this;},
+  createTile(co){const t=document.createElement('canvas'),S=Math.round(256*Math.min(2,window.devicePixelRatio||1));t.width=t.height=S;this._paint(t,co);return t;},
+  _paint(t,co){const g=t.getContext('2d'),S=t.width,src=this._src;g.clearRect(0,0,S,S);
+    const sw=src&&src.width,sh=src&&src.height;if(!sw||!sh||!this._map)return;
+    const p0=this._map.project(this._bnds.getNorthWest(),co.z),p1=this._map.project(this._bnds.getSouthEast(),co.z);
+    const kx=sw/(p1.x-p0.x),ky=sh/(p1.y-p0.y),tx=co.x*256,ty=co.y*256;
+    // a source pixel of margin, so the smoothing does not leave seams at tile edges
+    const x0=Math.max(0,Math.floor((tx-p0.x)*kx)-1),y0=Math.max(0,Math.floor((ty-p0.y)*ky)-1),
+          x1=Math.min(sw,Math.ceil((tx+256-p0.x)*kx)+1),y1=Math.min(sh,Math.ceil((ty+256-p0.y)*ky)+1);
+    if(x1<=x0||y1<=y0)return;const f=S/256;
+    g.imageSmoothingEnabled=this.options.smooth!==false;
+    try{g.drawImage(src,x0,y0,x1-x0,y1-y0,(p0.x+x0/kx-tx)*f,(p0.y+y0/ky-ty)*f,(x1-x0)/kx*f,(y1-y0)/ky*f);}catch(e){}},
+  refresh(){if(!this._map)return;for(const k in this._tiles){const t=this._tiles[k];if(t&&t.el)this._paint(t.el,t.coords);}}
+});
+{const _uo=L.ImageOverlay.prototype._updateOpacity;L.ImageOverlay.prototype._updateOpacity=function(){_uo.call(this);
+  try{if(this._image)this._image.style.display=this.options.opacity>0?'':'none';}catch(e){}};}
+let raster=new CvTiles(cv,[[laMin,loMin],[laMax,loMax]],{opacity:.94,className:'raster-smooth'}).addTo(map);
+// every write into the canvas repaints the tiles once (next frame)
+let _rasterRaf=0;
+{const _pid=cx.putImageData.bind(cx);cx.putImageData=function(){_pid.apply(null,arguments);
+  if(!_rasterRaf)_rasterRaf=requestAnimationFrame(()=>{_rasterRaf=0;try{raster.refresh();}catch(e){}});};}
 const rcv=document.createElement('canvas');rcv.width=RW;rcv.height=RH;const rcx=rcv.getContext('2d');
 let radOverlay=L.imageOverlay(rcv.toDataURL(),[[RbS,RlW],[RbN,RlE]],{opacity:.9,className:'ly-data'});
 const rad2cube=new Int32Array(RNP);
@@ -18450,8 +18507,8 @@ function alpsRender(){
     const f=edge?.8:1,al=bq<2?Math.min(255,NS_ALPHA+30):NS_ALPHA;d[o]=c[0]*f;d[o+1]=c[1]*f;d[o+2]=c[2]*f;d[o+3]=(edge?Math.min(255,al+30):al)*FA[q];}
   g.putImageData(img,0,0);
   alpsRender._V=V;
-  const url=alpsCv.toDataURL('image/png'),bb=[[B[0],B[1]],[B[2],B[3]]];
-  if(!alpsOv)alpsOv=L.imageOverlay(url,bb,{opacity:.94*layerOpacityMul(),className:'raster-smooth',interactive:false});else{alpsOv.setUrl(url);alpsOv.setOpacity(.94*layerOpacityMul());}
+  const bb=[[B[0],B[1]],[B[2],B[3]]];
+  if(!alpsOv)alpsOv=new CvTiles(alpsCv,bb,{opacity:.94*layerOpacityMul(),className:'raster-smooth'});else{alpsOv.setSource(alpsCv,bb);alpsOv.setOpacity(.94*layerOpacityMul());}
   if(!map.hasLayer(alpsOv))alpsOv.addTo(map);
 }
 function renderRaster(){_renderRaster();try{ptChipRefresh();}catch(e){}try{if(ovOn.uncert)uncRefreshSoon();}catch(e){}try{alpsRender();}catch(e){}try{if(ovOn.snowline)snowlineRefresh();}catch(e){}try{nsLabRefresh();}catch(e){}}
@@ -19857,7 +19914,7 @@ function lyExtraRow(k,label,on,ic,act){
 let _lyNone=false;try{_lyNone=localStorage.getItem('ssm_lynone')==='1';}catch(e){}
 function lyNoneOn(){return _lyNone;}
 function lyNoneSet(v){_lyNone=!!v;try{if(typeof is3d!=='undefined'&&is3d){close3D._picked=!_lyNone;upd3dSoon();}}catch(e){}try{localStorage.setItem('ssm_lynone',_lyNone?'1':'0');}catch(e){}
-  document.body.classList.toggle('ly-none',_lyNone);try{lyRender();}catch(e){}try{haptic(3);}catch(e){}}
+  document.body.classList.toggle('ly-none',_lyNone);try{lyRender();}catch(e){}try{haptic(3);}catch(e){}try{updateBaseFade(true);}catch(e){}try{simChipsRender();}catch(e){}}
 try{if(_lyNone)document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('ly-none'));document.body&&_lyNone&&document.body.classList.add('ly-none');}catch(e){}
 // a second tap on the chosen layer switches it off (only the map stays)
 function lyPick(n){const t=lyLayers()[n];if(!t)return;
@@ -20551,11 +20608,14 @@ function simGo(t){simExtras(false);
   try{navGo(t);}catch(e){}}
 function simLayerId(){try{const it=groupItems(curTopic)[curItem];return it&&it.id;}catch(e){return null;}}
 function simLayer(id){
+  if(id==='none'){try{lyNoneSet(true);}catch(e){}simChipsRender();return;}
+  try{if(lyNoneOn())lyNoneSet(false);}catch(e){}
   for(const g of Object.keys(GROUPS)){let ix=-1;try{ix=groupItems(g).findIndex(it=>it.id===id);}catch(e){}
     if(ix>=0){try{setTopic(g,ix,0);}catch(e){}break;}}
   simChipsRender();try{if(document.body.classList.contains('leg-open'))legInfoRender();}catch(e){}}
-function simChipsRender(){const el=document.getElementById('simChips');if(!el)return;const cur=simLayerId();
-  const h=SIM_LAYERS.filter(l=>{try{return Object.keys(GROUPS).some(g=>groupItems(g).some(it=>it.id===l[0]));}catch(e){return true;}})
+function simChipsRender(){const el=document.getElementById('simChips');if(!el)return;let none=false;try{none=lyNoneOn();}catch(e){}const cur=none?'none':simLayerId();
+  // «Karte» first: only the map, no layer (the detailed colour map)
+  const h=[['none','Karte']].concat(SIM_LAYERS.filter(l=>{try{return Object.keys(GROUPS).some(g=>groupItems(g).some(it=>it.id===l[0]));}catch(e){return true;}}))
     .map(l=>'<button type="button" role="tab" aria-selected="'+(cur===l[0])+'" onclick="simLayer(\''+l[0]+'\')">'+l[1]+'</button>').join('')
     +'<button type="button" class="sim-i" onclick="legInfoToggle(event)" aria-label="Legende"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg></button>';
   if(el._h!==h){el._h=h;el.innerHTML=h;}}
@@ -23197,7 +23257,7 @@ const AN=(function(){
   function push(kind,name,extra){if(off())return;const e={sid:st.sid,ssn:st.ssn,kind,name:cut(name,80),screen:cut(st.scr,40),app,ver};
     if(extra){if(extra.ms!=null)e.ms=Math.max(0,Math.min(86400000,Math.round(extra.ms)));if(extra.meta)e.meta=extra.meta;if(extra.screen)e.screen=cut(extra.screen,40);}
     st.q.push(e);if(st.q.length>=40)flush();}
-  function flush(){if(!st.q.length||off()){st.q.length=0;return;}const b=st.q.splice(0,50);
+  function flush(){if(!st.q.length||off()){st.q.length=0;return;}const b=st.q.splice(0,50).map(e=>({sid:e.sid,ssn:e.ssn,kind:e.kind,name:e.name==null?null:e.name,screen:e.screen==null?null:e.screen,ms:e.ms==null?null:e.ms,app:e.app,ver:e.ver,meta:e.meta==null?null:e.meta}));
     try{fetch(SB_URL+'/rest/v1/app_events',{method:'POST',keepalive:true,
       headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
       body:JSON.stringify(b)}).catch(()=>{});}catch(e){}}
