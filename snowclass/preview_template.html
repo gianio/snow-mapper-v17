@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schneeklassen – Vorschau</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --bg:#0f172a; --panel:#111827; --ink:#e5e7eb; --mute:#94a3b8; --line:#1f2937; --acc:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:10px 14px; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; }
+  header .sub { color:var(--mute); font-size:12px; }
+  #wrap { display:grid; grid-template-columns: 1fr 300px; height: calc(100vh - 230px); min-height:420px; }
+  #map { height:100%; }
+  aside { background:var(--panel); padding:12px; overflow:auto; border-left:1px solid var(--line); }
+  .days { display:flex; gap:4px; overflow-x:auto; padding:8px 14px; border-bottom:1px solid var(--line); }
+  .day { flex:0 0 auto; padding:6px 9px; border-radius:8px; border:1px solid var(--line); background:#0b1220; color:var(--ink); cursor:pointer; text-align:center; font-size:12px; }
+  .day .k { font-size:10px; color:var(--mute); display:block; }
+  .day.fc { border-style:dashed; }
+  .day.on { background:var(--acc); color:#04121c; border-color:var(--acc); }
+  .day.on .k { color:#04121c; }
+  .tod { display:flex; gap:4px; margin-bottom:10px; }
+  .tod button { flex:1; padding:7px; border-radius:8px; border:1px solid var(--line); background:#0b1220; color:var(--ink); cursor:pointer; }
+  .tod button.on { background:var(--acc); color:#04121c; }
+  .leg { display:grid; grid-template-columns: 16px 1fr auto; gap:6px 8px; align-items:center; font-size:13px; }
+  .sw { width:16px; height:16px; border-radius:4px; }
+  .pct { color:var(--mute); font-variant-numeric: tabular-nums; }
+  h3 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); margin:14px 0 6px; }
+  label { font-size:12px; color:var(--mute); }
+  #probes { padding:8px 14px 20px; overflow-x:auto; }
+  table { border-collapse:collapse; font-size:12px; }
+  th, td { padding:3px 4px; border-bottom:1px solid var(--line); white-space:nowrap; text-align:center; }
+  th:first-child, td:first-child { text-align:left; position:sticky; left:0; background:var(--bg); }
+  td.c { cursor:help; border-radius:3px; }
+  td.cur { outline:2px solid var(--acc); }
+  .badge { font-size:10px; padding:1px 5px; border-radius:6px; background:#1e293b; color:var(--mute); }
+  .leaflet-popup-content { font-size:13px; }
+  @media (max-width: 760px) { #wrap { grid-template-columns: 1fr; height:auto; } #map { height:60vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Schneeklassen</h1>
+  <span class="sub" id="sub"></span>
+</header>
+<div class="days" id="days"></div>
+<div id="wrap">
+  <div id="map"></div>
+  <aside>
+    <div class="tod" id="tod"></div>
+    <div id="when" style="margin-bottom:8px"></div>
+    <h3>Klassen (Anteil im Ausschnitt)</h3>
+    <div class="leg" id="legend"></div>
+    <h3>Deckkraft</h3>
+    <input type="range" id="op" min="0" max="100" value="65" style="width:100%">
+    <h3>Begründungen in diesem Bild</h3>
+    <div id="rulebox" style="font-size:12px"></div>
+    <h3>Hinweis</h3>
+    <div class="sub" style="font-size:12px;color:var(--mute)">
+      Klick in die Karte: Klasse, Regel mit Begründung, Konfidenz, zweitbeste Klasse, Gelände.
+      Gestrichelte Tage = Prognose. Vergangene Tage = aus Messungen rekonstruiert.
+      Grau-transparent = zu steil (&gt; 50°), keine Aussage.
+    </div>
+  </aside>
+</div>
+<div id="probes"></div>
+<script>
+const D = /*__DATA__*/null;
+const TODS = {"08":"Morgen","12":"Mittag","16":"Abend"};
+const TOD_ORDER = ["08", "12", "16"];
+const TZ = {timeZone: "Europe/Zurich"};
+const ASP = ["N","NO","O","SO","S","SW","W","NW"];
+const L_ = D.legend;
+const RULE = Object.fromEntries(D.rules.map(r => [r.id, r]));
+document.getElementById("title").textContent = "Schneeklassen · " + D.region_name;
+document.getElementById("sub").textContent =
+  `${D.res_m} m Raster · Wetter: ${D.weather} · Stand ${new Date(D.created_utc).toLocaleString("de-CH", {...TZ, dateStyle:"short", timeStyle:"short"})} · Engine v${D.version}`;
+
+const byDay = {};
+D.frames.forEach((f, i) => { const [d, h] = f.tag.split("_"); (byDay[d] ||= {})[h] = i; });
+const days = Object.keys(byDay).sort();
+const nowDay = new Date(D.created_utc).toLocaleDateString("sv-SE", {timeZone:"Europe/Zurich"});
+let curDay = days.includes(nowDay) ? nowDay : days[days.length - 1];
+let curH = "12";
+
+const map = L.map("map", {zoomSnap: 0.25});
+L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe-winter/default/current/3857/{z}/{x}/{y}.jpeg",
+  {maxZoom: 18, attribution: "© swisstopo"}).addTo(map);
+const B = D.bounds_wgs84;
+map.fitBounds(B);
+const overlay = L.imageOverlay("data:image/png;base64," + D.frames[0].img, B, {opacity: .65}).addTo(map);
+document.getElementById("op").oninput = e => overlay.setOpacity(e.target.value / 100);
+
+// Pixel lesen (Daten- und Gelaende-PNG auf Canvas)
+function canvasOf(b64) {
+  return new Promise(res => { const im = new Image(); im.onload = () => {
+    const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(im, 0, 0); res(x); }; im.src = "data:image/png;base64," + b64; });
+}
+const cache = {}; let terrCtx = null;
+canvasOf(D.terrain).then(c => terrCtx = c);
+async function pixel(ctx, lat, lon) {
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  const x = Math.floor((lon - B[0][1]) / (B[1][1] - B[0][1]) * w);
+  const y = Math.floor((B[1][0] - lat) / (B[1][0] - B[0][0]) * h);
+  if (x < 0 || y < 0 || x >= w || y >= h) return null;
+  return ctx.getImageData(x, y, 1, 1).data;
+}
+map.on("click", async e => {
+  const i = byDay[curDay][curH]; if (i === undefined) return;
+  const ctx = cache[i] ||= await canvasOf(D.frames[i].dat);
+  const p = await pixel(ctx, e.latlng.lat, e.latlng.lng); if (!p) return;
+  const t = terrCtx ? await pixel(terrCtx, e.latlng.lat, e.latlng.lng) : null;
+  let html;
+  if (p[0] === D.nodata) html = "<b>Keine Aussage</b> (zu steil / Fels)";
+  else {
+    const c = L_[p[0] & 7], s = L_[(p[0] >> 3) & 7], r = RULE[p[1]];
+    html = `<b>${c.emoji} ${c.label}</b> <span style="color:#64748b">· Konfidenz ${(p[2] / 2.55).toFixed(0)} %</span>` +
+      (r ? `<div style="margin-top:4px"><b>${r.group}${r.id} ${r.name}</b><br><span style="font-size:12px">${r.text}</span></div>` : "") +
+      (s ? `<div style="margin-top:4px;color:#64748b">danach: ${s.emoji} ${s.label}</div>` : "");
+  }
+  if (t) html += `<br><span style="color:#64748b">${t[0] * 256 + t[1]} m · ${ASP[t[2] >> 5]} · ${(t[2] & 31) * 2}°</span>`;
+  L.popup().setLatLng(e.latlng).setContent(html).openOn(map);
+});
+
+function render() {
+  const avail = byDay[curDay];
+  if (avail[curH] === undefined) curH = TOD_ORDER.find(h => avail[h] !== undefined);
+  const i = avail[curH], f = D.frames[i];
+  overlay.setUrl("data:image/png;base64," + f.img);
+  // Tage
+  const dEl = document.getElementById("days"); dEl.innerHTML = "";
+  days.forEach(d => {
+    const fs = Object.values(byDay[d]).map(k => D.frames[k]);
+    const fc = fs.every(x => x.kind === "forecast");
+    const b = document.createElement("button");
+    b.className = "day" + (fc ? " fc" : "") + (d === curDay ? " on" : "");
+    const dt = new Date(d + "T12:00:00");
+    b.innerHTML = `${dt.toLocaleDateString("de-CH", {weekday:"short", day:"numeric", month:"numeric"})}` +
+                  `<span class="k">${d === nowDay ? "heute" : fc ? "Prognose" : "vergangen"}</span>`;
+    b.onclick = () => { curDay = d; render(); };
+    dEl.appendChild(b);
+  });
+  // Tageszeit
+  const tEl = document.getElementById("tod"); tEl.innerHTML = "";
+  TOD_ORDER.forEach(h => {
+    const b = document.createElement("button"); b.textContent = TODS[h];
+    b.disabled = avail[h] === undefined; b.className = h === curH ? "on" : "";
+    b.onclick = () => { curH = h; render(); }; tEl.appendChild(b);
+  });
+  document.getElementById("when").innerHTML =
+    `${new Date(f.time_utc).toLocaleString("de-CH", {...TZ, weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"})} ` +
+    `<span class="badge">${f.kind === "forecast" ? "Prognose" : "Rekonstruktion"}</span>`;
+  // Legende
+  const lg = document.getElementById("legend"); lg.innerHTML = "";
+  L_.forEach(c => {
+    lg.insertAdjacentHTML("beforeend",
+      `<div class="sw" style="background:rgb(${c.rgb})"></div><div>${c.emoji} ${c.label}</div>` +
+      `<div class="pct">${(100 * (f.share[c.key] || 0)).toFixed(0)} %</div>`);
+  });
+  const rb = document.getElementById("rulebox");
+  rb.innerHTML = Object.entries(f.rule_share).filter(([k]) => RULE[k]).sort((a, b) => b[1] - a[1]).slice(0, 10)
+    .map(([k, v]) => { const r = RULE[k], c = L_.find(x => x.key === r.class);
+      return `<details style="margin:3px 0"><summary style="cursor:pointer"><span class="sw" style="display:inline-block;width:10px;height:10px;background:rgb(${c.rgb})"></span> ` +
+             `${r.group}${r.id} ${r.name} <span class="pct">${(100 * v).toFixed(0)} %</span></summary>` +
+             `<div style="color:var(--mute);padding:3px 0 3px 16px">${r.text}</div></details>`; }).join("");
+  renderProbes(i);
+}
+
+function renderProbes(cur) {
+  const names = Object.keys(D.frames[0].probes || {});
+  if (!names.length) return;
+  let h = "<h3>Kontrollpunkte – Klasse über die Zeit (Hover: Zustand der Engine)</h3><table><tr><th></th>";
+  D.frames.forEach((f, i) => {
+    const [d, hh] = f.tag.split("_");
+    h += `<th style="${f.kind === 'forecast' ? 'color:#38bdf8' : ''}${hh === '08' ? ';border-left:1px solid #334155' : ''}">${hh === "08" || i === 0 ? d.slice(8) + "." + d.slice(5, 7) : ""}<br>${+hh}h</th>`;
+  });
+  h += "</tr>";
+  names.forEach(n => {
+    h += `<tr><td>${n}</td>`;
+    D.frames.forEach((f, i) => {
+      const p = f.probes[n], c = L_[p.class];
+      const KIND = ["–", "Sonne/Schmelze", "Regen", "Wind"];
+      const rules = (p.rules || []).map(([id, a]) => `  ${RULE[id] ? RULE[id].group + id + " " + RULE[id].name : id}: ${a}`).join("\n");
+      const tip = c ? `${c.label} (${Math.round(p.conf * 100)}%) – ${RULE[p.rule] ? RULE[p.rule].name : ""}\n` +
+        `Regeln:\n${rules}\n` +
+        `Schnee ${p.hs_cm} cm · locker ${p.loose_cm} cm @ ${p.loose_rho} kg/m³ · Neuschnee 72h ${p.new72_cm} cm · Alter ${p.age_h} h\n` +
+        `Kruste ${p.crust_cm} cm (${KIND[p.crust_kind]}) · darauf ${p.crust_depth} cm · weich darunter ${p.soft_below} cm\n` +
+        `Wasser ${p.lwc_mm} mm · nass ${p.wet_cm} cm · Zyklen ${p.mf_cycles} · Nachtfrost ${p.frz12}\n` +
+        `Wind: Sturmstunden ${p.storm_h} · Exposition ${p.expo_tr} · abgelagert ${p.drift_cm} / abgetragen ${p.erode_cm} cm\n` +
+        `umgewandelt ${p.facet} · Reif ${p.hoar} · T ${p.T}° · Q ${p.Q} W/m² · Sonne ${p.sw} W/m² · Wind ${p.u} m/s` : "keine Aussage";
+      const bl = f.tag.endsWith('_08') ? 'border-left:1px solid #334155;' : '';
+      h += `<td class="c${i === cur ? ' cur' : ''}" title="${tip}" style="${bl}background:${c ? `rgba(${c.rgb},.85)` : '#333'}">${c ? c.emoji : "–"}</td>`;
+    });
+    h += "</tr>";
+  });
+  document.getElementById("probes").innerHTML = h + "</table>";
+}
+render();
+</script>
+</body>
+</html>

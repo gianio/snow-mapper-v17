@@ -1,0 +1,110 @@
+# Parameter der Schneeklassen-Engine (v2). Alle Schwellen an einer Stelle:
+# Eine Kalibrierung gegen die Meldungen aendert nur diese Datei.
+# Einheiten: Wind m/s auf 10 m (1 m/s = 3.6 km/h), Laengen cm, Wasser mm.
+
+engine:
+  lapse_rate: -0.0065          # K/m, ausserhalb des gemessenen Hoehenprofils
+  # --- Niederschlag
+  snow_t_all: 0.5              # Feuchtkugeltemperatur: darunter alles Schnee
+  rain_t_all: 2.0              # darueber alles Regen
+  precip_gradient_per_100m: 0.06   # Talstation -> Hang: +6 %/100 m
+  precip_factor_max: 2.0
+  new_density_min: 68.0        # kg/m3 (Hedstrom & Pomeroy 1998)
+  new_density_wind: 25.0       # kg/m3 pro m/s ueber 3 m/s: bei Wind gefallener Schnee ist dichter
+  surface_weight: 3.0          # neue Lage zaehlt 3x fuer die Oberflaechendichte
+  snowfall_event_cm_h: 0.2     # ab hier zaehlt eine Stunde als Schneefall
+  surface_reset_cm: 10.0       # so viel lockerer Neuschnee: neue Oberflaeche, Firnzyklen vorbei
+  crust_buried_cm: 25.0        # tiefer begrabene Kruste spielt fuers Fahren keine Rolle mehr
+  # --- Wind (Li & Pomeroy 1997: trocken ~7.7 m/s, nass ~9.9 m/s im Mittel)
+  wind_ref_height_gain: 0.0004 # +0.04 %/m ueber dem Wetterpunkt
+  wind_exposure_gain: 0.5      # Luv/Kamm bis x1.5, Lee/Rinne bis x0.5
+  wind_threshold_fresh: 4.5    # m/s (~16 km/h): frischer, kalter Pulver beginnt zu wandern
+  wind_transport_k: 0.02       # cm/h pro (m/s ueber Schwelle)^3
+  wind_deposit_gain: 1.0
+  wind_press_k: 1.5            # kg/m3/h pro (m/s ueber Schwelle)^2
+  storm_ms: 9.0                # m/s (~32 km/h): "es hat stark geluftet"
+  gully_wind_cut: 0.5          # Rinne/Mulde: Wind am Boden halbiert (Erosion, Pressen, Ablagerungsdichte)
+  windcrust_hours: 6           # Stunden Transport an exponierter Stelle -> Windharsch
+  # --- Energie
+  exchange_coef: 0.0015        # Austauschkoeffizient fuehlbar/latent
+  albedo_fresh: 0.88
+  albedo_old: 0.55
+  albedo_decay_h: 72
+  cold_gain: 0.4               # Anteil der naechtlichen Abkuehlung, der als Kaeltegehalt bleibt
+  cc_max: 3.0                  # mm Aequivalent (~10 cm Schnee bei -15 degC)
+  refreeze_gain: 1.0
+  # Sonnenkruste auch bei Frost: Strahlung schmilzt unter der kuehlen Oberflaeche.
+  # Ozeki & Akitaya (1998) im Labor ab > 200 W/m2 absorbiert; im Feld an steilen
+  # Suedhaengen schon frueher -> 120 W/m2, nur solange die Oberflaeche nicht
+  # stark auskuehlt (Q > -150 W/m2: kalte, trockene, windige Luft verhindert es)
+  suncrust_sw: 120.0
+  suncrust_k: 0.004            # mm/h pro W/m2 darueber
+  suncrust_min_q: -100.0       # W/m2: kuehlt die Oberflaeche staerker aus, bildet sich keine
+  crust_min_cm: 0.3            # duenner angefeuchtet: keine Kruste, nur dichter
+  lwc_hold: 3.0                # mm, so viel Wasser haelt die Oberflaeche
+  lwc_drain: 0.15
+  wet_cm_per_mm: 0.35          # cm Eindringtiefe pro mm Wasser (bei 300 kg/m3; leichter Schnee tiefer)
+  wet_depth_max: 30.0
+  wet_phase_mm: 1.0
+  mf_min_depth_cm: 1.5         # so tief nass, damit ein Firnzyklus zaehlt (Sonnenharsch ist kein Firn)
+  # --- Metamorphose
+  settle_k: 0.008              # Sinterung/Setzung der lockeren Schicht pro h bei 0 degC
+  settle_rho_max: 260.0
+  consolidate_h: 120.0         # e-Faltung: lockere Schicht verbindet sich mit der Unterlage (bei 0 degC)
+  facet_rate: 0.015            # Kaelteumwandlung pro klarer, kalter Nachtstunde
+  soft_efold_h: 240            # weicher Schnee unter einer Kruste wird tragfaehig
+  bulk_density_target: 330.0
+  bulk_settle_h: 240.0
+  max_slope_snow: 50.0         # Grad: steiler haelt kein Schnee -> keine Aussage
+
+rules:
+  # A Schneehoehe vs. Rauigkeit (rough = m Restschwankung des 10-m-DEM in der Zelle)
+  hs_min_base: 20.0            # cm, glatte Wiese
+  hs_min_per_m_rough: 12.0     # + cm pro m Rauigkeit
+  hs_min_max: 100.0
+  # B/C Wasser
+  wet: [1.0, 3.0]              # mm: feucht
+  very_wet: [6.0, 12.0]        # mm: durchnaesst
+  wet_deep: [8.0, 15.0]        # cm: knoecheltief
+  firn_soft_max: [4.0, 8.0]    # cm: so tief aufgeweicht ist noch Firn
+  mf_cycles: [1.0, 2.0]
+  night_freeze: [1.5, 4.0]     # mm Gefrierpotenzial in ~12 h: Nacht hat durchgefroren
+  rain: [0.5, 3.0]             # mm in ~24 h
+  melting: [0.2, 1.0]          # mm/h
+  # D/E Kruste
+  crust: [0.3, 1.0]            # cm
+  crust_glaze: [0.8, 1.5]      # cm: darunter hauchduenn (Glanzharsch)
+  crust_thick: [3.0, 6.0]      # cm: traegt
+  crust_cover: [2.0, 5.0]      # cm Schnee auf der Kruste: ab hier "bedeckt"
+  crust_cover_deep: [15.0, 25.0]
+  soft_below: [5.0, 15.0]      # cm weicher Schnee unter der Kruste: bricht
+  # F/G lockere Schicht
+  loose: [8.0, 15.0]           # cm: genug fuer Pulver
+  loose_deep: [15.0, 25.0]     # cm: ueberdeckt einen Deckel
+  dusting: [1.5, 4.0]          # cm: duenne Auflage (bis "loose" beginnt)
+  light: [140.0, 200.0]        # kg/m3: leicht (darunter) vs. schwer (darueber), ergaenzend
+  pressed: [210.0, 270.0]      # kg/m3: gepresst
+  fresh: [8.0, 15.0]           # cm Neuschnee in ~72 h
+  fresh24: [10.0, 25.0]
+  powder_age_h: [72.0, 144.0]
+  facet: [0.3, 0.7]
+  hoar: [0.3, 0.7]
+  # Wind
+  storm_hours: [2.0, 6.0]      # Stunden > storm_ms in ~3 Tagen
+  windward: [0.15, 0.45]       # transportgewichtete Exposition
+  lee: [0.15, 0.45]
+  eroded: [3.0, 10.0]
+  drifted: [5.0, 15.0]
+  # Temperatur
+  cold_air: [-8.0, -3.0]
+  warm_air: [0.0, 4.0]
+
+terrain:
+  gully_tpi_s: [3.0, 10.0]     # m unter dem Umfeld (r=100 m): Rinne
+  bowl_tpi_l: [25.0, 70.0]     # m unter dem Umfeld (r=500 m): Mulde/Kessel
+  ridge_tpi_s: [4.0, 12.0]     # m ueber dem Umfeld: Rippe/Kante
+  ridge_tpi_l: [30.0, 90.0]    # Kamm/Gipfel
+  sx_scale: 12.0               # Grad Sx fuer volle Exposition
+
+output:
+  local_hours: [8, 12, 16]     # Morgen, Mittag, Abend (Europe/Zurich)

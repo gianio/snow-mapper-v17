@@ -66,3 +66,7 @@ data/dem_cache/*_[1-9].tif
 data/vendor_cache/
 tools/cache/
 data/slf_cache/*_[0-9]d_*.json
+
+# Schneeklassen-Engine (snowclass): Arbeitsausgabe und Cache
+outputs/snowclass/
+data/snowclass_cache/

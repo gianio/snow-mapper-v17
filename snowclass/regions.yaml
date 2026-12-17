@@ -1,0 +1,13 @@
+# Ausschnitte (LV95 / EPSG:2056). bounds = [E_min, N_min, E_max, N_max].
+gruesch:
+  name: "Grüsch / Danusa"
+  bounds: [2763000, 1197000, 2775000, 1209000]   # 12 x 12 km, Prättigau
+  res: 50
+  horizon_buffer_m: 6000      # Gelaende rundherum fuer Horizont & Windexposition
+  weather_grid: 3             # 3 x 3 Wetterpunkte im Ausschnitt
+  # SwissMetNet-Stationen fuer die gemessene Vergangenheit, nach Rolle
+  stations:
+    temperature: [SRS, CHU, DAV, ARO, WFJ]   # Hoehenprofil 556-2691 m
+    precipitation: [SRS]                     # Schiers, 2 km vom Ausschnitt
+    wind: [ARO, WFJ]                         # Berg- und Gipfelwind
+    radiation: [ARO, DAV, WFJ]
